@@ -1,0 +1,36 @@
+import '../../environment_config/environment_config.dart';
+
+class EndPoint {
+  static String appBaseUrl = EnvironmentConfiguration.baseUrlApi!;
+
+  /// ---------------------- BASE PATHS ----------------------
+  static const String _auth = "/auth/v1/api/user";
+
+  /// ---------------------- AUTH MODULE ----------------------
+  static const String currentAppVersion = '1.0.0';
+  static const String sendOtpUrl = "/auth/api/auth/request-otp-phoneNumber";
+  static const String verifyOtpUrl = "/auth/api/auth/verifyOtp";
+  static const String loginUrl = "/auth/api/auth/login";
+  static const String refreshTokenUrl = "/auth/api/auth/refresh-token";
+
+  static String registerUser(String clientId) =>
+      "/auth/api/public/client/$clientId/invite-user";
+
+  /// ---------------------- USER PROFILE MODULE ----------------------
+  static String getUserProfile(String clientId, String userId) =>
+      "/auth/api/users/client/$clientId/user/$userId";
+  static String updateProfileInfo(String clientId, String userId) =>
+      "/auth/api/users/client/$clientId/user/$userId/profile-info";
+  static String uploadUserProfileImage(String userId) =>
+      "/auth/api/public/user/$userId/upload";
+  static String getClientDetailsUrl(String clientId) =>
+      "/auth/api/clients/$clientId";
+
+  /// ---------------------- FORGET PASSWORD MODULE ----------------------
+  static String resetPasswordSendOtpUrl() =>
+      "/auth/api/auth/request-password-reset";
+  static String requestOtpUrl() => "/auth/api/auth/request-otp-phoneNumber";
+  static String verifyPasswordResetOtpUrl() =>
+      "/auth/api/auth/verify-password-reset-otp";
+  static String changePasswordUrl() => "/auth/api/auth/reset-password";
+}

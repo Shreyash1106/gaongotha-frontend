@@ -1,0 +1,140 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../constants/local_storage_key_strings.dart';
+import '../misc/logger_service.dart';
+import '../service/app_state_service.dart';
+import 'app_routes.dart';
+import 'modules/auth_routes.dart';
+
+import 'modules/main_routes.dart';
+import 'route_config.dart';
+
+/// Main application router
+/// This class orchestrates all route modules and provides centralized routing configuration
+class AppRouter {
+  late AppStateService appStateService;
+
+  AppRouter(this.appStateService);
+
+  /// All route modules registered in the application
+  /// Add new modules here as your app grows
+  late final List<RouteModule> _modules = [
+    AuthRouteModule(),
+    MainRoutesModel(),
+    // CandidateRouteModule(),
+  ];
+
+  /// Get all routes from all modules
+  List<RouteBase> get _allRoutes {
+    final routes = <RouteBase>[];
+
+     routes.add(_splashRoute);
+
+    // Add all module routes
+    for (final module in _modules) {
+      routes.addAll(module.routes);
+    }
+
+    return routes;
+  }
+
+   GoRoute get _splashRoute => GoRoute(   path: AppRoutes.splash,
+    redirect: (context, state) {
+      final isLoggedIn = appStateService.isLoggedIn;
+      return isLoggedIn ? AuthRoutes.home : AuthRoutes.signin;
+    },
+  );
+  
+
+  /// Main GoRouter instance
+  late final GoRouter router = GoRouter(
+    navigatorKey: LocalStorageKeyStrings.appNavKey,
+    initialLocation: AppRoutes.splash,
+    debugLogDiagnostics: true,
+    routerNeglect: true,
+    refreshListenable: appStateService,
+    redirect: _handleRedirect,
+    routes: _allRoutes,
+    errorBuilder: _errorBuilder,
+  );
+  
+
+  /// Global redirect handler for authentication and authorization
+  String? _handleRedirect(BuildContext context, GoRouterState state) {
+    final currentPath = state.uri.path;
+    final isLoggedIn = appStateService.isLoggedIn;
+
+    // Handle deep links with host instead of path (e.g., baapdealer://payment-redirect)
+    if (state.uri.scheme == 'baapdealer' &&
+        state.uri.host == 'payment-redirect') {
+      return AuthRoutes.payment;
+    }
+
+     final requiresAuth = AppRoutes.requiresAuth(currentPath);
+   if (!isLoggedIn && currentPath != AuthRoutes.signin && requiresAuth) {
+      return AuthRoutes.signin;
+    }
+
+    return null;
+  }
+
+   Widget _errorBuilder(BuildContext context, GoRouterState state) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Error')),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, size: 64, color: Colors.red),
+            const SizedBox(height: 16),
+            Text(
+              'Page not found',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 8),
+            Text(state.uri.path, style: Theme.of(context).textTheme.bodyMedium),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: () => context.go(AuthRoutes.home),
+              child: const Text('Go to Home'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+   Map<String, dynamic> getRouteInfo() {
+    return {
+      'total_modules': _modules.length,
+      'modules': _modules.map((m) => m.moduleName).toList(),
+      'total_routes': _allRoutes.length,
+      'auth_free_routes': AppRoutes.authFreeRoutes.length,
+    };
+  }
+
+  void printRouteTree() {
+    LoggerService.log('=== Route Tree ===');
+    LoggerService.log('Total Modules: ${_modules.length}');
+    for (final module in _modules) {
+      LoggerService.log('\n${module.moduleName}:');
+      for (final route in module.routes) {
+        if (route is GoRoute) {
+          LoggerService.log('  - ${route.path}');
+        } else if (route is ShellRoute) {
+          LoggerService.log(
+            '  - ShellRoute (wrapping ${route.routes.length} routes)',
+          );
+        }
+      }
+    }
+    LoggerService.log('\nTotal Routes: ${_allRoutes.length}');
+    LoggerService.log('==================');
+  }
+}
+
+/// Legacy transition helper for backward compatibility
+@Deprecated('Use RouteTransitions.fade() instead')
+CustomTransitionPage<dynamic> hcCustomTransitionPage(Widget widget) {
+  return RouteTransitions.fade(widget);
+}

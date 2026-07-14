@@ -1,0 +1,1 @@
+// Empty file - custom file picker is no longer used

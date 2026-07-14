@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "2065523930",
+    "project_id": "mw-clothing-app",
+    "storage_bucket": "mw-clothing-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:2065523930:android:62b2a8914ef06314df31e3",
+        "android_client_info": {
+          "package_name": "com.example.mw_clothing_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDcjVHOeW9U5JeiMTRIbrojjSsENn-Vv1s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
