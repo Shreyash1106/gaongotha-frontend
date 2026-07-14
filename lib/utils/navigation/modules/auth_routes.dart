@@ -1,20 +1,20 @@
-import 'package:mw_clothing_app/features/phone_no_login/view/otp_varification.dart';
-import 'package:mw_clothing_app/features/phone_no_login/view/phone_no_screen.dart';
-import 'package:mw_clothing_app/features/profile/controller/profile_controller.dart';
-import 'package:mw_clothing_app/features/signin/controller/register_controller.dart';
-import 'package:mw_clothing_app/features/signin/view/register_screen.dart';
-import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
-import '../../../features/forget_password/controller/change_password_controller.dart';
-import '../../../features/forget_password/controller/forget_password_controller.dart';
-import '../../../features/forget_password/view/change_password_screen.dart';
-import '../../../features/forget_password/view/forget_password_send_otp_screen.dart';
-import '../../../features/phone_no_login/controller/otp_controller.dart';
-import '../../../features/phone_no_login/controller/phone_no_controller.dart';
-import '../../../features/profile/view/profile_screen.dart';
-import '../../../features/signin/controller/signin_controller.dart';
-import '../../../features/signin/view/signin_screen.dart';
+import '../../../features/home/view/home_screen.dart';
 import '../../../features/splash/view/splash_screen.dart';
+import '../../../features/onboarding/view/onboarding_screen.dart';
+import '../../../features/auth_buyer/view/buyer_sign_in_screen.dart';
+import '../../../features/auth_buyer/view/verify_otp_screen.dart';
+import '../../../features/auth_buyer/view/personal_details_screen.dart';
+import '../../../features/auth_buyer/view/contact_details_screen.dart';
+import '../../../features/auth_buyer/view/aadhaar_verification_screen.dart';
+import '../../../features/auth_partner/view/partner_sign_in_screen.dart';
+import '../../../features/auth_partner/view/join_as_partner_screen.dart';
+import '../../../features/auth_partner/view/farmer_partner_signup_screen.dart';
+import '../../../features/auth_partner/view/fpc_signup_screen.dart';
+import '../../../features/auth_partner/view/application_submitted_screen.dart';
+import '../../../features/forget_password/view/forgot_mobile_screen.dart';
+import '../../../features/forget_password/view/forget_password_send_otp_screen.dart';
+import '../../../features/forget_password/view/change_password_screen.dart';
 import '../app_routes.dart';
 import '../route_config.dart';
 
@@ -30,68 +30,87 @@ class AuthRouteModule extends RouteModule {
       builder: (context, state) => const SplashScreen(),
     ),
     GoRoute(
-      path: AuthRoutes.signin,
-      name: 'signin',
-      pageBuilder: (context, state) {
-        Get.lazyPut<SigninController>(() => SigninController());
-        return RouteTransitions.fade(const SignInScreen());
-      },
+      path: AuthRoutes.home,
+      name: 'home',
+      builder: (context, state) => const HomeScreen(),
     ),
     GoRoute(
-      path: AuthRoutes.register,
-      name: 'register-screen',
-      pageBuilder: (context, state) {
-        Get.lazyPut<RegisterController>(() => RegisterController());
-        return RouteTransitions.fade(RegistrationScreen());
-      },
+      path: AuthRoutes.onboarding,
+      name: 'onboarding',
+      builder: (context, state) => const OnboardingScreen(),
     ),
     GoRoute(
-      path: AppRoutes.profile,
-      name: 'profile',
-      pageBuilder: (context, state) {
-        Get.lazyPut(() => ProfileController());
-        return RouteTransitions.fade(const ProfileScreen());
-      },
+      path: AuthRoutes.buyerSignIn,
+      name: 'buyer-sign-in',
+      builder: (context, state) => const BuyerSignInScreen(),
     ),
     GoRoute(
-      path: AuthRoutes.phoneNoScreen,
-      name: 'phoneNoScreen',
-      pageBuilder: (context, state) {
-        Get.lazyPut(() => PhoneController());
-        return RouteTransitions.fade(const PhoneNoScreen());
-      },
+      path: AuthRoutes.verifyOtp,
+      name: 'verify-otp',
+      builder: (context, state) => const VerifyOtpScreen(),
     ),
     GoRoute(
-      path: AuthRoutes.otpVerificationScreen,
-      name: 'otpVerificationScreen',
-      pageBuilder: (context, state) {
-        final phoneNumber = state.extra as String?;
-        Get.lazyPut(() => OtpController());
-        return RouteTransitions.fade(
-          OtpVerificationScreen(phoneNumber: phoneNumber ?? ""),
-        );
-      },
+      path: AuthRoutes.personalDetails,
+      name: 'personal-details',
+      builder: (context, state) => const PersonalDetailsScreen(),
+    ),
+    GoRoute(
+      path: AuthRoutes.contactDetails,
+      name: 'contact-details',
+      builder: (context, state) => const ContactDetailsScreen(),
+    ),
+    GoRoute(
+      path: AuthRoutes.aadhaarVerification,
+      name: 'aadhaar-verification',
+      builder: (context, state) => const AadhaarVerificationScreen(),
+    ),
+    GoRoute(
+      path: AuthRoutes.partnerSignIn,
+      name: 'partner-sign-in',
+      builder: (context, state) => const PartnerSignInScreen(),
+    ),
+    GoRoute(
+      path: AuthRoutes.joinAsPartner,
+      name: 'join-as-partner',
+      builder: (context, state) => const JoinAsPartnerScreen(),
+    ),
+    GoRoute(
+      path: AuthRoutes.farmerPartnerSignup,
+      name: 'farmer-partner-signup',
+      builder: (context, state) => const FarmerPartnerSignupScreen(),
+    ),
+    GoRoute(
+      path: AuthRoutes.fpcSignup,
+      name: 'fpc-signup',
+      builder: (context, state) => const FpcSignupScreen(),
+    ),
+    GoRoute(
+      path: AuthRoutes.applicationSubmitted,
+      name: 'application-submitted',
+      builder: (context, state) => const ApplicationSubmittedScreen(),
     ),
     GoRoute(
       path: AuthRoutes.forgetPassword,
-      name: 'forgetPassword',
-      pageBuilder: (context, state) {
+      name: 'forget-password',
+      builder: (context, state) => const ForgotMobileScreen(),
+    ),
+    GoRoute(
+      path: AuthRoutes.forgetPasswordSendOtp,
+      name: 'forget-password-otp',
+      builder: (context, state) {
         final data = state.extra as Map<String, dynamic>?;
-        Get.lazyPut(() => ForgetPasswordController());
-        return RouteTransitions.fade(
-            ForgetPasswordSendOtpScreen(data: data));
+        return ForgetPasswordSendOtpScreen(data: data);
       },
     ),
     GoRoute(
       path: AuthRoutes.changePassword,
-      name: 'changePassword',
-      pageBuilder: (context, state) {
+      name: 'change-password',
+      builder: (context, state) {
         final data = state.extra as Map<String, dynamic>?;
-        final token = data?['token'];
-        final phone = data?['phone'];
-        Get.lazyPut(() => ChangePasswordController());
-        return RouteTransitions.fade(
-            ChangePasswordScreen(token: token, phone: phone));
+        return ChangePasswordScreen(
+          token: data?['token']?.toString(),
+          phone: data?['phone']?.toString(),
+        );
       },
     ),
   ];

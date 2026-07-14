@@ -7,8 +7,6 @@ class AppImages {
   static const String _base = "assets/images";
   static const String emptyCartImage = "$_base/empty_cart_image.png";
 
-  /// Splash screen icon
-  static const String splashIcon = "$_base/Splash_screen.jpg";
 }
 
 // ==================== NAVIGATION ====================

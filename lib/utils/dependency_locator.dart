@@ -1,10 +1,19 @@
 import 'package:get_it/get_it.dart';
 import '../core/services/permission_service.dart';
+import '../features/onboarding/repo/onboarding_repo.dart';
+import '../features/onboarding/repo/onboarding_repo_impl.dart';
+import '../features/onboarding/controller/onboarding_controller.dart';
+import '../features/auth_buyer/repo/auth_buyer_repo.dart';
+import '../features/auth_buyer/repo/auth_buyer_repo_impl.dart';
+import '../features/auth_buyer/controller/auth_buyer_controller.dart';
+import '../features/auth_partner/repo/auth_partner_repo.dart';
+import '../features/auth_partner/repo/auth_partner_repo_impl.dart';
+import '../features/auth_partner/controller/auth_partner_controller.dart';
 import 'networks/app_interceptor.dart';
+
 import 'networks/end_point.dart';
 import 'networks/network_service.dart';
-import '../features/phone_no_login/repo/send_otp_repo.dart';
-import '../features/phone_no_login/repo/verify_otp_repo.dart';
+
 
 GetIt getIt = GetIt.instance;
 void initDependencyLocator() {
@@ -13,11 +22,19 @@ void initDependencyLocator() {
       () => AppInterceptor(EndPoint.appBaseUrl),
     )
     ..registerLazySingleton<NetworkService>(() => NetworkService())
-    ..registerLazySingleton<SendOtpRepo>(
-      () => SendOtpRepoImpl(service: getIt()),
+    ..registerLazySingleton<PermissionService>(() => PermissionService())
+    ..registerLazySingleton<OnboardingRepo>(() => OnboardingRepoImpl())
+    ..registerFactory<OnboardingController>(
+      () => OnboardingController(repo: getIt<OnboardingRepo>()),
     )
-    ..registerLazySingleton<VerifyOtpRepo>(
-      () => VerifyOtpRepoImpl(service: getIt()),
+    ..registerLazySingleton<AuthBuyerRepo>(() => AuthBuyerRepoImpl())
+    ..registerFactory<AuthBuyerController>(
+      () => AuthBuyerController(repo: getIt<AuthBuyerRepo>()),
     )
-    ..registerLazySingleton<PermissionService>(() => PermissionService());
+    ..registerLazySingleton<AuthPartnerRepo>(() => AuthPartnerRepoImpl())
+    ..registerFactory<AuthPartnerController>(
+      () => AuthPartnerController(repo: getIt<AuthPartnerRepo>()),
+    );
 }
+
+

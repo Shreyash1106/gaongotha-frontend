@@ -9,6 +9,7 @@ class LoginInputData {
 
   Map<String, String?> toJson() {
     return {
+      'identifier': userEmail,
       'email': userEmail,
       'password': userPassword,
     };

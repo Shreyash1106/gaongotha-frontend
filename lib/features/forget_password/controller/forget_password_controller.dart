@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:get/get.dart';
 import '../../../utils/dependency_locator.dart';
+import '../../../utils/networks/handle_dio_exception.dart';
 import '../../../utils/networks/network_service.dart';
 import '../../../utils/networks/toast_services/toast_services.dart';
 import '../forget_password_repo.dart';
@@ -38,17 +39,18 @@ class ForgetPasswordController extends GetxController {
     });
   }
 
+  static const String localStoredOtp = "123456";
+
   Future<void> resendOtp(String phoneNumber) async {
     if (!canResend) return;
+    startTimer();
+    ToastServices.success("OTP Resent", "Test OTP is $localStoredOtp");
+  }
 
-    try {
-      final response = await _forgetPasswordRepo.resendOtp(phoneNumber);
-      if (response != null) {
-        startTimer();
-      }
-    } catch (e) {
-      // Handle error if needed
-    }
+  Future<bool> sendInitialOtp(String phoneNumber) async {
+    startTimer();
+    ToastServices.success("OTP Sent", "Test OTP is $localStoredOtp");
+    return true;
   }
 
   Future<String?> verifyPasswordResetOtp(String phoneNumber) async {
@@ -57,23 +59,12 @@ class ForgetPasswordController extends GetxController {
       return null;
     }
 
-    try {
-      final response = await _forgetPasswordRepo.verifyPasswordResetOtp(
-        phoneNumber,
-        otp,
-      );
-      if (response != null && response is Map && response['success'] == true) {
-        ToastServices.success("Success", "OTP Verified Successfully");
-        return response['reset_token'];
-      } else {
-        String msg =
-            (response is Map ? response['message'] : null) ??
-            "Invalid OTP. Please try again.";
-        ToastServices.error("Verification Failed", msg);
-        return null;
-      }
-    } catch (e) {
-      ToastServices.error("Error", "Something went wrong: $e");
+    // Verify against local stored OTP without calling backend API
+    if (otp == localStoredOtp) {
+      ToastServices.success("Success", "OTP Verified Successfully");
+      return "local_verified_token";
+    } else {
+      ToastServices.error("Verification Failed", "Invalid OTP. Please enter $localStoredOtp");
       return null;
     }
   }

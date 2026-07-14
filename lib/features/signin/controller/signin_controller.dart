@@ -182,68 +182,81 @@ class SigninController extends GetxController {
     try {
       final loginResponse = await _authRepository.loginRequest(_loginInput.toJson());
 
-      if (loginResponse != null && loginResponse['access_token'] != null) {
-        _accessToken = loginResponse['access_token'];
-        GetStorage().write(
-          LocalStorageKeyStrings.accessToken,
-          "Bearer $_accessToken",
-        );
-        GetStorage().write(
-          LocalStorageKeyStrings.refreshToken,
-          loginResponse['refresh_token'],
-        );
-        if (rememberMe) {
-          GetStorage().write(LocalStorageKeyStrings.rememberMe, true);
+      if (loginResponse != null) {
+        final data = loginResponse['data'] ?? loginResponse;
+        final token = data['accessToken'] ?? data['access_token'];
+        final refreshToken = data['refreshToken'] ?? data['refresh_token'];
+        final userMap = data['user'] ?? loginResponse['user'] ?? {};
+
+        if (token != null) {
+          _accessToken = token;
           GetStorage().write(
-            LocalStorageKeyStrings.savedEmail,
-            emailTextEditingController.text.trim(),
+            LocalStorageKeyStrings.accessToken,
+            "Bearer $_accessToken",
           );
           GetStorage().write(
-            LocalStorageKeyStrings.savedPassword,
-            passwordTextEditingController.text.trim(),
+            'access_token',
+            _accessToken,
           );
-        } else {
-          GetStorage().write(LocalStorageKeyStrings.rememberMe, false);
-          GetStorage().remove(LocalStorageKeyStrings.savedEmail);
-          GetStorage().remove(LocalStorageKeyStrings.savedPassword);
-        }
+          if (refreshToken != null) {
+            GetStorage().write(
+              LocalStorageKeyStrings.refreshToken,
+              refreshToken,
+            );
+            GetStorage().write(
+              'refresh_token',
+              refreshToken,
+            );
+          }
+          if (rememberMe) {
+            GetStorage().write(LocalStorageKeyStrings.rememberMe, true);
+            GetStorage().write(
+              LocalStorageKeyStrings.savedEmail,
+              emailTextEditingController.text.trim(),
+            );
+            GetStorage().write(
+              LocalStorageKeyStrings.savedPassword,
+              passwordTextEditingController.text.trim(),
+            );
+          } else {
+            GetStorage().write(LocalStorageKeyStrings.rememberMe, false);
+            GetStorage().remove(LocalStorageKeyStrings.savedEmail);
+            GetStorage().remove(LocalStorageKeyStrings.savedPassword);
+          }
 
-        GetStorage().write(LocalStorageKeyStrings.isLogin, true);
+          GetStorage().write(LocalStorageKeyStrings.isLogin, true);
 
-        service.updateAuthToken(accessToken ?? '');
-        await AppStateService.to().fetchFromLocalStorage();
-        ToastServices.success("Success", "Login Successfully");
-        emailTextEditingController.clear();
-        passwordTextEditingController.clear();
+          service.updateAuthToken(accessToken ?? '');
+          await AppStateService.to().fetchFromLocalStorage();
+          ToastServices.success("Success", "Login Successfully");
+          emailTextEditingController.clear();
+          passwordTextEditingController.clear();
 
-        if (loginResponse['user'] != null) {
-          String userId = loginResponse['user']['id'].toString();
-          GetStorage().write(LocalStorageKeyStrings.loggedInUserId, userId);
-        }
-        if (loginResponse['user'] != null) {
-          String phoneNo = loginResponse['user']['phone'].toString();
-          GetStorage().write(LocalStorageKeyStrings.phoneNo, phoneNo);
-        }
+          if (userMap['id'] != null) {
+            String userId = userMap['id'].toString();
+            GetStorage().write(LocalStorageKeyStrings.loggedInUserId, userId);
+          }
+          if (userMap['phone'] != null || int.tryParse(emailTextEditingController.text.trim()) != null) {
+            String phoneNo = (userMap['phone'] ?? emailTextEditingController.text.trim()).toString();
+            GetStorage().write(LocalStorageKeyStrings.phoneNo, phoneNo);
+          }
 
-        final navContext = LocalStorageKeyStrings.appNavKey.currentContext;
-        final String storedClientId = GetStorage().read(LocalStorageKeyStrings.signUpClientId) ?? "38ba8938-a9fc-4659-a606-d3c5a069ea86";
-        await AppStateService.to().initializeAppData(storedClientId);
-        isLoading = false;
-        update();
-        navContext?.go(AppRoutes.homeScreen);
-      } else {
-        isLoading = false;
-        update();
-        // Handle case where login succeeded but response structure is invalid, or login failed silently
-        if (loginResponse == null) {
-          // Toast already handled in _handleApiRequest if exception occurred
-        } else {
-          ToastServices.error(
-            "Login Failed",
-            "Please enter valid email or password.",
-          );
+          final navContext = LocalStorageKeyStrings.appNavKey.currentContext;
+          final String storedClientId = GetStorage().read(LocalStorageKeyStrings.signUpClientId) ?? "38ba8938-a9fc-4659-a606-d3c5a069ea86";
+          await AppStateService.to().initializeAppData(storedClientId);
+          isLoading = false;
+          update();
+          navContext?.go(AppRoutes.homeScreen);
+          return;
         }
       }
+      
+      isLoading = false;
+      update();
+      ToastServices.error(
+        "Login Failed",
+        loginResponse?['message'] ?? "Please enter valid email/phone or password.",
+      );
     } catch (e) {
       isLoading = false;
       update();

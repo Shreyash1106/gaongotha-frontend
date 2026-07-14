@@ -1,7 +1,10 @@
 import '../../environment_config/environment_config.dart';
 
 class EndPoint {
-  static String appBaseUrl = EnvironmentConfiguration.baseUrlApi!;
+  static const String platformBaseUrl =
+      "https://gaongotha-platform.onrender.com";
+  static String get appBaseUrl =>
+      EnvironmentConfiguration.baseUrlApi ?? platformBaseUrl;
 
   /// ---------------------- BASE PATHS ----------------------
   static const String _auth = "/auth/v1/api/user";
@@ -10,7 +13,8 @@ class EndPoint {
   static const String currentAppVersion = '1.0.0';
   static const String sendOtpUrl = "/auth/api/auth/request-otp-phoneNumber";
   static const String verifyOtpUrl = "/auth/api/auth/verifyOtp";
-  static const String loginUrl = "/auth/api/auth/login";
+  static const String loginUrl = "/gaongotha/api/auth/login";
+  static const String signupUrl = "/gaongotha/api/auth/signup";
   static const String refreshTokenUrl = "/auth/api/auth/refresh-token";
 
   static String registerUser(String clientId) =>

@@ -18,7 +18,6 @@ class AuthRoutes {
   static const String signin = '/signin';
   static const String home = '/home';
   static const String register = '/register-screen';
-
   static const String product = '/product';
   static const String order = '/order';
   static const String chat = '/chat';
@@ -39,10 +38,25 @@ class AuthRoutes {
   static const String requestDetailsList = '/request-details-list';
   static const String requestDetails = '/request-details';
   static const String forgetPassword = '/forget-password';
+  static const String forgetPasswordSendOtp = '/forget-password-otp';
   static const String changePassword = '/change-password';
   static const String categoryProducts = '/category-products';
   static const String referEarn = '/refer-earn';
+
+  // New Onboarding & MVVM Auth routes
+  static const String onboarding = '/onboarding';
+  static const String buyerSignIn = '/buyer-sign-in';
+  static const String verifyOtp = '/verify-otp';
+  static const String personalDetails = '/personal-details';
+  static const String contactDetails = '/contact-details';
+  static const String aadhaarVerification = '/aadhaar-verification';
+  static const String partnerSignIn = '/partner-sign-in';
+  static const String joinAsPartner = '/join-as-partner';
+  static const String farmerPartnerSignup = '/farmer-partner-signup';
+  static const String fpcSignup = '/fpc-signup';
+  static const String applicationSubmitted = '/application-submitted';
 }
+
 
 /// Main AppRoutes class that aggregates all routes
 /// This is the single source of truth for all application routes
@@ -59,8 +73,8 @@ class AppRoutes {
   static Set<String> get authFreeRoutes => {
     AuthRoutes.splash,
     AuthRoutes.signin,
-    AuthRoutes.home,
     AuthRoutes.register,
+
     AuthRoutes.product,
     AuthRoutes.order,
     AuthRoutes.chat,
@@ -76,11 +90,24 @@ class AppRoutes {
     AuthRoutes.requestDetailsList,
     AuthRoutes.requestDetails,
     AuthRoutes.forgetPassword,
+    AuthRoutes.forgetPasswordSendOtp,
     AuthRoutes.changePassword,
     AuthRoutes.categoryProducts,
     AuthRoutes.referEarn,
+    AuthRoutes.onboarding,
+    AuthRoutes.buyerSignIn,
+    AuthRoutes.verifyOtp,
+    AuthRoutes.personalDetails,
+    AuthRoutes.contactDetails,
+    AuthRoutes.aadhaarVerification,
+    AuthRoutes.partnerSignIn,
+    AuthRoutes.joinAsPartner,
+    AuthRoutes.farmerPartnerSignup,
+    AuthRoutes.fpcSignup,
+    AuthRoutes.applicationSubmitted,
     noConnectionScreen,
   };
+
 
   /// Check if a route requires authentication
   static bool requiresAuth(String path) {
@@ -114,4 +141,23 @@ class AppRoutes {
   static const String myCart = '/my-cart';
   static const String referEarn = '/refer-earn';
   static const String noConnectionScreen = '/no-connection-screen';
+
+  // Shortcuts for New Onboarding & Auth routes
+  static const String home = AuthRoutes.home;
+  static const String onboarding = AuthRoutes.onboarding;
+
+  static const String buyerSignIn = AuthRoutes.buyerSignIn;
+  static const String verifyOtp = AuthRoutes.verifyOtp;
+  static const String forgetPassword = AuthRoutes.forgetPassword;
+  static const String forgetPasswordSendOtp = AuthRoutes.forgetPasswordSendOtp;
+  static const String changePassword = AuthRoutes.changePassword;
+  static const String personalDetails = AuthRoutes.personalDetails;
+  static const String contactDetails = AuthRoutes.contactDetails;
+  static const String aadhaarVerification = AuthRoutes.aadhaarVerification;
+  static const String partnerSignIn = AuthRoutes.partnerSignIn;
+  static const String joinAsPartner = AuthRoutes.joinAsPartner;
+  static const String farmerPartnerSignup = AuthRoutes.farmerPartnerSignup;
+  static const String fpcSignup = AuthRoutes.fpcSignup;
+  static const String applicationSubmitted = AuthRoutes.applicationSubmitted;
 }
+

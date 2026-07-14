@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
+import '../../../utils/navigation/route_manager.dart';
 import '../../../utils/constants/app_colors.dart';
 import '../../../utils/constants/button_strings.dart';
 import '../../../utils/constants/regex_strings.dart';
@@ -173,18 +174,10 @@ class SignInScreen extends StatelessWidget {
                                             },
                                           ),
                                           InkWell(
-                                            onTap: () async {
-                                              final response = await signInController
-                                                  .resetPasswordSendOtp();
-                                              if (response != null) {
-                                                LocalStorageKeyStrings
-                                                    .appNavKey
-                                                    .currentContext
-                                                    ?.push(
-                                                      AuthRoutes.forgetPassword,
-                                                      extra: response,
-                                                    );
-                                              }
+                                            onTap: () {
+                                              AppRouter.push(
+                                                AuthRoutes.forgetPassword,
+                                              );
                                             },
                                             child: Text(
                                               "Forget Password",

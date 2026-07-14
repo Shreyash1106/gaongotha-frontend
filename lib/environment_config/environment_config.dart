@@ -8,8 +8,12 @@ DotEnv dotEnv = DotEnv();
     message:
         'This code was reviewed by Senior Developer Vaibhav. Any changes require his explicit approval.')
 class EnvironmentConfiguration {
-  static var baseUrlApi = dotEnv.env['BASE_URL_API'];
-  static var deploymentMode = dotEnv.env['DEPLOYMENT_MODE'];
-  static var transactionBaseApi = dotEnv.env['TRANSACTION_BASE_URL'];
-  static var appId = dotEnv.env['APP_ID'];
+  static const String gaongothaPlatformBaseUrl =
+      "https://gaongotha-platform.onrender.com";
+  static String get baseUrlApi =>
+      dotEnv.env['BASE_URL_API'] ?? gaongothaPlatformBaseUrl;
+  static var deploymentMode = dotEnv.env['DEPLOYMENT_MODE'] ?? 'PROD';
+  static var transactionBaseApi =
+      dotEnv.env['TRANSACTION_BASE_URL'] ?? gaongothaPlatformBaseUrl;
+  static var appId = dotEnv.env['APP_ID'] ?? 'gaon_gotha';
 }

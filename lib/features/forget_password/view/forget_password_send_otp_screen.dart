@@ -1,156 +1,203 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-
-import '../../../utils/constants/app_colors.dart';
-import '../../../utils/constants/local_storage_key_strings.dart';
-import '../../../utils/extension/sized_box_extension.dart';
-import '../../../utils/navigation/app_routes.dart';
-import '../../../utils/widgets/buttons/primary_elevated_button.dart';
-import '../../../utils/widgets/parent_bg_widget.dart';
-import '../../../utils/widgets/text_form_fields/otp_text_feild.dart';
-import '../controller/forget_password_controller.dart';
-import '../widget/maked_phone_email_widget.dart';
 import 'package:get/get.dart';
+import '../../../../shared/theme/app_colors.dart';
+import '../../../../shared/widgets/primary_button.dart';
+import '../../../../utils/navigation/app_routes.dart';
+import '../../../../utils/navigation/route_manager.dart';
+import '../controller/forget_password_controller.dart';
 
-class ForgetPasswordSendOtpScreen extends StatelessWidget {
+class ForgetPasswordSendOtpScreen extends StatefulWidget {
   final Map<String, dynamic>? data;
   const ForgetPasswordSendOtpScreen({super.key, this.data});
 
   @override
+  State<ForgetPasswordSendOtpScreen> createState() =>
+      _ForgetPasswordSendOtpScreenState();
+}
+
+class _ForgetPasswordSendOtpScreenState
+    extends State<ForgetPasswordSendOtpScreen> {
+  late final ForgetPasswordController controller;
+  final List<TextEditingController> _otpControllers =
+      List.generate(6, (_) => TextEditingController());
+  final List<FocusNode> _focusNodes = List.generate(6, (_) => FocusNode());
+  final RxBool _isVerifying = false.obs;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = Get.isRegistered<ForgetPasswordController>()
+        ? Get.find<ForgetPasswordController>()
+        : Get.put(ForgetPasswordController());
+  }
+
+  @override
+  void dispose() {
+    for (var c in _otpControllers) {
+      c.dispose();
+    }
+    for (var f in _focusNodes) {
+      f.dispose();
+    }
+    super.dispose();
+  }
+
+  void _onDigitChanged(int index, String value) {
+    if (value.isNotEmpty) {
+      if (index < 5) {
+        _focusNodes[index + 1].requestFocus();
+      } else {
+        _focusNodes[index].unfocus();
+      }
+    } else if (value.isEmpty && index > 0) {
+      _focusNodes[index - 1].requestFocus();
+    }
+    controller.otp = _otpControllers.map((c) => c.text).join();
+  }
+
+  Future<void> _verifyOtp(String rawPhone) async {
+    _isVerifying.value = true;
+    final token = await controller.verifyPasswordResetOtp(rawPhone);
+    _isVerifying.value = false;
+    if (token != null) {
+      AppRouter.push(
+        AuthRoutes.changePassword,
+        extra: {'token': token, 'phone': rawPhone},
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final controller = Get.find<ForgetPasswordController>();
-    String rawPhone = data?['otpPhone']?.toString() ?? '--';
+    String rawPhone = widget.data?['otpPhone']?.toString() ?? '--';
     String maskedPhone = controller.maskPhoneNumber(rawPhone);
 
     return Scaffold(
-      body: ParentBgWidget(
-        gradientColors: const [
-          AppColors.gradientTopPink,
-          AppColors.gradientMiddlePink,
-          AppColors.gradientBottomPink,
-        ],
-        showBackArrow: true,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: IntrinsicHeight(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        60.height,
-                        Text(
-                          "Forgot Password?",
-                          style: Theme.of(context).textTheme.headlineMedium
-                              ?.copyWith(
-                                color: AppColors.textColor,
-                                fontWeight: FontWeight.bold,
-                              ),
-                        ),
-                        10.height,
-                        Text(
-                          "Please fill the below fields to reset the password.",
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: AppColors.grayTextColor),
-                        ),
-                        40.height,
-                        MaskedPhoneTile(
-                          label: 'Mobile Number',
-                          phoneNumber: maskedPhone,
-                          isVerified: true,
-                        ),
-                        30.height,
-                        OtpInputField(
-                          onChanged: (value) {
-                            controller.otp = value;
-                          },
-                          borderColor: AppColors.themePink.withValues(alpha: 0.3),
-                          filledColor: const Color(0xFFE5E7E9),
-                          focusedBorderColor: AppColors.themePink,
-                          boxColor: const Color(0xFFE5E7E9),
-                        ),
-                        15.height,
-                        GetBuilder<ForgetPasswordController>(
-                          builder: (controller) {
-                            return Row(
-                              children: [
-                                RichText(
-                                  text: TextSpan(
-                                    text: "Didn't receive code? ",
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyMedium
-                                        ?.copyWith(
-                                          color: AppColors.grayTextColor,
-                                        ),
-                                    children: [
-                                      WidgetSpan(
-                                        alignment: PlaceholderAlignment.middle,
-                                        child: InkWell(
-                                          onTap: controller.canResend
-                                              ? () => controller.resendOtp(
-                                                  rawPhone,
-                                                )
-                                              : null,
-                                          child: Text(
-                                            "Resend OTP",
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .bodyMedium
-                                                ?.copyWith(
-                                                  color: controller.canResend
-                                                      ? AppColors.themePink
-                                                      : AppColors.grayTextColor,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                          ),
-                                        ),
-                                      ),
-                                      if (!controller.canResend)
-                                        TextSpan(
-                                          text:
-                                              " (${controller.secondsRemaining}s)",
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodyMedium
-                                              ?.copyWith(
-                                                color: AppColors.grayTextColor,
-                                              ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                        const Spacer(),
-                        PrimaryElevatedButton(
-                          onPressed: () async {
-                            final token = await controller
-                                .verifyPasswordResetOtp(rawPhone);
-                            if (token != null) {
-                              LocalStorageKeyStrings.appNavKey.currentContext
-                                  ?.push(AuthRoutes.changePassword,
-                                      extra: {'token': token, 'phone': rawPhone});
-                            }
-                          },
-                          label: "SUBMIT",
-                          buttonColor: AppColors.themePink,
-                          width: double.infinity,
-                          height: 50,
-                        ),
-                        60.height,
-                      ],
-                    ),
-                  ),
+      backgroundColor: GoangotaColors.white,
+      appBar: AppBar(
+        backgroundColor: GoangotaColors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: GoangotaColors.text),
+          onPressed: () {
+            if (AppRouter.canPop()) {
+              AppRouter.pop();
+            } else {
+              AppRouter.go(AppRoutes.forgetPassword);
+            }
+          },
+        ),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 12),
+              const Text(
+                'Verify OTP',
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
+                  color: GoangotaColors.text,
                 ),
               ),
-            );
-          },
+              const SizedBox(height: 6),
+              Text(
+                "We've sent a 6-digit OTP to $maskedPhone",
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: GoangotaColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 36),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List.generate(6, (index) {
+                  return Flexible(
+                    child: Container(
+                      constraints: const BoxConstraints(maxWidth: 48),
+                      height: 54,
+                      margin: EdgeInsets.only(right: index == 5 ? 0 : 6),
+                      child: TextField(
+                        controller: _otpControllers[index],
+                        focusNode: _focusNodes[index],
+                        textAlign: TextAlign.center,
+                        keyboardType: TextInputType.number,
+                        maxLength: 1,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: GoangotaColors.text,
+                        ),
+                        onChanged: (val) => _onDigitChanged(index, val),
+                        decoration: InputDecoration(
+                          counterText: '',
+                          filled: true,
+                          fillColor: GoangotaColors.white,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: GoangotaColors.border,
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: GoangotaColors.border,
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: GoangotaColors.primary,
+                              width: 1.5,
+                            ),
+                          ),
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+              const SizedBox(height: 32),
+              Obx(
+                () => PrimaryButton(
+                  text: 'Verify OTP',
+                  isLoading: _isVerifying.value,
+                  onPressed: () => _verifyOtp(rawPhone),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Center(
+                child: GetBuilder<ForgetPasswordController>(
+                  builder: (ctrl) {
+                    return ctrl.canResend
+                        ? GestureDetector(
+                            onTap: () => ctrl.resendOtp(rawPhone),
+                            child: const Text(
+                              'Resend OTP',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: GoangotaColors.primary,
+                              ),
+                            ),
+                          )
+                        : Text(
+                            'Resend OTP in 00:${ctrl.secondsRemaining.toString().padLeft(2, '0')}',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: GoangotaColors.textSecondary,
+                            ),
+                          );
+                  },
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

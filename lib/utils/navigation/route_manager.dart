@@ -28,8 +28,6 @@ class AppRouter {
   List<RouteBase> get _allRoutes {
     final routes = <RouteBase>[];
 
-     routes.add(_splashRoute);
-
     // Add all module routes
     for (final module in _modules) {
       routes.addAll(module.routes);
@@ -38,18 +36,10 @@ class AppRouter {
     return routes;
   }
 
-   GoRoute get _splashRoute => GoRoute(   path: AppRoutes.splash,
-    redirect: (context, state) {
-      final isLoggedIn = appStateService.isLoggedIn;
-      return isLoggedIn ? AuthRoutes.home : AuthRoutes.signin;
-    },
-  );
-  
-
   /// Main GoRouter instance
   late final GoRouter router = GoRouter(
     navigatorKey: LocalStorageKeyStrings.appNavKey,
-    initialLocation: AppRoutes.splash,
+    initialLocation: AppRoutes.onboarding,
     debugLogDiagnostics: true,
     routerNeglect: true,
     refreshListenable: appStateService,
@@ -57,9 +47,30 @@ class AppRouter {
     routes: _allRoutes,
     errorBuilder: _errorBuilder,
   );
-  
+
+  /// Global static navigation helpers
+  static BuildContext? get navContext => LocalStorageKeyStrings.appNavKey.currentContext;
+
+  static void go(String location, {Object? extra}) {
+    navContext?.go(location, extra: extra);
+  }
+
+  static void push(String location, {Object? extra}) {
+    navContext?.push(location, extra: extra);
+  }
+
+  static void pop() {
+    if (navContext != null && navContext!.canPop()) {
+      navContext!.pop();
+    }
+  }
+
+  static bool canPop() {
+    return navContext?.canPop() ?? false;
+  }
 
   /// Global redirect handler for authentication and authorization
+
   String? _handleRedirect(BuildContext context, GoRouterState state) {
     final currentPath = state.uri.path;
     final isLoggedIn = appStateService.isLoggedIn;
@@ -70,13 +81,14 @@ class AppRouter {
       return AuthRoutes.payment;
     }
 
-     final requiresAuth = AppRoutes.requiresAuth(currentPath);
-   if (!isLoggedIn && currentPath != AuthRoutes.signin && requiresAuth) {
-      return AuthRoutes.signin;
+    final requiresAuth = AppRoutes.requiresAuth(currentPath);
+    if (!isLoggedIn && requiresAuth) {
+      return AuthRoutes.onboarding;
     }
 
     return null;
   }
+
 
    Widget _errorBuilder(BuildContext context, GoRouterState state) {
     return Scaffold(

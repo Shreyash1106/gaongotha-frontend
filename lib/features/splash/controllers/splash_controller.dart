@@ -1,9 +1,7 @@
-import 'package:mw_clothing_app/utils/service/app_state_service.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import '../../../utils/navigation/app_routes.dart';
-import 'package:get_storage/get_storage.dart';
 import '../../../utils/constants/local_storage_key_strings.dart';
 
 class SplashController extends GetxController with GetTickerProviderStateMixin {
@@ -38,28 +36,13 @@ class SplashController extends GetxController with GetTickerProviderStateMixin {
   }
 
   void _navigateToNextScreen() {
-    bool isLogin = GetStorage().read(LocalStorageKeyStrings.isLogin) ?? false;
-    
-    if (isLogin) {
-      final String storedClientId = GetStorage().read(LocalStorageKeyStrings.signUpClientId) ?? "38ba8938-a9fc-4659-a606-d3c5a069ea86";
-      AppStateService.to().initializeAppData(storedClientId);
-      GetStorage().write(LocalStorageKeyStrings.clientId, storedClientId);
-
-      if (_context != null) {
-        _context!.go(AppRoutes.profile);
-      } else {
-        LocalStorageKeyStrings.appNavKey.currentContext?.go(
-          AppRoutes.profile,
-        );
-      }
+    if (_context != null) {
+      _context!.go(AuthRoutes.onboarding);
     } else {
-      if (_context != null) {
-        _context!.go(AuthRoutes.signin);
-      } else {
-        LocalStorageKeyStrings.appNavKey.currentContext?.go(AuthRoutes.signin);
-      }
+      LocalStorageKeyStrings.appNavKey.currentContext?.go(AuthRoutes.onboarding);
     }
   }
+
 
   Future<void> _initApp() async {
     await Future.delayed(const Duration(seconds: 3));
