@@ -1,7 +1,0 @@
-# ninja log v5
-15	413	8046975843937600	CMakeFiles/jni.dir/include/dart_api_dl.c.o	4a7d681b4b5e36bf
-1	615	8046975845657571	CMakeFiles/jni.dir/dartjni.c.o	b80081f4d7c9c16d
-7	3485	8046975874129048	CMakeFiles/jni.dir/third_party/global_jni_env.c.o	72f2934ee413eba5
-3485	5670	8046975892925415	C:/Users/BAAP/Desktop/mw-clothing-app/mw_clothing_app/build/jni/intermediates/cxx/RelWithDebInfo/3e3h6l4i/obj/armeabi-v7a/libdartjni.so	44e41a4c1b4c43f7
-9	838	8046987236137836	C:/Users/BAAP/Desktop/mw-clothing-app/mw_clothing_app/build/jni/intermediates/cxx/RelWithDebInfo/3e3h6l4i/obj/armeabi-v7a/libdartjni.so	44e41a4c1b4c43f7
-6	696	8052933113475371	C:/Users/BAAP/Desktop/mw-clothing-app/mw_clothing_app/build/jni/intermediates/cxx/RelWithDebInfo/3e3h6l4i/obj/armeabi-v7a/libdartjni.so	44e41a4c1b4c43f7

@@ -1,3 +1,0 @@
-C:/Users/BAAP/AppData/Local/Pub/Cache/hosted/pub.dev/jni-1.0.0/android/.cxx/RelWithDebInfo/3e3h6l4i/armeabi-v7a/CMakeFiles/jni.dir
-C:/Users/BAAP/AppData/Local/Pub/Cache/hosted/pub.dev/jni-1.0.0/android/.cxx/RelWithDebInfo/3e3h6l4i/armeabi-v7a/CMakeFiles/edit_cache.dir
-C:/Users/BAAP/AppData/Local/Pub/Cache/hosted/pub.dev/jni-1.0.0/android/.cxx/RelWithDebInfo/3e3h6l4i/armeabi-v7a/CMakeFiles/rebuild_cache.dir
