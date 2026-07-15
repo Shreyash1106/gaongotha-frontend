@@ -36,3 +36,5 @@ void initDependencyLocator() {
       () => AuthPartnerController(repo: getIt<AuthPartnerRepo>()),
     );
 }
+
+

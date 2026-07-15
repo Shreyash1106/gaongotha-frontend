@@ -6,6 +6,7 @@ class AppImages {
   // ==================== BASE PATHS ====================
   static const String _base = "assets/images";
   static const String emptyCartImage = "$_base/empty_cart_image.png";
+
 }
 
 // ==================== NAVIGATION ====================
