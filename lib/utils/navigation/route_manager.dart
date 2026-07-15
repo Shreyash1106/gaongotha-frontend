@@ -86,6 +86,19 @@ class AppRouter {
       return AuthRoutes.onboarding;
     }
 
+    if (isLoggedIn) {
+      final role = appStateService.roleName;
+      if (role?.toUpperCase() == 'ADMIN') {
+        if (currentPath == AuthRoutes.home || currentPath == AppRoutes.root || currentPath == AuthRoutes.onboarding) {
+          return AuthRoutes.adminDashboard;
+        }
+      } else {
+        if (currentPath == AuthRoutes.adminDashboard) {
+          return AuthRoutes.home;
+        }
+      }
+    }
+
     return null;
   }
 

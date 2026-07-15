@@ -55,6 +55,7 @@ class AuthRoutes {
   static const String farmerPartnerSignup = '/farmer-partner-signup';
   static const String fpcSignup = '/fpc-signup';
   static const String applicationSubmitted = '/application-submitted';
+  static const String adminDashboard = '/admin-dashboard';
 }
 
 
@@ -159,5 +160,6 @@ class AppRoutes {
   static const String farmerPartnerSignup = AuthRoutes.farmerPartnerSignup;
   static const String fpcSignup = AuthRoutes.fpcSignup;
   static const String applicationSubmitted = AuthRoutes.applicationSubmitted;
+  static const String adminDashboard = AuthRoutes.adminDashboard;
 }
 

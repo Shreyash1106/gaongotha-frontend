@@ -339,6 +339,38 @@ class NetworkService {
     return response.data;
   }
 
+  Future<dynamic> patchRequest(
+    String url, {
+    Map<String, dynamic>? body,
+    String? baseUrl,
+    Map<String, dynamic>? queryParameters,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+  }) async {
+    if (!_dio.interceptors.any((i) => i is Logging)) {
+      _dio.interceptors.add(Logging(_dio));
+    }
+    if (!_dio.interceptors.contains(appInterceptor)) {
+      _dio.interceptors.add(appInterceptor);
+    }
+
+    Uri endpoint = _buildUri(url, baseUrl: baseUrl, queryParameters: queryParameters);
+
+    final requestHeaders = {
+      ..._dio.options.headers,
+      if (headers != null) ...headers,
+    };
+
+    Response response = await _dio.patchUri(
+      endpoint,
+      data: body ?? {},
+      options: Options(headers: requestHeaders),
+      cancelToken: cancelToken,
+    );
+
+    return response.data;
+  }
+
   Future<dynamic> deleteRequest(String url, {CancelToken? cancelToken}) async {
     _dio.interceptors.addAll({Logging(_dio), appInterceptor});
     Uri endpoint = _buildUri(url);
