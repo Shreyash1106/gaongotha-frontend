@@ -57,7 +57,6 @@ class AuthRoutes {
   static const String applicationSubmitted = '/application-submitted';
 }
 
-
 /// Main AppRoutes class that aggregates all routes
 /// This is the single source of truth for all application routes
 class AppRoutes {
@@ -74,7 +73,6 @@ class AppRoutes {
     AuthRoutes.splash,
     AuthRoutes.signin,
     AuthRoutes.register,
-
     AuthRoutes.product,
     AuthRoutes.order,
     AuthRoutes.chat,
@@ -107,7 +105,6 @@ class AppRoutes {
     AuthRoutes.applicationSubmitted,
     noConnectionScreen,
   };
-
 
   /// Check if a route requires authentication
   static bool requiresAuth(String path) {
@@ -160,4 +157,3 @@ class AppRoutes {
   static const String fpcSignup = AuthRoutes.fpcSignup;
   static const String applicationSubmitted = AuthRoutes.applicationSubmitted;
 }
-

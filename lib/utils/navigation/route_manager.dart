@@ -70,7 +70,6 @@ class AppRouter {
   }
 
   /// Global redirect handler for authentication and authorization
-
   String? _handleRedirect(BuildContext context, GoRouterState state) {
     final currentPath = state.uri.path;
     final isLoggedIn = appStateService.isLoggedIn;
@@ -89,8 +88,7 @@ class AppRouter {
     return null;
   }
 
-
-   Widget _errorBuilder(BuildContext context, GoRouterState state) {
+  Widget _errorBuilder(BuildContext context, GoRouterState state) {
     return Scaffold(
       appBar: AppBar(title: const Text('Error')),
       body: Center(
@@ -116,7 +114,7 @@ class AppRouter {
     );
   }
 
-   Map<String, dynamic> getRouteInfo() {
+  Map<String, dynamic> getRouteInfo() {
     return {
       'total_modules': _modules.length,
       'modules': _modules.map((m) => m.moduleName).toList(),

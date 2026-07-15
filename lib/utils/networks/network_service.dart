@@ -32,7 +32,8 @@ class NetworkService {
   final String _platform = kIsWeb
       ? "web"
       : (Platform.isAndroid ? 'Android' : 'IOS');
-  String get _baseUrl => EndPoint.appBaseUrl;
+
+  final String _baseUrl = EndPoint.appBaseUrl;
 
   Uri _buildUri(String url, {String? baseUrl, Map<String, dynamic>? queryParameters}) {
     LoggerService.log("Building URI for: $url (baseUrl: $baseUrl, params: $queryParameters)");

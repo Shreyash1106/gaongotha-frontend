@@ -43,7 +43,6 @@ class SplashController extends GetxController with GetTickerProviderStateMixin {
     }
   }
 
-
   Future<void> _initApp() async {
     await Future.delayed(const Duration(seconds: 3));
     if (isClosed) return;

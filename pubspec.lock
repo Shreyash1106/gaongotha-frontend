@@ -157,7 +157,7 @@ packages:
     dependency: transitive
     description:
       name: file_selector_linux
-      sha256: "2567f398e06ac72dcf2e98a0c95df2a9edd03c2c2e0cacd4780f20cdf56263a0"
+      sha256: "2567f398e06ac72dcf2e98a0c95df2a9edd03c2c2e0cacd4780f20cacd4780f20cdf56263a0"
       url: "https://pub.dev"
     source: hosted
     version: "0.9.4"
