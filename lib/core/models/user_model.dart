@@ -2,6 +2,7 @@ enum UserRole {
   buyer,
   farmer,
   fpc,
+  admin,
 }
 
 class UserProfile {

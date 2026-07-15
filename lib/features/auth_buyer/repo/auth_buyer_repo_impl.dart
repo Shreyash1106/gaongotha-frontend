@@ -45,6 +45,11 @@ class AuthBuyerRepoImpl implements AuthBuyerRepo {
         }
         storage.write(LocalStorageKeyStrings.isLogin, true);
 
+        final roleName = userMap['role_name']?.toString() ?? '';
+        if (roleName.isNotEmpty) {
+          storage.write('roleName', roleName);
+        }
+
         if (userMap['id'] != null) {
           storage.write(
               LocalStorageKeyStrings.loggedInUserId, userMap['id'].toString());
@@ -62,6 +67,7 @@ class AuthBuyerRepoImpl implements AuthBuyerRepo {
         final firstName = userMap['first_name'] ?? '';
         final lastName = userMap['last_name'] ?? '';
         final fullName = "$firstName $lastName".trim();
+        final userRole = roleName.toUpperCase() == 'ADMIN' ? UserRole.admin : UserRole.buyer;
 
         return User(
           id: userMap['id']?.toString() ??
@@ -73,7 +79,7 @@ class AuthBuyerRepoImpl implements AuthBuyerRepo {
               (emailOrPhone.contains('@') ? emailOrPhone : ''),
           phone: userMap['phone'] ??
               (emailOrPhone.contains('@') ? '' : emailOrPhone),
-          role: UserRole.buyer,
+          role: userRole,
           isKycVerified: userMap['is_kyc_verified'] ?? true,
         );
       }

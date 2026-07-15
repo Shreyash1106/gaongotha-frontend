@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import '../../../features/home/view/home_screen.dart';
 import '../../../features/splash/view/splash_screen.dart';
+import '../../../features/admin_dashboard/view/admin_dashboard_screen.dart';
 import '../../../features/onboarding/view/onboarding_screen.dart';
 import '../../../features/auth_buyer/view/buyer_sign_in_screen.dart';
 import '../../../features/auth_buyer/view/verify_otp_screen.dart';
@@ -88,6 +89,11 @@ class AuthRouteModule extends RouteModule {
       path: AuthRoutes.applicationSubmitted,
       name: 'application-submitted',
       builder: (context, state) => const ApplicationSubmittedScreen(),
+    ),
+    GoRoute(
+      path: AuthRoutes.adminDashboard,
+      name: 'admin-dashboard',
+      builder: (context, state) => const AdminDashboardScreen(),
     ),
     GoRoute(
       path: AuthRoutes.forgetPassword,

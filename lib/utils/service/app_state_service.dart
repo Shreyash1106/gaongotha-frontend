@@ -13,6 +13,7 @@ class AppStateService extends GetxController {
   String? programId;
   String? tenantId;
   String? clientId;
+  String? roleName;
 
   @override
   void onInit() {
@@ -32,6 +33,7 @@ class AppStateService extends GetxController {
     programId = GetStorage().read(LocalStorageKeyStrings.programId);
     tenantId = GetStorage().read(LocalStorageKeyStrings.tenantId);
     clientId = GetStorage().read(LocalStorageKeyStrings.clientId);
+    roleName = GetStorage().read('roleName');
     _loadLocale();
     getIt<PermissionService>().loadPermissions();
     update();
@@ -41,6 +43,7 @@ class AppStateService extends GetxController {
     isLoggedIn = false;
     userId = null;
     programId = null;
+    roleName = null;
     getIt<PermissionService>().clearPermissions();
     await GetStorage().erase();
     LocalStorageKeyStrings.appNavKey.currentContext?.go(AppRoutes.root);

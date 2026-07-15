@@ -9,6 +9,9 @@ import '../features/auth_buyer/controller/auth_buyer_controller.dart';
 import '../features/auth_partner/repo/auth_partner_repo.dart';
 import '../features/auth_partner/repo/auth_partner_repo_impl.dart';
 import '../features/auth_partner/controller/auth_partner_controller.dart';
+import '../features/admin_dashboard/repo/admin_dashboard_repo.dart';
+import '../features/admin_dashboard/repo/admin_dashboard_repo_impl.dart';
+import '../features/admin_dashboard/controller/admin_dashboard_controller.dart';
 import 'networks/app_interceptor.dart';
 
 import 'networks/end_point.dart';
@@ -34,6 +37,10 @@ void initDependencyLocator() {
     ..registerLazySingleton<AuthPartnerRepo>(() => AuthPartnerRepoImpl())
     ..registerFactory<AuthPartnerController>(
       () => AuthPartnerController(repo: getIt<AuthPartnerRepo>()),
+    )
+    ..registerLazySingleton<AdminDashboardRepo>(() => AdminDashboardRepoImpl())
+    ..registerFactory<AdminDashboardController>(
+      () => AdminDashboardController(repo: getIt<AdminDashboardRepo>()),
     );
 }
 

@@ -31,8 +31,10 @@ class AuthPartnerRepoImpl implements AuthPartnerRepo {
         final userMap = data['user'] ?? {};
         final status = userMap['status']?.toString().toLowerCase() ?? '';
         final isVerified = userMap['is_kyc_verified'] ?? (status != 'pending');
+        final roleName = userMap['role_name']?.toString() ?? '';
+        final isAdmin = roleName.toUpperCase() == 'ADMIN';
 
-        if (status == 'pending') {
+        if (status == 'pending' && !isAdmin) {
           throw Exception("PENDING_APPROVAL: Your partner account is under review. You will be able to login once approved by the administrator.");
         }
 
@@ -40,6 +42,9 @@ class AuthPartnerRepoImpl implements AuthPartnerRepo {
         final refreshToken = data['refreshToken'] ?? data['refresh_token'] ?? '';
         final storage = GetStorage();
         storage.write(LocalStorageKeyStrings.isLogin, true);
+        if (roleName.isNotEmpty) {
+          storage.write('roleName', roleName);
+        }
         if (accessToken.isNotEmpty) {
           storage.write(LocalStorageKeyStrings.accessToken, accessToken);
           _networkService.updateAuthToken(accessToken);
@@ -58,13 +63,14 @@ class AuthPartnerRepoImpl implements AuthPartnerRepo {
         final firstName = userMap['first_name'] ?? '';
         final lastName = userMap['last_name'] ?? '';
         final fullName = "$firstName $lastName".trim();
+        final userRole = isAdmin ? UserRole.admin : (isFpc ? UserRole.fpc : UserRole.farmer);
 
         return User(
           id: userMap['id']?.toString() ?? 'partner_001',
           name: fullName.isNotEmpty ? fullName : (userMap['name'] ?? 'Murugan Selvam'),
           email: userMap['email'] ?? '',
           phone: userMap['mobile'] ?? userMap['phone'] ?? mobile,
-          role: isFpc ? UserRole.fpc : UserRole.farmer,
+          role: userRole,
           isKycVerified: isVerified,
         );
       }
