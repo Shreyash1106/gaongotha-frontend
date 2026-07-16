@@ -63,7 +63,6 @@ class AuthBuyerRepoImpl implements AuthBuyerRepo {
         }
 
         final roleId = (userMap['role_id'] ?? '').toString();
-        final roleName = (userMap['role_name'] ?? '').toString();
 
         storage.write(LocalStorageKeyStrings.userType, 'buyer');
         if (roleId.isNotEmpty) storage.write('role_id', roleId);
@@ -79,6 +78,17 @@ class AuthBuyerRepoImpl implements AuthBuyerRepo {
 
         _networkService.updateAuthToken(accessToken);
         await AppStateService.to().fetchFromLocalStorage();
+
+        UserRole userRole;
+        if (roleName.toLowerCase() == 'admin') {
+          userRole = UserRole.admin;
+        } else if (roleName.toLowerCase() == 'farmer') {
+          userRole = UserRole.farmer;
+        } else if (roleName.toLowerCase() == 'fpc') {
+          userRole = UserRole.fpc;
+        } else {
+          userRole = UserRole.buyer;
+        }
 
         return User(
           id: userMap['id']?.toString() ??
