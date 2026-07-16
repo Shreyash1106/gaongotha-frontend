@@ -184,7 +184,12 @@ class AuthBuyerController extends GetxController {
   }
 
   Future<void> submitContactDetails() async {
-    if (mobileController.text.trim().isEmpty || contactEmailController.text.trim().isEmpty) return;
+    if (mobileController.text.trim().isEmpty || 
+        contactEmailController.text.trim().isEmpty ||
+        signupPasswordController.text.trim().isEmpty) {
+      ToastServices.error('Required Field', 'Please enter mobile, email and password.');
+      return;
+    }
     isSubmittingContact.value = true;
     await _repo.submitContactDetails(
       mobile: mobileController.text.trim(),

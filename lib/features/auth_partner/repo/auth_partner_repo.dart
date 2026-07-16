@@ -29,5 +29,6 @@ abstract class AuthPartnerRepo {
     required String operatingRegions,
     required List<String> categoriesHandled,
     required String? certificatePath,
+    String? password,
   });
 }

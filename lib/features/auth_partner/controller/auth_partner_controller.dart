@@ -37,6 +37,7 @@ class AuthPartnerController extends GetxController {
   final fpcContactPersonController = TextEditingController();
   final fpcMobileController = TextEditingController();
   final fpcEmailController = TextEditingController();
+  final fpcPasswordController = TextEditingController();
   final fpcRegionsController = TextEditingController();
   final RxList<String> fpcSelectedCategories = ['Poultry', 'Paddy'].obs;
   final RxString fpcCertPath = ''.obs;
@@ -67,6 +68,7 @@ class AuthPartnerController extends GetxController {
     fpcContactPersonController.clear();
     fpcMobileController.clear();
     fpcEmailController.clear();
+    fpcPasswordController.clear();
     fpcRegionsController.clear();
     fpcSelectedCategories.value = ['Poultry', 'Paddy'];
     fpcCertPath.value = '';
@@ -88,6 +90,7 @@ class AuthPartnerController extends GetxController {
     fpcContactPersonController.dispose();
     fpcMobileController.dispose();
     fpcEmailController.dispose();
+    fpcPasswordController.dispose();
     fpcRegionsController.dispose();
     super.onClose();
   }
@@ -182,19 +185,32 @@ class AuthPartnerController extends GetxController {
   }
 
   Future<void> submitFpcApplication() async {
-    if (fpcCompanyNameController.text.trim().isEmpty || fpcGstController.text.trim().isEmpty) return;
+    if (fpcCompanyNameController.text.trim().isEmpty || 
+        fpcGstController.text.trim().isEmpty ||
+        fpcPasswordController.text.isEmpty) {
+      ToastServices.error("Error", "Please fill in all required fields including password.");
+      return;
+    }
     isLoadingSubmitFpc.value = true;
-    await _repo.submitFpcApplication(
-      companyName: fpcCompanyNameController.text.trim(),
-      gstNumber: fpcGstController.text.trim(),
-      contactPerson: fpcContactPersonController.text.trim(),
-      mobile: fpcMobileController.text.trim(),
-      email: fpcEmailController.text.trim(),
-      operatingRegions: fpcRegionsController.text.trim(),
-      categoriesHandled: fpcSelectedCategories,
-      certificatePath: fpcCertPath.value.isNotEmpty ? fpcCertPath.value : null,
-    );
-    isLoadingSubmitFpc.value = false;
-    AppRouter.go(AppRoutes.applicationSubmitted);
+    try {
+      await _repo.submitFpcApplication(
+        companyName: fpcCompanyNameController.text.trim(),
+        gstNumber: fpcGstController.text.trim(),
+        contactPerson: fpcContactPersonController.text.trim(),
+        mobile: fpcMobileController.text.trim(),
+        email: fpcEmailController.text.trim(),
+        operatingRegions: fpcRegionsController.text.trim(),
+        categoriesHandled: fpcSelectedCategories,
+        certificatePath: fpcCertPath.value.isNotEmpty ? fpcCertPath.value : null,
+        password: fpcPasswordController.text,
+      );
+      isLoadingSubmitFpc.value = false;
+      ToastServices.success("Success", "Account created successfully. Your account is under review.");
+      AppRouter.go(AppRoutes.applicationSubmitted);
+    } catch (e) {
+      isLoadingSubmitFpc.value = false;
+      String errorMessage = DioExceptionHandler.instance.getErrorMessage(e);
+      ToastServices.error("Signup Failed", errorMessage.replaceAll('Exception: ', ''));
+    }
   }
 }
