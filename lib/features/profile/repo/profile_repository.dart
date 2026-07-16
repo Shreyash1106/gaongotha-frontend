@@ -15,6 +15,12 @@ abstract class ProfileRepository {
     List<int>? fileBytes,
     String? fileName,
   });
+  Future<String?> uploadImage(
+    String userId,
+    String imagePath, {
+    List<int>? fileBytes,
+    String? fileName,
+  });
   Future<bool> updateProfileInfo(String clientId, String userId, Map<String, dynamic> data);
   Future<String?> getClientOrganizationName(String clientId);
   Future<Map<String, String>?> getClientOrganizationDetails(String clientId);
@@ -172,6 +178,36 @@ class ProfileRepositoryImpl implements ProfileRepository {
     } catch (e) {
       LoggerService.log('Failed to update profile image: $e');
       throw Exception('Failed to update profile image: $e');
+    }
+  }
+
+  @override
+  Future<String?> uploadImage(
+    String userId,
+    String imagePath, {
+    List<int>? fileBytes,
+    String? fileName,
+  }) async {
+    try {
+      if (imagePath.isEmpty) return null;
+
+      final uploadResponse = await _networkService.postFileRequest(
+        EndPoint.uploadUserProfileImage(userId),
+        filePath: imagePath,
+        fileBytes: fileBytes,
+        fileName: fileName,
+      );
+
+      final uploadedKey = uploadResponse is Map<String, dynamic>
+          ? (uploadResponse['data'] is Map<String, dynamic>
+              ? (uploadResponse['data'] as Map<String, dynamic>)['key']?.toString()
+              : null)
+          : null;
+
+      return uploadedKey;
+    } catch (e) {
+      LoggerService.log('Failed to upload image: $e');
+      throw Exception('Failed to upload image: $e');
     }
   }
 

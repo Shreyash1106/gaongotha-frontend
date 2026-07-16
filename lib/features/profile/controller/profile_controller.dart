@@ -25,6 +25,19 @@ class ProfileController extends GetxController {
 
   final ProfileRepository _profileRepository = ProfileRepositoryImpl();
 
+  String get userRole {
+    final apiRole = currentUser?.role?.trim().toUpperCase();
+    if (apiRole != null && apiRole.isNotEmpty) {
+      return apiRole;
+    }
+    final storage = GetStorage();
+    final localUserType = (storage.read(LocalStorageKeyStrings.userType) ?? '').toString().toUpperCase();
+    if (localUserType == 'FPC') return 'FPC';
+    if (localUserType == 'FARMER') return 'FARMER';
+    if (localUserType == 'BUYER') return 'BUYER';
+    return localUserType;
+  }
+
   String roleId = '';
   String userName = '';
   String companyName = '';
@@ -60,6 +73,24 @@ class ProfileController extends GetxController {
   final TextEditingController editEmailController = TextEditingController();
   final TextEditingController editAddressController = TextEditingController();
 
+  // Role-specific controllers
+  final TextEditingController editFirstNameController = TextEditingController();
+  final TextEditingController editMiddleNameController = TextEditingController();
+  final TextEditingController editLastNameController = TextEditingController();
+  final TextEditingController editMobileController = TextEditingController();
+  final TextEditingController editDobController = TextEditingController();
+  final TextEditingController editRegNoController = TextEditingController();
+  final TextEditingController editGstNoController = TextEditingController();
+  final TextEditingController editContactPersonController = TextEditingController();
+  final TextEditingController editContactPhoneController = TextEditingController();
+  final TextEditingController editOperatingStateController = TextEditingController();
+  final TextEditingController editExpYearsController = TextEditingController();
+  final TextEditingController editFarmTypeController = TextEditingController();
+  final TextEditingController editAdharIdController = TextEditingController();
+  final TextEditingController editGenderController = TextEditingController();
+  final TextEditingController editOccupationController = TextEditingController();
+  final TextEditingController editPanNoController = TextEditingController();
+
   @override
   void onInit() {
     super.onInit();
@@ -73,6 +104,24 @@ class ProfileController extends GetxController {
     editCompanyController.dispose();
     editEmailController.dispose();
     editAddressController.dispose();
+
+    editFirstNameController.dispose();
+    editMiddleNameController.dispose();
+    editLastNameController.dispose();
+    editMobileController.dispose();
+    editDobController.dispose();
+    editRegNoController.dispose();
+    editGstNoController.dispose();
+    editContactPersonController.dispose();
+    editContactPhoneController.dispose();
+    editOperatingStateController.dispose();
+    editExpYearsController.dispose();
+    editFarmTypeController.dispose();
+    editAdharIdController.dispose();
+    editGenderController.dispose();
+    editOccupationController.dispose();
+    editPanNoController.dispose();
+
     super.onClose();
   }
 
@@ -114,7 +163,9 @@ class ProfileController extends GetxController {
         userName = storage.read('user_name') ?? '--';
       }
 
-      if (mapping?.client?.orgnDetails?.isNotEmpty ?? false) {
+      if (userProfile.companyName != null && userProfile.companyName!.isNotEmpty) {
+        companyName = userProfile.companyName!;
+      } else if (mapping?.client?.orgnDetails?.isNotEmpty ?? false) {
         companyName = mapping?.client?.orgnDetails?.first.orgnName ?? '--';
       } else if (mapping?.department?.name != null && mapping!.department!.name!.isNotEmpty) {
         companyName = mapping.department!.name!;
@@ -135,7 +186,11 @@ class ProfileController extends GetxController {
 
       final pd = userProfile.personalDetails;
       String? computedAddress;
-      if (pd != null) {
+      if (userProfile.address != null && userProfile.address!.isNotEmpty) {
+        computedAddress = userProfile.address;
+      } else if (userProfile.officeAddress != null && userProfile.officeAddress!.isNotEmpty) {
+        computedAddress = userProfile.officeAddress;
+      } else if (pd != null) {
         final parts = [
           if (pd.houseNo != null && pd.houseNo!.isNotEmpty) pd.houseNo!,
           if (pd.address != null && pd.address!.isNotEmpty) pd.address!,
@@ -181,16 +236,44 @@ class ProfileController extends GetxController {
   }
 
   void enterEditMode() {
-    editNameController.text = userName.trim();
-    editUsernameController.text = userName.trim();
-    editCompanyController.text = (companyName == '--' || companyName.isEmpty)
-        ? ''
-        : companyName;
-    editEmailController.text = (email == '--' || email.isEmpty) ? '' : email;
-    editAddressController.text = (address == '--' || address.isEmpty)
-        ? ''
-        : address;
-     isEditing = true;
+    editFirstNameController.text = currentUser?.firstName ?? '';
+    editMiddleNameController.text = currentUser?.middleName ?? '';
+    editLastNameController.text = currentUser?.lastName ?? '';
+    editMobileController.text = contact == '--' ? '' : contact;
+    editEmailController.text = email == '--' ? '' : email;
+
+    final role = userRole;
+    if (role == 'FPC') {
+      editCompanyController.text = currentUser?.companyName ?? '';
+      editRegNoController.text = currentUser?.registrationNumber ?? '';
+      editGstNoController.text = currentUser?.gstNumber ?? '';
+      editContactPersonController.text = currentUser?.contactPerson ?? '';
+      editContactPhoneController.text = currentUser?.contactNumber ?? '';
+      editOperatingStateController.text = currentUser?.operatingState ?? '';
+      editAddressController.text = currentUser?.officeAddress ?? '';
+      editDobController.text = currentUser?.dateOfBirth != null
+          ? "${currentUser!.dateOfBirth!.year}-${currentUser!.dateOfBirth!.month.toString().padLeft(2, '0')}-${currentUser!.dateOfBirth!.day.toString().padLeft(2, '0')}"
+          : (currentUser?.dob ?? '');
+    } else if (role == 'FARMER') {
+      editExpYearsController.text = currentUser?.experienceYears?.toString() ?? '';
+      editFarmTypeController.text = currentUser?.farmType ?? '';
+      editAddressController.text = currentUser?.address ?? '';
+      editAdharIdController.text = currentUser?.adharId ?? '';
+      editDobController.text = currentUser?.dateOfBirth != null
+          ? "${currentUser!.dateOfBirth!.year}-${currentUser!.dateOfBirth!.month.toString().padLeft(2, '0')}-${currentUser!.dateOfBirth!.day.toString().padLeft(2, '0')}"
+          : (currentUser?.dob ?? '');
+    } else if (role == 'BUYER') {
+      editDobController.text = currentUser?.dob ?? '';
+      editGenderController.text = currentUser?.gender ?? '';
+      editOccupationController.text = currentUser?.occupation ?? '';
+      editAdharIdController.text = currentUser?.aadhaarNumber ?? '';
+      editPanNoController.text = currentUser?.panNumber ?? '';
+      editAddressController.text = address == '--' ? '' : address;
+    } else {
+      editAddressController.text = address == '--' ? '' : address;
+    }
+
+    isEditing = true;
     update([editModeId, profileHeaderId, profileDataId]);
   }
 
@@ -199,6 +282,27 @@ class ProfileController extends GetxController {
     localImageFile = null;
     loadUserData();
     update([editModeId, profileHeaderId, profileDataId]);
+  }
+
+  String _extractS3Key(String? value) {
+    if (value == null || value.trim().isEmpty || value.toLowerCase() == 'null') {
+      return '';
+    }
+    final raw = value.trim();
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+      final uri = Uri.tryParse(raw);
+      if (uri != null) {
+        String path = uri.path;
+        if (path.startsWith('/')) {
+          path = path.substring(1);
+        }
+        return path;
+      }
+    }
+    if (raw.startsWith('/')) {
+      return raw.substring(1);
+    }
+    return raw;
   }
 
   Future<void> updateProfileLocally() async {
@@ -225,33 +329,45 @@ class ProfileController extends GetxController {
       final userId = storage.read(LocalStorageKeyStrings.loggedInUserId);
       if (userId == null) throw Exception("User ID is null");
 
-      final fullName = editUsernameController.text.trim();
-      final nameParts = fullName.split(' ');
-      final firstName = nameParts.first;
-      final lastName = nameParts.length > 1
-          ? nameParts.sublist(1).join(' ')
-          : '';
-
+      final role = userRole;
       final Map<String, dynamic> data = {
-        "first_name": firstName,
-        "last_name": lastName,
+        "first_name": editFirstNameController.text.trim(),
+        "middle_name": editMiddleNameController.text.trim().isEmpty ? null : editMiddleNameController.text.trim(),
+        "last_name": editLastNameController.text.trim(),
+        "email": editEmailController.text.trim(),
+        "mobile": editMobileController.text.trim(),
+        "profile_image": _extractS3Key(profileImage),
       };
 
-      if (editAddressController.text.trim().isNotEmpty) {
-        data["personal_details"] = {
-          "house_no": editAddressController.text.trim(),
-        };
-      }
-
-      if (currentUser?.middleName != null) {
-        data["middle_name"] = currentUser!.middleName;
-      }
-      if (currentUser?.dateOfBirth != null) {
-        data["date_of_birth"] =
-            "${currentUser!.dateOfBirth!.year.toString().padLeft(4, '0')}-${currentUser!.dateOfBirth!.month.toString().padLeft(2, '0')}-${currentUser!.dateOfBirth!.day.toString().padLeft(2, '0')}";
-      }
-      if (currentUser?.gender != null) {
-        data["gender"] = currentUser!.gender;
+      if (role == 'BUYER') {
+        data["buyer_dob"] = editDobController.text.trim().isEmpty ? null : editDobController.text.trim();
+        data["buyer_gender"] = editGenderController.text.trim().isEmpty ? null : editGenderController.text.trim();
+        data["occupation"] = editOccupationController.text.trim().isEmpty ? null : editOccupationController.text.trim();
+        data["aadhaar_number"] = editAdharIdController.text.trim().isEmpty ? null : editAdharIdController.text.trim();
+        data["pan_number"] = editPanNoController.text.trim().isEmpty ? null : editPanNoController.text.trim();
+        data["upload_aadhaar_photo"] = _extractS3Key(currentUser?.uploadAdharPhoto);
+      } else if (role == 'FARMER') {
+        data["date_of_birth"] = editDobController.text.trim().isEmpty ? null : editDobController.text.trim();
+        data["experience_years"] = int.tryParse(editExpYearsController.text.trim());
+        data["farm_type"] = editFarmTypeController.text.trim().isEmpty ? null : editFarmTypeController.text.trim();
+        data["address"] = editAddressController.text.trim().isEmpty ? null : editAddressController.text.trim();
+        data["adhar_id"] = editAdharIdController.text.trim().isEmpty ? null : editAdharIdController.text.trim();
+        data["upload_adhar_photo"] = _extractS3Key(currentUser?.uploadAdharPhoto);
+      } else if (role == 'FPC') {
+        data["date_of_birth"] = editDobController.text.trim().isEmpty ? null : editDobController.text.trim();
+        data["company_name"] = editCompanyController.text.trim().isEmpty ? null : editCompanyController.text.trim();
+        data["registration_number"] = editRegNoController.text.trim().isEmpty ? null : editRegNoController.text.trim();
+        data["gst_number"] = editGstNoController.text.trim().isEmpty ? null : editGstNoController.text.trim();
+        data["contact_person"] = editContactPersonController.text.trim().isEmpty ? null : editContactPersonController.text.trim();
+        data["contact_number"] = editContactPhoneController.text.trim().isEmpty ? null : editContactPhoneController.text.trim();
+        data["office_address"] = editAddressController.text.trim().isEmpty ? null : editAddressController.text.trim();
+        data["operating_state"] = editOperatingStateController.text.trim().isEmpty ? null : editOperatingStateController.text.trim();
+      } else {
+        if (editAddressController.text.trim().isNotEmpty) {
+          data["personal_details"] = {
+            "house_no": editAddressController.text.trim(),
+          };
+        }
       }
 
       final success = await _profileRepository.updateProfileInfo(
@@ -261,7 +377,7 @@ class ProfileController extends GetxController {
       );
 
       if (success) {
-        userName = fullName;
+        userName = "${editFirstNameController.text.trim()} ${editLastNameController.text.trim()}".trim();
         companyName = editCompanyController.text.trim().isEmpty
             ? '--'
             : editCompanyController.text.trim();
@@ -279,6 +395,7 @@ class ProfileController extends GetxController {
           'Your profile has been updated successfully.',
           duration: const Duration(seconds: 2),
         );
+        await loadUserData();
       } else {
         ToastServices.error('Error', 'Failed to update profile.');
       }
@@ -332,7 +449,6 @@ class ProfileController extends GetxController {
     localImageFile = null;
     profileImage = '';
     update([profileHeaderId]);
-    await _updateImageApi(imagePath: "");
   }
 
   Future<void> _updateImageApi({
@@ -342,23 +458,27 @@ class ProfileController extends GetxController {
   }) async {
     try {
       final storage = GetStorage();
-      final clientId = storage.read(LocalStorageKeyStrings.clientId) ?? "";
       final userId = storage.read(LocalStorageKeyStrings.loggedInUserId);
       if (userId == null) return;
 
-      final success = await _profileRepository.updateProfileImage(
-        clientId,
+      isLoading = true;
+      update([loadingId]);
+
+      final uploadedKey = await _profileRepository.uploadImage(
         userId,
         imagePath,
         fileBytes: imageBytes,
         fileName: fileName,
       );
 
-      if (success) {
-         await loadUserData();
+      if (uploadedKey != null && uploadedKey.isNotEmpty) {
+        profileImage = uploadedKey;
       }
     } catch (e) {
-      LoggerService.log('Failed to update profile image via API: $e');
+      LoggerService.log('Failed to upload profile image: $e');
+    } finally {
+      isLoading = false;
+      update([profileHeaderId, loadingId]);
     }
   }
 

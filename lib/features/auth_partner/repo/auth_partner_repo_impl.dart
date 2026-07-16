@@ -61,7 +61,6 @@ class AuthPartnerRepoImpl implements AuthPartnerRepo {
         }
 
         final roleId = (userMap['role_id'] ?? '').toString();
-        final roleName = (userMap['role_name'] ?? '').toString();
         final userTypeStr = isFpc ||
                 roleName.toLowerCase() == 'fpc' ||
                 roleId == '7bbdd707-8b38-45cf-bf9e-4742a92e30f1'
@@ -86,6 +85,15 @@ class AuthPartnerRepoImpl implements AuthPartnerRepo {
         storage.write('user_name', nameToStore.toString());
 
         await AppStateService.to().fetchFromLocalStorage();
+
+        UserRole userRole;
+        if (isAdmin) {
+          userRole = UserRole.admin;
+        } else if (userTypeStr == 'fpc') {
+          userRole = UserRole.fpc;
+        } else {
+          userRole = UserRole.farmer;
+        }
 
         return User(
           id: userMap['id']?.toString() ?? 'partner_001',

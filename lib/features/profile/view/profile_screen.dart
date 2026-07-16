@@ -183,11 +183,16 @@ class _ProfileHeaderCard extends StatelessWidget {
               InteractiveViewer(
                 minScale: 0.5,
                 maxScale: 4.0,
-                child: (hasLocal && !kIsWeb)
-                    ? Image.file(
-                        File(controller.localImageFile!.path),
-                        fit: BoxFit.contain,
-                      )
+                child: hasLocal
+                    ? (kIsWeb
+                        ? Image.network(
+                            controller.localImageFile!.path,
+                            fit: BoxFit.contain,
+                          )
+                        : Image.file(
+                            File(controller.localImageFile!.path),
+                            fit: BoxFit.contain,
+                          ))
                     : (hasNetwork && controller.networkProfileImage.isNotEmpty)
                     ? Image.network(
                         controller.networkProfileImage,
@@ -236,7 +241,7 @@ class _ProfileHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool hasLocal = controller.hasLocalImage && !kIsWeb;
+    final bool hasLocal = controller.hasLocalImage;
     final bool hasNetwork = controller.hasValidNetworkImage;
 
     return Container(
@@ -270,10 +275,15 @@ class _ProfileHeaderCard extends StatelessWidget {
               ),
               child: ClipOval(
                 child: hasLocal
-                    ? Image.file(
-                        File(controller.localImageFile!.path),
-                        fit: BoxFit.cover,
-                      )
+                    ? (kIsWeb
+                        ? Image.network(
+                            controller.localImageFile!.path,
+                            fit: BoxFit.cover,
+                          )
+                        : Image.file(
+                            File(controller.localImageFile!.path),
+                            fit: BoxFit.cover,
+                          ))
                     : hasNetwork
                     ? Image.network(
                         controller.networkProfileImage,
@@ -318,6 +328,17 @@ class _ProfileHeaderCard extends StatelessWidget {
   }
 }
 
+class _ProfileSection {
+  final String title;
+  final IconData icon;
+  final List<_FieldData> fields;
+  const _ProfileSection({
+    required this.title,
+    required this.icon,
+    required this.fields,
+  });
+}
+
 class _InfoCard extends StatelessWidget {
   const _InfoCard({
     required this.controller,
@@ -331,43 +352,131 @@ class _InfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fields = [
-      _FieldData(Icons.person_outline, 'Username', controller.userName),
-      _FieldData(
-        Icons.business_outlined,
-        'Company Name',
-        controller.companyName,
-      ),
-      _FieldData(Icons.email_outlined, 'Email', controller.email),
-      _FieldData(Icons.phone_outlined, 'Contact No.', controller.contact),
-      _FieldData(Icons.location_on_outlined, 'Address', controller.address),
-    ];
+    final role = controller.userRole;
+    final user = controller.currentUser;
+    final List<_ProfileSection> sections = [];
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.black.withValues(alpha: 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
+    // 1. Personal Information Section (common to all)
+    sections.add(_ProfileSection(
+      title: 'Personal Information',
+      icon: Icons.person_outline,
+      fields: [
+        _FieldData(Icons.person_outline, 'Username', controller.userName),
+        _FieldData(Icons.email_outlined, 'Email', controller.email),
+        _FieldData(Icons.phone_outlined, 'Contact No.', controller.contact),
+        if (role == 'BUYER' && user?.gender != null)
+          _FieldData(Icons.face_outlined, 'Gender', user!.gender!),
+        if (role == 'BUYER' && user?.dob != null)
+          _FieldData(Icons.calendar_today_outlined, 'Date of Birth', user!.dob!),
+      ],
+    ));
+
+    // 2. Role-specific Sections
+    if (role == 'FPC') {
+      sections.add(_ProfileSection(
+        title: 'Business Details',
+        icon: Icons.business_outlined,
+        fields: [
+          _FieldData(Icons.business_outlined, 'Company Name', user?.companyName ?? controller.companyName),
+          _FieldData(Icons.assignment_outlined, 'Registration Number', user?.registrationNumber ?? '--'),
+          _FieldData(Icons.receipt_long_outlined, 'GST Number', user?.gstNumber ?? '--'),
+          _FieldData(Icons.badge_outlined, 'Contact Person', user?.contactPerson ?? '--'),
+          _FieldData(Icons.phone_android_outlined, 'Contact Number', user?.contactNumber ?? '--'),
+          _FieldData(Icons.map_outlined, 'Operating State', user?.operatingState ?? '--'),
+          _FieldData(Icons.location_on_outlined, 'Office Address', user?.officeAddress ?? controller.address),
+          _FieldData(Icons.info_outline, 'Approval Status', (user?.approvalStatus ?? 'pending').toUpperCase()),
         ],
-      ),
-      child: ListView.separated(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        itemCount: fields.length,
-        separatorBuilder: (_, __) => Divider(
-          height: 1,
-          color: Colors.grey.withValues(alpha: 0.15),
-          indent: 64,
-        ),
-        itemBuilder: (context, i) =>
-            _InfoRow(field: fields[i], iconBg: iconBg, accent: accent),
-      ),
+      ));
+    } else if (role == 'FARMER') {
+      sections.add(_ProfileSection(
+        title: 'Farming Details',
+        icon: Icons.agriculture_outlined,
+        fields: [
+          _FieldData(Icons.work_outline, 'Experience Years', user?.experienceYears != null ? '${user!.experienceYears} Years' : '--'),
+          _FieldData(Icons.category_outlined, 'Farm Type', user?.farmType ?? '--'),
+          _FieldData(Icons.location_on_outlined, 'Address', user?.address ?? controller.address),
+          _FieldData(Icons.card_membership_outlined, 'Aadhaar ID', user?.adharId ?? '--'),
+        ],
+      ));
+    } else if (role == 'BUYER') {
+      sections.add(_ProfileSection(
+        title: 'KYC & Verification',
+        icon: Icons.verified_user_outlined,
+        fields: [
+          _FieldData(Icons.work_outline, 'Occupation', user?.occupation ?? '--'),
+          _FieldData(Icons.card_membership_outlined, 'Aadhaar Number', user?.aadhaarNumber ?? '--'),
+          _FieldData(Icons.credit_card_outlined, 'PAN Number', user?.panNumber ?? '--'),
+          _FieldData(Icons.verified_outlined, 'KYC Status', (user?.kycStatus ?? 'pending').toUpperCase()),
+          _FieldData(Icons.check_circle_outlined, 'KYC Verified', user?.kycVerified == true ? 'YES' : 'NO'),
+        ],
+      ));
+    } else if (role == 'ADMIN') {
+      sections.add(_ProfileSection(
+        title: 'Administrative Details',
+        icon: Icons.admin_panel_settings_outlined,
+        fields: [
+          _FieldData(Icons.location_on_outlined, 'Address', controller.address),
+          _FieldData(Icons.security_outlined, 'Role Access', 'Administrator'),
+        ],
+      ));
+    }
+
+    return Column(
+      children: sections.map((section) {
+        return Container(
+          margin: const EdgeInsets.only(bottom: 16),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.black.withValues(alpha: 0.05),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Row(
+                  children: [
+                    Icon(section.icon, color: accent, size: 20),
+                    8.width,
+                    Text(
+                      section.title,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: accent,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Divider(
+                height: 1,
+                color: Colors.grey.withValues(alpha: 0.15),
+              ),
+              ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                itemCount: section.fields.length,
+                separatorBuilder: (_, __) => Divider(
+                  height: 1,
+                  color: Colors.grey.withValues(alpha: 0.1),
+                  indent: 60,
+                ),
+                itemBuilder: (context, i) =>
+                    _InfoRow(field: section.fields[i], iconBg: iconBg, accent: accent),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
     );
   }
 }
@@ -516,16 +625,45 @@ class _EditModeBody extends StatelessWidget {
                 children: [
                   _EditField(
                     icon: Icons.person_outline,
-                    label: 'Username',
-                    controller: controller.editUsernameController,
-                    hintText: 'Enter username',
+                    label: 'First Name',
+                    controller: controller.editFirstNameController,
+                    hintText: 'Enter first name',
                     accent: _accent,
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) {
-                        return 'Username is required';
-                      }
-                      return null;
-                    },
+                    validator: (v) => v == null || v.trim().isEmpty ? 'First name is required' : null,
+                  ),
+
+                  20.height,
+
+                  _EditField(
+                    icon: Icons.person_outline,
+                    label: 'Middle Name',
+                    controller: controller.editMiddleNameController,
+                    hintText: 'Enter middle name (optional)',
+                    accent: _accent,
+                    isRequired: false,
+                  ),
+
+                  20.height,
+
+                  _EditField(
+                    icon: Icons.person_outline,
+                    label: 'Last Name',
+                    controller: controller.editLastNameController,
+                    hintText: 'Enter last name',
+                    accent: _accent,
+                    validator: (v) => v == null || v.trim().isEmpty ? 'Last name is required' : null,
+                  ),
+
+                  20.height,
+
+                  _EditField(
+                    icon: Icons.phone_outlined,
+                    label: 'Mobile Number',
+                    controller: controller.editMobileController,
+                    hintText: 'Enter mobile number',
+                    accent: _accent,
+                    keyboardType: TextInputType.phone,
+                    validator: (v) => v == null || v.trim().isEmpty ? 'Mobile number is required' : null,
                   ),
 
                   20.height,
@@ -541,21 +679,177 @@ class _EditModeBody extends StatelessWidget {
                     readOnly: true,
                   ),
 
-                  20.height,
-
-                  _EditField(
-                    icon: Icons.location_on_outlined,
-                    label: 'Address',
-                    controller: controller.editAddressController,
-                    hintText: 'Enter your address',
-                    accent: _accent,
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) {
-                        return 'Address is required';
-                      }
-                      return null;
-                    },
-                  ),
+                  if (controller.userRole == 'FPC') ...[
+                    20.height,
+                    _EditField(
+                      icon: Icons.business_outlined,
+                      label: 'Company Name',
+                      controller: controller.editCompanyController,
+                      hintText: 'Enter company name',
+                      accent: _accent,
+                    ),
+                    20.height,
+                    _EditField(
+                      icon: Icons.assignment_outlined,
+                      label: 'Registration Number',
+                      controller: controller.editRegNoController,
+                      hintText: 'Enter registration number',
+                      accent: _accent,
+                    ),
+                    20.height,
+                    _EditField(
+                      icon: Icons.receipt_long_outlined,
+                      label: 'GST Number',
+                      controller: controller.editGstNoController,
+                      hintText: 'Enter GST number',
+                      accent: _accent,
+                    ),
+                    20.height,
+                    _EditField(
+                      icon: Icons.badge_outlined,
+                      label: 'Contact Person',
+                      controller: controller.editContactPersonController,
+                      hintText: 'Enter contact person name',
+                      accent: _accent,
+                    ),
+                    20.height,
+                    _EditField(
+                      icon: Icons.phone_android_outlined,
+                      label: 'Contact Number',
+                      controller: controller.editContactPhoneController,
+                      hintText: 'Enter contact number',
+                      accent: _accent,
+                      keyboardType: TextInputType.phone,
+                    ),
+                    20.height,
+                    _EditField(
+                      icon: Icons.map_outlined,
+                      label: 'Operating State',
+                      controller: controller.editOperatingStateController,
+                      hintText: 'Enter operating state',
+                      accent: _accent,
+                    ),
+                    20.height,
+                    _EditField(
+                      icon: Icons.location_on_outlined,
+                      label: 'Office Address',
+                      controller: controller.editAddressController,
+                      hintText: 'Enter office address',
+                      accent: _accent,
+                    ),
+                    20.height,
+                    _EditField(
+                      icon: Icons.calendar_today_outlined,
+                      label: 'Incorporation Date (YYYY-MM-DD)',
+                      controller: controller.editDobController,
+                      hintText: 'Enter incorporation date (e.g. 1978-12-10)',
+                      accent: _accent,
+                      isRequired: false,
+                    ),
+                  ] else if (controller.userRole == 'FARMER') ...[
+                    20.height,
+                    _EditField(
+                      icon: Icons.work_outline,
+                      label: 'Experience Years',
+                      controller: controller.editExpYearsController,
+                      hintText: 'Enter experience years',
+                      accent: _accent,
+                      keyboardType: TextInputType.number,
+                    ),
+                    20.height,
+                    _EditField(
+                      icon: Icons.category_outlined,
+                      label: 'Farm Type',
+                      controller: controller.editFarmTypeController,
+                      hintText: 'Enter farm type (e.g. Organic Fruits)',
+                      accent: _accent,
+                    ),
+                    20.height,
+                    _EditField(
+                      icon: Icons.location_on_outlined,
+                      label: 'Address',
+                      controller: controller.editAddressController,
+                      hintText: 'Enter address',
+                      accent: _accent,
+                    ),
+                    20.height,
+                    _EditField(
+                      icon: Icons.card_membership_outlined,
+                      label: 'Aadhaar ID',
+                      controller: controller.editAdharIdController,
+                      hintText: 'Enter Aadhaar number',
+                      accent: _accent,
+                    ),
+                    20.height,
+                    _EditField(
+                      icon: Icons.calendar_today_outlined,
+                      label: 'Date of Birth (YYYY-MM-DD)',
+                      controller: controller.editDobController,
+                      hintText: 'Enter date of birth (e.g. 1985-08-20)',
+                      accent: _accent,
+                      isRequired: false,
+                    ),
+                  ] else if (controller.userRole == 'BUYER') ...[
+                    20.height,
+                    _EditField(
+                      icon: Icons.calendar_today_outlined,
+                      label: 'Date of Birth (YYYY-MM-DD)',
+                      controller: controller.editDobController,
+                      hintText: 'Enter date of birth (e.g. 1990-05-15)',
+                      accent: _accent,
+                      isRequired: false,
+                    ),
+                    20.height,
+                    _EditField(
+                      icon: Icons.face_outlined,
+                      label: 'Gender',
+                      controller: controller.editGenderController,
+                      hintText: 'Enter gender',
+                      accent: _accent,
+                      isRequired: false,
+                    ),
+                    20.height,
+                    _EditField(
+                      icon: Icons.work_outline,
+                      label: 'Occupation',
+                      controller: controller.editOccupationController,
+                      hintText: 'Enter occupation (e.g. Trader)',
+                      accent: _accent,
+                    ),
+                    20.height,
+                    _EditField(
+                      icon: Icons.card_membership_outlined,
+                      label: 'Aadhaar Number',
+                      controller: controller.editAdharIdController,
+                      hintText: 'Enter Aadhaar number',
+                      accent: _accent,
+                    ),
+                    20.height,
+                    _EditField(
+                      icon: Icons.credit_card_outlined,
+                      label: 'PAN Number',
+                      controller: controller.editPanNoController,
+                      hintText: 'Enter PAN number',
+                      accent: _accent,
+                    ),
+                    20.height,
+                    _EditField(
+                      icon: Icons.location_on_outlined,
+                      label: 'Address',
+                      controller: controller.editAddressController,
+                      hintText: 'Enter address',
+                      accent: _accent,
+                    ),
+                  ] else ...[
+                    20.height,
+                    _EditField(
+                      icon: Icons.location_on_outlined,
+                      label: 'Address',
+                      controller: controller.editAddressController,
+                      hintText: 'Enter your address',
+                      accent: _accent,
+                    ),
+                  ]
                 ],
               ),
             ),
@@ -674,12 +968,17 @@ class _EditAvatarPicker extends StatelessWidget {
                     ),
                   ],
                   image: hasLocal
-                      ? DecorationImage(
-                          image: FileImage(
-                            File(controller.localImageFile!.path),
-                          ),
-                          fit: BoxFit.cover,
-                        )
+                      ? (kIsWeb
+                          ? DecorationImage(
+                              image: NetworkImage(controller.localImageFile!.path),
+                              fit: BoxFit.cover,
+                            )
+                          : DecorationImage(
+                              image: FileImage(
+                                File(controller.localImageFile!.path),
+                              ),
+                              fit: BoxFit.cover,
+                            ))
                       : hasNetwork
                       ? DecorationImage(
                           image: NetworkImage(controller.networkProfileImage),

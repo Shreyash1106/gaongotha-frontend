@@ -34,6 +34,35 @@ class User {
   UserHrmsConfiguration? userHrmsConfiguration;
   UserPersonalDetails? personalDetails;
 
+  // Role and profile fields for Gaon Gotha role-based profiles
+  String? role;
+
+  // FPC Specific fields
+  String? companyName;
+  String? registrationNumber;
+  String? gstNumber;
+  String? contactPerson;
+  String? contactNumber;
+  String? officeAddress;
+  String? operatingState;
+  String? approvalStatus;
+  dynamic rating;
+
+  // Farmer Specific fields
+  int? experienceYears;
+  String? farmType;
+  String? address;
+  String? adharId;
+  String? uploadAdharPhoto;
+
+  // Buyer Specific fields
+  String? dob;
+  String? occupation;
+  String? aadhaarNumber;
+  String? panNumber;
+  String? kycStatus;
+  bool? kycVerified;
+
   User({
     this.id,
     this.title,
@@ -52,6 +81,27 @@ class User {
     this.isManager,
     this.userHrmsConfiguration,
     this.personalDetails,
+    this.role,
+    this.companyName,
+    this.registrationNumber,
+    this.gstNumber,
+    this.contactPerson,
+    this.contactNumber,
+    this.officeAddress,
+    this.operatingState,
+    this.approvalStatus,
+    this.rating,
+    this.experienceYears,
+    this.farmType,
+    this.address,
+    this.adharId,
+    this.uploadAdharPhoto,
+    this.dob,
+    this.occupation,
+    this.aadhaarNumber,
+    this.panNumber,
+    this.kycStatus,
+    this.kycVerified,
   });
 
   factory User.fromJson(Map<String, dynamic> json) => User(
@@ -90,6 +140,29 @@ class User {
         personalDetails: json["personal_details"] == null
             ? (json["address"] != null ? UserPersonalDetails(address: json["address"].toString()) : null)
             : UserPersonalDetails.fromJson(json["personal_details"]),
+        role: json["role"]?.toString(),
+        companyName: json["company_name"]?.toString(),
+        registrationNumber: json["registration_number"]?.toString(),
+        gstNumber: json["gst_number"]?.toString(),
+        contactPerson: json["contact_person"]?.toString(),
+        contactNumber: json["contact_number"]?.toString(),
+        officeAddress: json["office_address"]?.toString(),
+        operatingState: json["operating_state"]?.toString(),
+        approvalStatus: json["approval_status"]?.toString(),
+        rating: json["rating"],
+        experienceYears: json["experience_years"] is int
+            ? json["experience_years"]
+            : int.tryParse(json["experience_years"]?.toString() ?? ''),
+        farmType: json["farm_type"]?.toString(),
+        address: json["address"]?.toString(),
+        adharId: (json["adhar_id"] ?? json["adharNumber"])?.toString(),
+        uploadAdharPhoto: (json["upload_adhar_photo"] ?? json["upload_aadhaar_photo"])?.toString(),
+        dob: json["dob"]?.toString(),
+        occupation: json["occupation"]?.toString(),
+        aadhaarNumber: (json["aadhaar_number"] ?? json["aadhaarNumber"])?.toString(),
+        panNumber: json["pan_number"]?.toString(),
+        kycStatus: json["kyc_status"]?.toString(),
+        kycVerified: json["kyc_verified"] is bool ? json["kyc_verified"] : (json["kyc_verified"]?.toString() == 'true'),
       );
 
   Map<String, dynamic> toJson() => {
@@ -112,6 +185,27 @@ class User {
         "is_manager": isManager,
         "user_hrms_configuration": userHrmsConfiguration?.toJson(),
         "personal_details": personalDetails?.toJson(),
+        "role": role,
+        "company_name": companyName,
+        "registration_number": registrationNumber,
+        "gst_number": gstNumber,
+        "contact_person": contactPerson,
+        "contact_number": contactNumber,
+        "office_address": officeAddress,
+        "operating_state": operatingState,
+        "approval_status": approvalStatus,
+        "rating": rating,
+        "experience_years": experienceYears,
+        "farm_type": farmType,
+        "address": address,
+        "adhar_id": adharId,
+        "upload_adhar_photo": uploadAdharPhoto,
+        "dob": dob,
+        "occupation": occupation,
+        "aadhaar_number": aadhaarNumber,
+        "pan_number": panNumber,
+        "kyc_status": kycStatus,
+        "kyc_verified": kycVerified,
       };
 }
 
