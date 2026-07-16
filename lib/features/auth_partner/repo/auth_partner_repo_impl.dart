@@ -185,6 +185,7 @@ class AuthPartnerRepoImpl implements AuthPartnerRepo {
     required String operatingRegions,
     required List<String> categoriesHandled,
     required String? certificatePath,
+    String? password,
   }) async {
     String? uploadedKey;
     if (certificatePath != null && certificatePath.isNotEmpty && !certificatePath.startsWith('http')) {
@@ -216,7 +217,7 @@ class AuthPartnerRepoImpl implements AuthPartnerRepo {
         "last_name": lastName,
         "email": email.isNotEmpty ? email : "$mobile@example.com",
         "mobile": mobile,
-        "password": "12345678",
+        "password": (password != null && password.isNotEmpty) ? password : "12345678",
         "company_name": companyName,
         "gst_number": gstNumber,
         "operating_regions": operatingRegions,
