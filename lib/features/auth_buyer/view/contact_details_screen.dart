@@ -5,6 +5,7 @@ import '../../../../shared/widgets/primary_button.dart';
 import '../../../../utils/dependency_locator.dart' show getIt;
 import '../../../../utils/navigation/app_routes.dart';
 import '../../../../utils/navigation/route_manager.dart';
+import '../../signin/widget/specialized_textfield_widgets.dart';
 import '../controller/auth_buyer_controller.dart';
 
 class ContactDetailsScreen extends StatefulWidget {
@@ -113,33 +114,10 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    TextField(
+                    PhoneNumberTextField(
                       controller: controller.mobileController,
-                      keyboardType: TextInputType.phone,
-                      decoration: InputDecoration(
-                        hintText: '+91 98765 43210',
-                        filled: true,
-                        fillColor: GoangotaColors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: GoangotaColors.border),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: GoangotaColors.border),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: GoangotaColors.primary,
-                            width: 1.5,
-                          ),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
-                        ),
-                      ),
+                      hintText: 'Enter mobile number',
+                      initialCountryCode: '+91',
                     ),
                     const SizedBox(height: 20),
                     const Text(
@@ -155,7 +133,7 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
                       controller: controller.contactEmailController,
                       keyboardType: TextInputType.emailAddress,
                       decoration: InputDecoration(
-                        hintText: 'arjun.mehta@email.com',
+                        hintText: 'Enter email address',
                         filled: true,
                         fillColor: GoangotaColors.white,
                         border: OutlineInputBorder(

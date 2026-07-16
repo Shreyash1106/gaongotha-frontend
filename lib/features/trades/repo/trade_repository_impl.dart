@@ -1,0 +1,194 @@
+import '../../../../utils/dependency_locator.dart';
+import '../../../../utils/misc/logger_service.dart';
+import '../../../../utils/networks/end_point.dart';
+import '../../../../utils/networks/network_service.dart';
+import 'package:dio/dio.dart';
+import '../model/category_model.dart';
+import '../model/farmer_model.dart';
+import '../model/trade_model.dart';
+import 'trade_repository.dart';
+
+class TradeRepositoryImpl implements TradeRepository {
+  NetworkService get _networkService => getIt<NetworkService>();
+
+  @override
+  Future<List<TradeModel>> getAllTrades() async {
+    try {
+      final response = await _networkService.getRequest(
+        EndPoint.tradesUrl,
+        baseUrl: EndPoint.appBaseUrl,
+      );
+
+      if (response != null) {
+        List dynamicList = [];
+        if (response is List) {
+          dynamicList = response;
+        } else if (response is Map<String, dynamic> && response['data'] is List) {
+          dynamicList = response['data'] as List;
+        } else if (response is Map<String, dynamic> && response['trades'] is List) {
+          dynamicList = response['trades'] as List;
+        }
+
+        return dynamicList
+            .whereType<Map<String, dynamic>>()
+            .map((json) => TradeModel.fromJson(json))
+            .toList();
+      }
+      return [];
+    } catch (e) {
+      LoggerService.log("Error in getAllTrades: $e");
+      return [];
+    }
+  }
+
+  @override
+  Future<TradeModel> getTradeById(String tradeId) async {
+    final response = await _networkService.getRequest(
+      EndPoint.tradeByIdUrl(tradeId),
+      baseUrl: EndPoint.appBaseUrl,
+    );
+
+    if (response != null) {
+      Map<String, dynamic>? dataMap;
+      if (response is Map<String, dynamic>) {
+        if (response['data'] is Map<String, dynamic>) {
+          dataMap = response['data'] as Map<String, dynamic>;
+        } else {
+          dataMap = response;
+        }
+      }
+      if (dataMap != null) {
+        return TradeModel.fromJson(dataMap);
+      }
+    }
+    throw Exception("Failed to load trade details ($tradeId)");
+  }
+
+  @override
+  Future<TradeModel> createTrade(Map<String, dynamic> tradeData) async {
+    try {
+      final response = await _networkService.postRequest(
+        EndPoint.tradesUrl,
+        baseUrl: EndPoint.appBaseUrl,
+        body: tradeData,
+      );
+
+      if (response != null && response is Map<String, dynamic>) {
+        if (response['success'] == true || response['data'] != null || response['id'] != null) {
+          final dataMap = response['data'] is Map<String, dynamic>
+              ? response['data'] as Map<String, dynamic>
+              : response;
+          return TradeModel.fromJson(dataMap);
+        }
+        throw Exception(response['message'] ?? "Failed to create trade");
+      }
+      throw Exception("Failed to create trade. No response received.");
+    } on DioException catch (e) {
+      if (e.response?.data != null && e.response?.data is Map) {
+        final data = e.response!.data as Map;
+        throw Exception(data['message'] ?? data['error'] ?? e.message);
+      }
+      throw Exception(e.message ?? "Failed to create trade");
+    }
+  }
+
+  @override
+  Future<TradeModel> updateTrade(String tradeId, Map<String, dynamic> updateData) async {
+    try {
+      final response = await _networkService.putRequest(
+        EndPoint.tradeByIdUrl(tradeId),
+        body: updateData,
+      );
+
+      if (response != null && response is Map<String, dynamic>) {
+        if (response['success'] == true || response['data'] != null || response['id'] != null) {
+          final dataMap = response['data'] is Map<String, dynamic>
+              ? response['data'] as Map<String, dynamic>
+              : response;
+          return TradeModel.fromJson(dataMap);
+        }
+        throw Exception(response['message'] ?? "Failed to update trade");
+      }
+      throw Exception("Failed to update trade ($tradeId)");
+    } on DioException catch (e) {
+      if (e.response?.data != null && e.response?.data is Map) {
+        final data = e.response!.data as Map;
+        throw Exception(data['message'] ?? data['error'] ?? e.message);
+      }
+      throw Exception(e.message ?? "Failed to update trade");
+    }
+  }
+
+  @override
+  Future<void> deleteTrade(String tradeId) async {
+    final response = await _networkService.deleteRequest(
+      EndPoint.tradeByIdUrl(tradeId),
+    );
+
+    if (response != null && response is Map<String, dynamic>) {
+      if (response['success'] == true || response['status'] == 200 || response['message'] != null) {
+        return;
+      }
+      if (response['success'] == false) {
+        throw Exception(response['message'] ?? "Failed to delete trade");
+      }
+    }
+  }
+
+  @override
+  Future<List<CategoryModel>> getAllCategories() async {
+    try {
+      final response = await _networkService.getRequest(
+        EndPoint.categoriesUrl,
+        baseUrl: EndPoint.appBaseUrl,
+      );
+
+      if (response != null) {
+        List dynamicList = [];
+        if (response is List) {
+          dynamicList = response;
+        } else if (response is Map<String, dynamic> && response['data'] is List) {
+          dynamicList = response['data'] as List;
+        } else if (response is Map<String, dynamic> && response['categories'] is List) {
+          dynamicList = response['categories'] as List;
+        }
+
+        return dynamicList.map((item) => CategoryModel.fromDynamic(item)).toList();
+      }
+      return [];
+    } catch (e) {
+      LoggerService.log("Error in getAllCategories: $e");
+      return [];
+    }
+  }
+
+  @override
+  Future<List<FarmerModel>> getAllFarmers() async {
+    try {
+      final response = await _networkService.getRequest(
+        EndPoint.farmersUrl,
+        baseUrl: EndPoint.appBaseUrl,
+      );
+
+      if (response != null) {
+        List dynamicList = [];
+        if (response is List) {
+          dynamicList = response;
+        } else if (response is Map<String, dynamic> && response['data'] is List) {
+          dynamicList = response['data'] as List;
+        } else if (response is Map<String, dynamic> && response['farmers'] is List) {
+          dynamicList = response['farmers'] as List;
+        }
+
+        return dynamicList
+            .whereType<Map<String, dynamic>>()
+            .map((json) => FarmerModel.fromJson(json))
+            .toList();
+      }
+      return [];
+    } catch (e) {
+      LoggerService.log("Error in getAllFarmers: $e");
+      return [];
+    }
+  }
+}

@@ -1,0 +1,220 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../../../../utils/navigation/app_routes.dart';
+import '../../../../utils/navigation/route_manager.dart';
+import '../controller/trades_controller.dart';
+
+class MyTradesScreen extends StatelessWidget {
+  const MyTradesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return GetBuilder<TradesController>(
+      init: TradesController(),
+      builder: (controller) {
+        return Scaffold(
+          backgroundColor: const Color(0xFFF6F8FA),
+          appBar: AppBar(
+            backgroundColor: Colors.white,
+            elevation: 0,
+            automaticallyImplyLeading: false,
+            title: const Text(
+              'My contracts',
+              style: TextStyle(color: Color(0xFF111827), fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            centerTitle: true,
+          ),
+          body: Column(
+            children: [
+              _buildFilterTabs(controller),
+              Expanded(
+                child: Obx(() {
+                  final contracts = controller.filteredMyContracts;
+                  if (contracts.isEmpty) {
+                    return const Center(child: Text('No contracts found in this tab.'));
+                  }
+                  return ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: contracts.length,
+                    itemBuilder: (context, index) {
+                      return _buildContractCard(contracts[index]);
+                    },
+                  );
+                }),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildFilterTabs(TradesController controller) {
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Obx(() {
+        final activeCount = controller.myContracts.where((c) => !c.isCompleted).length;
+        final completedCount = controller.myContracts.where((c) => c.isCompleted).length;
+        final tabs = ['Active ($activeCount)', 'Completed ($completedCount)', 'All'];
+        return Row(
+          children: tabs.map((tab) {
+            final isSelected = controller.selectedMyTradesTab.value == tab ||
+                (controller.selectedMyTradesTab.value.contains('Active') && tab.contains('Active')) ||
+                (controller.selectedMyTradesTab.value.contains('Completed') && tab.contains('Completed')) ||
+                (controller.selectedMyTradesTab.value == 'All' && tab == 'All');
+            final flexVal = tab.contains('Completed') ? 4 : (tab.contains('Active') ? 3 : 2);
+            return Expanded(
+              flex: flexVal,
+              child: GestureDetector(
+                onTap: () => controller.selectMyTradesTab(tab),
+                child: Container(
+                  height: 40,
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isSelected ? const Color(0xFF10B981) : const Color(0xFFF3F4F6),
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        tab,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: isSelected ? Colors.white : const Color(0xFF4B5563),
+                          fontSize: 13,
+                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        );
+      }),
+    );
+  }
+
+  Widget _buildContractCard(BuyerContractItem contract) {
+    Color badgeBg;
+    Color badgeText;
+    if (contract.statusBadge.contains('Growing') || contract.statusBadge.contains('Active')) {
+      badgeBg = const Color(0xFFFEF3C7);
+      badgeText = const Color(0xFFD97706);
+    } else {
+      badgeBg = const Color(0xFFD1FAE5);
+      badgeText = const Color(0xFF065F46);
+    }
+
+    return GestureDetector(
+      onTap: () => AppRouter.push(AppRoutes.tradeDetail),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: const [
+            BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 4)),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Top colored status bar
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: contract.isCompleted ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: badgeBg,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      contract.statusBadge,
+                      style: TextStyle(color: badgeText, fontSize: 11, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  const Icon(Icons.arrow_forward_ios, color: Color(0xFF9CA3AF), size: 14),
+                ],
+              ),
+            ),
+            // Details
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${contract.title} — ${contract.batchOrUnit}',
+                    style: const TextStyle(color: Color(0xFF111827), fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Icon(Icons.location_on_outlined, color: Color(0xFF6B7280), size: 14),
+                      const SizedBox(width: 4),
+                      Text(contract.location, style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13)),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        flex: 4,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('INPUT ADVANCE', style: TextStyle(color: Color(0xFF6B7280), fontSize: 10, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            const SizedBox(height: 2),
+                            Text('₹${contract.inputAdvancePaid.toInt()}', style: const TextStyle(color: Color(0xFF111827), fontSize: 15, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        flex: 5,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('MARKET PRICE (REF.)', style: TextStyle(color: Color(0xFF6B7280), fontSize: 10, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            const SizedBox(height: 2),
+                            Text('₹${contract.marketPriceRef.toInt()}', style: const TextStyle(color: Color(0xFF111827), fontSize: 15, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        flex: 3,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('DURATION', style: TextStyle(color: Color(0xFF6B7280), fontSize: 10, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            const SizedBox(height: 2),
+                            Text(contract.duration, style: const TextStyle(color: Color(0xFF111827), fontSize: 15, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

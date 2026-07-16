@@ -1,0 +1,341 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
+import '../../../../utils/constants/local_storage_key_strings.dart';
+import '../../../../utils/dependency_locator.dart';
+import '../../../../utils/navigation/route_manager.dart';
+import '../../../../utils/networks/toast_services/toast_services.dart';
+import '../model/category_model.dart';
+import '../model/farmer_model.dart';
+import '../model/trade_model.dart';
+import 'package:dio/dio.dart';
+import '../repo/trade_repository.dart';
+import '../repo/trade_repository_impl.dart';
+
+class TradeUpdateItem {
+  final String authorInitials;
+  final String authorName;
+  final String dayLabel;
+  final String updateType; // 'Photo update', 'Video update', 'Text update', 'Milestone'
+  final String caption;
+  final String? imageUrl;
+
+  TradeUpdateItem({
+    required this.authorInitials,
+    required this.authorName,
+    required this.dayLabel,
+    required this.updateType,
+    required this.caption,
+    this.imageUrl,
+  });
+}
+
+class BuyerContractItem {
+  final String id;
+  final String title;
+  final String batchOrUnit;
+  final String statusBadge; // 'Growing - Day 42/120', 'Active - Day 150/365', 'Sold - Proceeds credited'
+  final String location;
+  final double inputAdvancePaid;
+  final double marketPriceRef;
+  final String duration;
+  final bool isCompleted;
+
+  BuyerContractItem({
+    required this.id,
+    required this.title,
+    required this.batchOrUnit,
+    required this.statusBadge,
+    required this.location,
+    required this.inputAdvancePaid,
+    required this.marketPriceRef,
+    required this.duration,
+    required this.isCompleted,
+  });
+}
+
+class TradesController extends GetxController {
+  final TradeRepository? repo;
+  TradesController({TradeRepository? repo})
+      : repo = repo ??
+            (getIt.isRegistered<TradeRepository>()
+                ? getIt<TradeRepository>()
+                : TradeRepositoryImpl());
+
+  // API Trade, Category & Farmer Lists
+  final RxList<TradeModel> allTrades = <TradeModel>[].obs;
+  final RxList<TradeModel> fpcTrades = <TradeModel>[].obs;
+  final RxList<TradeModel> farmerAssignedTrades = <TradeModel>[].obs;
+  final RxList<CategoryModel> categoriesList = <CategoryModel>[].obs;
+  final RxList<FarmerModel> farmersList = <FarmerModel>[].obs;
+  final RxBool isLoadingTrades = false.obs;
+  final RxBool isLoadingCategories = false.obs;
+  final RxBool isLoadingFarmers = false.obs;
+  final RxBool isCreatingTrade = false.obs;
+  final RxBool isDeletingTrade = false.obs;
+
+  // Deal Status stepper for Manage Trade Deal
+  final RxList<String> dealStatuses = <String>[
+    'Signed',
+    'Chicks placed',
+    'Growth phase',
+    'Ready for harvest',
+  ].obs;
+  final RxInt currentDealStatusIndex = 2.obs; // 'Growth phase' active
+
+  // Recent Updates list
+  final RxList<TradeUpdateItem> recentUpdates = <TradeUpdateItem>[].obs;
+
+  // Post Update form
+  final RxString selectedUpdateType = 'Photo'.obs; // 'Text', 'Photo', 'Video', 'Milestone'
+  final captionController = TextEditingController();
+  final RxString attachedMediaPath = ''.obs;
+  final RxBool isSubmittingUpdate = false.obs;
+
+  // Buyer My Trades status filter
+  final RxString selectedMyTradesTab = 'Active (2)'.obs; // 'Active (2)', 'Completed (1)', 'All'
+  final RxList<BuyerContractItem> myContracts = <BuyerContractItem>[].obs;
+
+  // Trade Detail active tab
+  final RxString selectedDetailTab = 'Overview'.obs; // 'Overview', 'Timeline', 'Docs'
+
+  @override
+  void onInit() {
+    super.onInit();
+    _loadInitialData();
+    fetchTrades();
+    fetchCategories();
+    fetchFarmers();
+  }
+
+  Future<void> fetchCategories() async {
+    if (repo == null) return;
+    try {
+      isLoadingCategories.value = true;
+      final fetched = await repo!.getAllCategories();
+      categoriesList.assignAll(fetched);
+    } catch (e) {
+      debugPrint("Error fetching categories: $e");
+    } finally {
+      isLoadingCategories.value = false;
+    }
+  }
+
+  Future<void> fetchFarmers() async {
+    if (repo == null) return;
+    try {
+      isLoadingFarmers.value = true;
+      final fetched = await repo!.getAllFarmers();
+      farmersList.assignAll(fetched);
+    } catch (e) {
+      debugPrint("Error fetching farmers: $e");
+    } finally {
+      isLoadingFarmers.value = false;
+    }
+  }
+
+  Future<void> fetchTrades() async {
+    if (repo == null) return;
+    try {
+      isLoadingTrades.value = true;
+      final fetched = await repo!.getAllTrades();
+      allTrades.assignAll(fetched);
+
+      final storage = GetStorage();
+      final currentUserId = storage.read(LocalStorageKeyStrings.loggedInUserId)?.toString() ?? '';
+      final userType = (storage.read(LocalStorageKeyStrings.userType) ?? '').toString().toLowerCase();
+
+      if (userType == 'fpc' || currentUserId.isNotEmpty) {
+        fpcTrades.assignAll(
+          allTrades.where((t) =>
+              t.fpcId == currentUserId ||
+              t.createdBy == currentUserId ||
+              userType == 'fpc').toList(),
+        );
+      } else {
+        fpcTrades.assignAll(allTrades);
+      }
+
+      if (currentUserId.isNotEmpty) {
+        if (farmersList.isEmpty) {
+          await fetchFarmers();
+        }
+        final matchedFarmer = farmersList.firstWhereOrNull(
+          (f) => f.userId == currentUserId || f.id == currentUserId,
+        );
+        final possibleIds = <String>{currentUserId};
+        final roleId = storage.read('role_id')?.toString() ?? storage.read(LocalStorageKeyStrings.roleId)?.toString() ?? '';
+        if (roleId.isNotEmpty) possibleIds.add(roleId);
+        if (matchedFarmer != null) {
+          possibleIds.add(matchedFarmer.id);
+          possibleIds.add(matchedFarmer.userId);
+        }
+
+        final filtered = allTrades.where((t) =>
+            possibleIds.contains(t.farmerId) ||
+            possibleIds.contains(t.createdBy)).toList();
+
+        farmerAssignedTrades.assignAll(filtered);
+      } else {
+        farmerAssignedTrades.assignAll(allTrades);
+      }
+    } catch (e) {
+      debugPrint("Error fetching trades: $e");
+    } finally {
+      isLoadingTrades.value = false;
+    }
+  }
+
+  String _extractErrorMessage(dynamic e) {
+    if (e is DioException) {
+      if (e.response?.data != null) {
+        final data = e.response!.data;
+        if (data is Map) {
+          return (data['message'] ?? data['error'] ?? data.toString()).toString();
+        }
+        return data.toString();
+      }
+      return e.message ?? "Network error occurred";
+    }
+    return e.toString().replaceAll("Exception: ", "");
+  }
+
+  Future<bool> createNewTrade(Map<String, dynamic> tradeData) async {
+    if (repo == null) return false;
+    try {
+      isCreatingTrade.value = true;
+      await repo!.createTrade(tradeData);
+      ToastServices.success("Success", "Trade created successfully!");
+      await fetchTrades();
+      return true;
+    } catch (e) {
+      final msg = _extractErrorMessage(e);
+      debugPrint("Create trade failed: $msg");
+      ToastServices.error("Error", msg);
+      return false;
+    } finally {
+      isCreatingTrade.value = false;
+    }
+  }
+
+  Future<bool> updateExistingTrade(String tradeId, Map<String, dynamic> updateData) async {
+    if (repo == null) return false;
+    try {
+      isCreatingTrade.value = true;
+      await repo!.updateTrade(tradeId, updateData);
+      ToastServices.success("Success", "Trade updated successfully!");
+      await fetchTrades();
+      return true;
+    } catch (e) {
+      final msg = _extractErrorMessage(e);
+      debugPrint("Update trade failed: $msg");
+      ToastServices.error("Error", msg);
+      return false;
+    } finally {
+      isCreatingTrade.value = false;
+    }
+  }
+
+  Future<bool> deleteExistingTrade(String tradeId) async {
+    if (repo == null) return false;
+    try {
+      isDeletingTrade.value = true;
+      await repo!.deleteTrade(tradeId);
+      ToastServices.success("Deleted", "Trade deleted successfully.");
+      await fetchTrades();
+      return true;
+    } catch (e) {
+      final msg = _extractErrorMessage(e);
+      debugPrint("Delete trade failed: $msg");
+      ToastServices.error("Error", msg);
+      return false;
+    } finally {
+      isDeletingTrade.value = false;
+    }
+  }
+
+  void _loadInitialData() {
+    recentUpdates.assignAll([
+      TradeUpdateItem(
+        authorInitials: 'MS',
+        authorName: 'You',
+        dayLabel: 'Day 42',
+        updateType: 'Photo update',
+        caption: 'Birds have reached ~1.4 kg average weight, on track for target.',
+      ),
+      TradeUpdateItem(
+        authorInitials: 'MS',
+        authorName: 'You',
+        dayLabel: 'Day 35',
+        updateType: 'Video update',
+        caption: 'Weekly walkthrough — shed conditions and bird activity.',
+      ),
+    ]);
+
+    myContracts.clear();
+  }
+
+  void selectUpdateType(String type) {
+    selectedUpdateType.value = type;
+  }
+
+  void attachMedia() {
+    attachedMediaPath.value = 'photo_batch24_day43.jpg';
+    ToastServices.message("Media Attached", "Attached photo_batch24_day43.jpg successfully");
+  }
+
+  Future<void> submitPostUpdate() async {
+    if (captionController.text.trim().isEmpty && attachedMediaPath.value.isEmpty) {
+      ToastServices.error("Required", "Please enter a caption or attach media.");
+      return;
+    }
+
+    isSubmittingUpdate.value = true;
+    await Future.delayed(const Duration(milliseconds: 600));
+
+    recentUpdates.insert(
+      0,
+      TradeUpdateItem(
+        authorInitials: 'MS',
+        authorName: 'You',
+        dayLabel: 'Day 43',
+        updateType: '${selectedUpdateType.value} update',
+        caption: captionController.text.trim().isEmpty
+            ? 'New ${selectedUpdateType.value} update posted.'
+            : captionController.text.trim(),
+        imageUrl: attachedMediaPath.value.isNotEmpty ? attachedMediaPath.value : null,
+      ),
+    );
+
+    captionController.clear();
+    attachedMediaPath.value = '';
+    isSubmittingUpdate.value = false;
+
+    ToastServices.success("Update Posted", "Your farm update has been published.");
+    AppRouter.pop();
+  }
+
+  void selectMyTradesTab(String tab) {
+    selectedMyTradesTab.value = tab;
+  }
+
+  List<BuyerContractItem> get filteredMyContracts {
+    if (selectedMyTradesTab.value.contains('Active')) {
+      return myContracts.where((c) => !c.isCompleted).toList();
+    } else if (selectedMyTradesTab.value.contains('Completed')) {
+      return myContracts.where((c) => c.isCompleted).toList();
+    } else {
+      return myContracts;
+    }
+  }
+
+  void selectDetailTab(String tab) {
+    selectedDetailTab.value = tab;
+  }
+
+  @override
+  void onClose() {
+    captionController.dispose();
+    super.onClose();
+  }
+}

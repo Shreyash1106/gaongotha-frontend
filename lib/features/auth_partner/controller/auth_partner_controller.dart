@@ -12,39 +12,65 @@ class AuthPartnerController extends GetxController {
 
   // Partner Sign In state
   final RxBool isFpcTabSelected = false.obs; // false = Farmer partner, true = FPC
-  final signInMobileController = TextEditingController(text: '+91 90000 00000');
+  final signInMobileController = TextEditingController();
   final signInPasswordController = TextEditingController();
   final RxBool obscurePassword = true.obs;
   final RxBool isLoadingSignIn = false.obs;
   final RxString signInError = ''.obs;
 
   // Farmer Partner Signup state
-  final fpNameController = TextEditingController(text: 'Santosh Patil');
-  final fpEmailController = TextEditingController(text: 'santosh@example.com');
-  final fpMobileController = TextEditingController(text: '9876543160');
-  final fpPasswordController = TextEditingController(text: '12345678');
+  final fpNameController = TextEditingController();
+  final fpEmailController = TextEditingController();
+  final fpMobileController = TextEditingController();
+  final fpPasswordController = TextEditingController();
   final RxString fpGender = 'male'.obs;
-  final fpLocationController = TextEditingController(text: 'Pune, Maharashtra');
-  final fpExperienceController = TextEditingController(text: '5');
+  final fpLocationController = TextEditingController();
+  final fpExperienceController = TextEditingController();
   final RxString fpSelectedCategory = 'Organic'.obs; // Poultry, Dairy, Paddy, Fruits, Organic
-  final fpAadhaarController = TextEditingController(text: '123456789099');
+  final fpAadhaarController = TextEditingController();
   final RxString fpIdProofPath = ''.obs;
   final RxBool isLoadingSubmitFp = false.obs;
 
   // FPC Signup state
-  final fpcCompanyNameController =
-      TextEditingController(text: 'AgriExec Partners Pvt Ltd');
-  final fpcGstController =
-      TextEditingController(text: '33AAACX1234F1Z5');
+  final fpcCompanyNameController = TextEditingController();
+  final fpcGstController = TextEditingController();
   final fpcContactPersonController = TextEditingController();
-  final fpcMobileController = TextEditingController(text: '+91 90000 00000');
-  final fpcEmailController =
-      TextEditingController(text: 'contact@agency.com');
-  final fpcRegionsController =
-      TextEditingController(text: 'Tamil Nadu, Karnataka');
+  final fpcMobileController = TextEditingController();
+  final fpcEmailController = TextEditingController();
+  final fpcRegionsController = TextEditingController();
   final RxList<String> fpcSelectedCategories = ['Poultry', 'Paddy'].obs;
   final RxString fpcCertPath = ''.obs;
   final RxBool isLoadingSubmitFpc = false.obs;
+
+  void clearSignInFields() {
+    signInMobileController.clear();
+    signInPasswordController.clear();
+    signInError.value = '';
+  }
+
+  void clearFarmerPartnerSignupFields() {
+    fpNameController.clear();
+    fpEmailController.clear();
+    fpMobileController.clear();
+    fpPasswordController.clear();
+    fpLocationController.clear();
+    fpExperienceController.clear();
+    fpAadhaarController.clear();
+    fpIdProofPath.value = '';
+    fpGender.value = 'male';
+    fpSelectedCategory.value = 'Organic';
+  }
+
+  void clearFpcSignupFields() {
+    fpcCompanyNameController.clear();
+    fpcGstController.clear();
+    fpcContactPersonController.clear();
+    fpcMobileController.clear();
+    fpcEmailController.clear();
+    fpcRegionsController.clear();
+    fpcSelectedCategories.value = ['Poultry', 'Paddy'];
+    fpcCertPath.value = '';
+  }
 
   @override
   void onClose() {
@@ -73,7 +99,7 @@ class AuthPartnerController extends GetxController {
     final mobile = signInMobileController.text.trim();
     final pass = signInPasswordController.text;
     if (mobile.isEmpty || pass.isEmpty) {
-      signInError.value = 'Please enter mobile number and password';
+      signInError.value = 'Please enter email/mobile number and password';
       return;
     }
     signInError.value = '';
@@ -85,7 +111,7 @@ class AuthPartnerController extends GetxController {
         isFpc: isFpcTabSelected.value,
       );
       isLoadingSignIn.value = false;
-      AppRouter.go(AppRoutes.home);
+      AppRouter.go(AppRoutes.getRoleBasedHomeRoute());
     } catch (e) {
       isLoadingSignIn.value = false;
       final errorStr = e.toString();

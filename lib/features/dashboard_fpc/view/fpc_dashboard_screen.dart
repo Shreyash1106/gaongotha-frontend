@@ -1,0 +1,347 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
+import '../../../../utils/navigation/app_routes.dart';
+import '../../../../utils/navigation/route_manager.dart';
+import '../../../../utils/service/app_state_service.dart';
+import '../../profile/controller/profile_controller.dart';
+import '../controller/fpc_dashboard_controller.dart';
+
+class FpcDashboardScreen extends StatelessWidget {
+  const FpcDashboardScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return GetBuilder<FpcDashboardController>(
+      init: FpcDashboardController(),
+      builder: (controller) {
+        return Scaffold(
+          backgroundColor: const Color(0xFFF6F8FA),
+          body: SafeArea(
+            child: Column(
+              children: [
+                _buildHeader(context),
+                _buildMetricsBar(controller),
+                _buildFilterTabs(controller),
+                Expanded(
+                  child: Obx(() {
+                    final deals = controller.filteredDeals;
+                    if (deals.isEmpty) {
+                      return const Center(
+                        child: Text(
+                          'No deals found in this tab.',
+                          style: TextStyle(color: Colors.black54, fontSize: 16),
+                        ),
+                      );
+                    }
+                    return ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      itemCount: deals.length,
+                      itemBuilder: (context, index) {
+                        return _buildDealCard(context, deals[index]);
+                      },
+                    );
+                  }),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          GetBuilder<ProfileController>(
+            init: Get.isRegistered<ProfileController>() ? Get.find<ProfileController>() : ProfileController(),
+            id: ProfileController.profileHeaderId,
+            builder: (profileCtrl) {
+              final storedName = GetStorage().read('user_name');
+              final name = (profileCtrl.userName.isNotEmpty && profileCtrl.userName != '--')
+                  ? profileCtrl.userName
+                  : (storedName != null && storedName.toString().trim().isNotEmpty)
+                      ? storedName.toString().trim()
+                      : 'Member';
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Logged in as',
+                    style: TextStyle(color: Color(0xFF6B7280), fontSize: 12, fontWeight: FontWeight.w500),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    name,
+                    style: const TextStyle(color: Color(0xFF111827), fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              );
+            },
+          ),
+          Row(
+            children: [
+              ElevatedButton.icon(
+                onPressed: () => AppRouter.push(AppRoutes.createTrade),
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Add Trade', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF10B981),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  elevation: 0,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3F4F6),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.notifications_none_outlined, color: Color(0xFF1F2937), size: 22),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMetricsBar(FpcDashboardController controller) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 4)),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          _buildMetricItem('${controller.activeDealsCount.value}', 'Active deals'),
+          Container(height: 32, width: 1, color: const Color(0xFFE5E7EB)),
+          _buildMetricItem('${controller.farmerPartnersCount.value}', 'Farmer partners'),
+          Container(height: 32, width: 1, color: const Color(0xFFE5E7EB)),
+          _buildMetricItem('★${controller.avgRating.value}', 'Avg rating'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMetricItem(String value, String label) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: const TextStyle(color: Color(0xFF111827), fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12, fontWeight: FontWeight.w500),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFilterTabs(FpcDashboardController controller) {
+    final tabs = ['Active', 'Awaiting action', 'Completed'];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Obx(() {
+        return Row(
+          children: tabs.map((tab) {
+            final isSelected = controller.selectedTab.value == tab;
+            final flexVal = tab == 'Awaiting action' ? 4 : (tab == 'Completed' ? 3 : 2);
+            return Expanded(
+              flex: flexVal,
+              child: GestureDetector(
+                onTap: () => controller.selectTab(tab),
+                child: Container(
+                  height: 40,
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isSelected ? const Color(0xFF10B981) : Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: isSelected ? const Color(0xFF10B981) : const Color(0xFFE5E7EB),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        tab,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: isSelected ? Colors.white : const Color(0xFF4B5563),
+                          fontSize: 13,
+                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        );
+      }),
+    );
+  }
+
+  Widget _buildDealCard(BuildContext context, FpcBatchDeal deal) {
+    Color badgeColor;
+    Color badgeTextColor;
+    if (deal.status == 'Growing') {
+      badgeColor = const Color(0xFFFEF3C7);
+      badgeTextColor = const Color(0xFFD97706);
+    } else if (deal.status == 'Open for booking') {
+      badgeColor = const Color(0xFFD1FAE5);
+      badgeTextColor = const Color(0xFF065F46);
+    } else {
+      badgeColor = const Color(0xFFE5E7EB);
+      badgeTextColor = const Color(0xFF374151);
+    }
+
+    return GestureDetector(
+      onTap: () {
+        if (deal.rawTradeModel != null) {
+          AppRouter.push(AppRoutes.tradeDetail, extra: deal.rawTradeModel);
+        } else {
+          AppRouter.push(AppRoutes.manageTradeDeal);
+        }
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: const [
+            BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 4)),
+          ],
+        ),
+        child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  '${deal.title} — ${deal.batchNumber}',
+                  style: const TextStyle(color: Color(0xFF111827), fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: badgeColor,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  deal.status,
+                  style: TextStyle(color: badgeTextColor, fontSize: 11, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (deal.buyerName != null)
+            Text(
+              'Buyer: ${deal.buyerName}  •  Farmer partner: ${deal.farmerPartnerName}',
+              style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13),
+            )
+          else if (deal.bookingPercentage != null) ...[
+            Text(
+              '${(deal.bookingPercentage! * 100).toInt()}% booked  •  Farmer partner: ${deal.farmerPartnerName}',
+              style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            LinearProgressIndicator(
+              value: deal.bookingPercentage,
+              backgroundColor: const Color(0xFFE5E7EB),
+              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
+              minHeight: 6,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ],
+          const SizedBox(height: 16),
+          if (deal.status == 'Sold - Settled')
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () => AppRouter.push(AppRoutes.manageTradeDeal, extra: deal),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  side: const BorderSide(color: Color(0xFFD1D5DB)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text('View', style: TextStyle(color: Color(0xFF374151), fontWeight: FontWeight.w600)),
+              ),
+            )
+          else if (deal.status == 'Open for booking')
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () => AppRouter.push(AppRoutes.manageTradeDeal, extra: deal),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  side: const BorderSide(color: Color(0xFFD1D5DB)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text('Manage', style: TextStyle(color: Color(0xFF374151), fontWeight: FontWeight.w600)),
+              ),
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => AppRouter.push(AppRoutes.postUpdate),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF10B981),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: const Text('Post update', style: TextStyle(fontWeight: FontWeight.w600)),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => AppRouter.push(AppRoutes.manageTradeDeal, extra: deal),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      side: const BorderSide(color: Color(0xFFD1D5DB)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: const Text('Manage', style: TextStyle(color: Color(0xFF374151), fontWeight: FontWeight.w600)),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    ),
+    );
+  }
+}

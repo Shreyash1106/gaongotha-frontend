@@ -99,40 +99,73 @@ class ProfileController extends GetxController {
 
       currentUser = userProfile;
 
-      final mapping = userProfile.userMappings?.firstWhere(
-        (m) => m.clientId == effectiveClientId,
-        orElse: () => userProfile.userMappings!.first,
-      );
+      final mapping = (userProfile.userMappings != null &&
+              userProfile.userMappings!.isNotEmpty)
+          ? userProfile.userMappings!.firstWhere(
+              (m) => m.clientId == effectiveClientId,
+              orElse: () => userProfile.userMappings!.first,
+            )
+          : null;
 
       roleId = mapping?.role?.id ?? '';
 
-      userName = "${userProfile.firstName} ${userProfile.lastName ?? ''}";
+      userName = "${userProfile.firstName ?? ''} ${userProfile.lastName ?? ''}".trim();
+      if (userName.isEmpty) {
+        userName = storage.read('user_name') ?? '--';
+      }
+
       if (mapping?.client?.orgnDetails?.isNotEmpty ?? false) {
         companyName = mapping?.client?.orgnDetails?.first.orgnName ?? '--';
+      } else if (mapping?.department?.name != null && mapping!.department!.name!.isNotEmpty) {
+        companyName = mapping.department!.name!;
       } else {
-        companyName = mapping?.department?.name ?? '--';
+        companyName = storage.read('company_name') ?? 'Gaon Gotha Member';
       }
 
-      if (effectiveClientId != null && effectiveClientId.isNotEmpty) {
-        final orgName = await _profileRepository.getClientOrganizationName(
-          effectiveClientId,
-        );
-        if (orgName != null && orgName.isNotEmpty) {
-          companyName = orgName;
+      String? orgAddress;
+      email = userProfile.email ?? storage.read('user_email') ?? storage.read(LocalStorageKeyStrings.savedEmail) ?? '--';
+      
+      final phoneVal = userProfile.phone ?? storage.read(LocalStorageKeyStrings.phoneNo) ?? storage.read('user_phone') ?? storage.read('phone') ?? storage.read('mobile');
+      contact = (phoneVal != null && phoneVal.toString().trim().isNotEmpty && phoneVal.toString() != 'null')
+          ? phoneVal.toString().trim()
+          : '--';
+      
+      profileImage = userProfile.profileImage ?? '';
+      LoggerService.log('Extracted profile_image from API: $profileImage');
+
+      final pd = userProfile.personalDetails;
+      String? computedAddress;
+      if (pd != null) {
+        final parts = [
+          if (pd.houseNo != null && pd.houseNo!.isNotEmpty) pd.houseNo!,
+          if (pd.address != null && pd.address!.isNotEmpty) pd.address!,
+          if (pd.city != null && pd.city!.isNotEmpty) pd.city!,
+          if (pd.state != null && pd.state!.isNotEmpty) pd.state!,
+          if (pd.pinCode != null && pd.pinCode!.isNotEmpty) pd.pinCode!,
+        ].where((p) => p.trim().isNotEmpty && p != 'null').toList();
+        if (parts.isNotEmpty) {
+          computedAddress = parts.join(', ');
         }
       }
-
-      email = userProfile.email ?? '--';
-      contact = userProfile.phone ?? '--';
-      profileImage = userProfile.profileImage ?? '';
-
-      if (userProfile.personalDetails?.houseNo?.isNotEmpty ?? false) {
-        address = userProfile.personalDetails!.houseNo!;
-      } else if (mapping?.client?.orgnDetails?.isNotEmpty ?? false) {
-        address = mapping?.client?.orgnDetails?.first.address ?? '--';
-      } else {
-        address = mapping?.location?.name ?? '--';
+      if (computedAddress == null || computedAddress.isEmpty) {
+        if (orgAddress != null && orgAddress.isNotEmpty) {
+          computedAddress = orgAddress;
+        } else if (mapping?.client?.orgnDetails?.isNotEmpty ?? false) {
+          computedAddress = mapping?.client?.orgnDetails?.first.address;
+        }
       }
+      if (computedAddress == null || computedAddress.isEmpty) {
+        if (mapping?.location != null) {
+          computedAddress = mapping!.location!.address ?? mapping!.location!.name;
+        }
+      }
+      if (computedAddress == null || computedAddress.isEmpty) {
+        computedAddress = storage.read('user_address') ?? storage.read('address');
+      }
+
+      address = (computedAddress != null && computedAddress.trim().isNotEmpty && computedAddress != 'null')
+          ? computedAddress.trim()
+          : '--';
 
       isLoading = false;
       update([profileHeaderId, profileDataId, loadingId]);
@@ -238,6 +271,7 @@ class ProfileController extends GetxController {
         address = editAddressController.text.trim().isEmpty
             ? '--'
             : editAddressController.text.trim();
+        storage.write('user_address', address);
 
         isEditing = false;
         ToastServices.success(

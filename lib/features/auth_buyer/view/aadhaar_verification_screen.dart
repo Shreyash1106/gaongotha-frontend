@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/widgets/primary_button.dart';
@@ -106,9 +107,13 @@ class _AadhaarVerificationScreenState extends State<AadhaarVerificationScreen> {
                     TextField(
                       controller: controller.aadhaarController,
                       keyboardType: TextInputType.number,
-                      maxLength: 14,
+                      maxLength: 12,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(12),
+                      ],
                       decoration: InputDecoration(
-                        hintText: 'XXXX XXXX XXXX',
+                        hintText: '12-digit Aadhaar number',
                         counterText: '',
                         filled: true,
                         fillColor: GoangotaColors.white,
@@ -155,6 +160,86 @@ class _AadhaarVerificationScreenState extends State<AadhaarVerificationScreen> {
                         ],
                       ),
                     ),
+                    const SizedBox(height: 28),
+                    const Text(
+                      'Upload Aadhaar Card / Photo',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: GoangotaColors.text,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Obx(() {
+                      final path = controller.aadhaarPhotoPath.value;
+                      final name = controller.aadhaarPhotoName.value;
+                      return GestureDetector(
+                        onTap: controller.pickAadhaarPhoto,
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                          decoration: BoxDecoration(
+                            color: GoangotaColors.chipBg,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: path.isNotEmpty ? GoangotaColors.primary : GoangotaColors.border,
+                              style: path.isNotEmpty ? BorderStyle.solid : BorderStyle.none,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: path.isNotEmpty ? GoangotaColors.primary.withOpacity(0.1) : GoangotaColors.white,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Icon(
+                                  path.isNotEmpty ? Icons.check_circle : Icons.cloud_upload_outlined,
+                                  color: path.isNotEmpty ? GoangotaColors.primary : GoangotaColors.textSecondary,
+                                  size: 24,
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      path.isNotEmpty ? (name.isNotEmpty ? name : 'Aadhaar Photo Selected') : 'Upload Aadhaar Document',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: path.isNotEmpty ? FontWeight.w600 : FontWeight.w500,
+                                        color: path.isNotEmpty ? GoangotaColors.text : GoangotaColors.textSecondary,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      path.isNotEmpty ? 'Click to change photo' : 'Supported formats: PNG, JPG (Max 5MB)',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: path.isNotEmpty ? GoangotaColors.primary : GoangotaColors.textSecondary.withOpacity(0.8),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (path.isNotEmpty)
+                                IconButton(
+                                  icon: const Icon(Icons.close, color: GoangotaColors.textSecondary, size: 20),
+                                  onPressed: () {
+                                    controller.aadhaarPhotoPath.value = '';
+                                    controller.aadhaarPhotoName.value = '';
+                                  },
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
                   ],
                 ),
               ),

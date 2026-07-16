@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -8,6 +9,7 @@ import '../../../utils/extension/sized_box_extension.dart';
 import '../../../utils/extension/string_extension.dart';
 import '../../../utils/widgets/buttons/primary_elevated_button.dart';
 import '../../../utils/widgets/parent_bg_widget.dart';
+import '../../../utils/misc/logger_service.dart';
 import '../controller/profile_controller.dart';
 import '../widget/profile_shimmer.dart';
 
@@ -85,7 +87,7 @@ class _ViewModeBody extends StatelessWidget {
   final VoidCallback onLogout;
 
   static const Color _accent = AppColors.themePink;
-  static const Color _iconBg = Color(0xFFFCE7F3);
+  static const Color _iconBg = Color(0xFFDCFCE7);
 
   @override
   Widget build(BuildContext context) {
@@ -181,12 +183,13 @@ class _ProfileHeaderCard extends StatelessWidget {
               InteractiveViewer(
                 minScale: 0.5,
                 maxScale: 4.0,
-                child: hasLocal
+                child: (hasLocal && !kIsWeb)
                     ? Image.file(
                         File(controller.localImageFile!.path),
                         fit: BoxFit.contain,
                       )
-                    : Image.network(
+                    : (hasNetwork && controller.networkProfileImage.isNotEmpty)
+                    ? Image.network(
                         controller.networkProfileImage,
                         fit: BoxFit.contain,
                         loadingBuilder: (context, child, loadingProgress) {
@@ -204,7 +207,8 @@ class _ProfileHeaderCard extends StatelessWidget {
                             size: 64,
                           ),
                         ),
-                      ),
+                      )
+                    : const Icon(Icons.person, size: 80, color: AppColors.white),
               ),
               Positioned(
                 top: MediaQuery.of(context).padding.top + 16,
@@ -232,7 +236,7 @@ class _ProfileHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool hasLocal = controller.hasLocalImage;
+    final bool hasLocal = controller.hasLocalImage && !kIsWeb;
     final bool hasNetwork = controller.hasValidNetworkImage;
 
     return Container(
@@ -263,21 +267,28 @@ class _ProfileHeaderCard extends StatelessWidget {
                   color: accent.withValues(alpha: 0.3),
                   width: 3,
                 ),
-                image: hasLocal
-                    ? DecorationImage(
-                        image: FileImage(File(controller.localImageFile!.path)),
+              ),
+              child: ClipOval(
+                child: hasLocal
+                    ? Image.file(
+                        File(controller.localImageFile!.path),
                         fit: BoxFit.cover,
                       )
                     : hasNetwork
-                    ? DecorationImage(
-                        image: NetworkImage(controller.networkProfileImage),
+                    ? Image.network(
+                        controller.networkProfileImage,
                         fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          LoggerService.log('Image load failed for avatar: $error');
+                          return Icon(
+                            Icons.person,
+                            size: 56,
+                            color: AppColors.textGreyColor,
+                          );
+                        },
                       )
-                    : null,
+                    : Icon(Icons.person, size: 56, color: AppColors.textGreyColor),
               ),
-              child: (!hasLocal && !hasNetwork)
-                  ? Icon(Icons.person, size: 56, color: AppColors.textGreyColor)
-                  : null,
             ),
           ),
 

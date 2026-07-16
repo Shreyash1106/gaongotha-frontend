@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../../../../utils/dependency_locator.dart' show getIt;
 import '../../../../utils/navigation/app_routes.dart';
 import '../../../../utils/navigation/route_manager.dart';
+import '../../signin/widget/specialized_textfield_widgets.dart';
 import '../controller/auth_partner_controller.dart';
 
 class FarmerPartnerSignupScreen extends StatefulWidget {
@@ -23,6 +25,9 @@ class _FarmerPartnerSignupScreenState
   void initState() {
     super.initState();
     controller = Get.put(getIt<AuthPartnerController>());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.clearFarmerPartnerSignupFields();
+    });
   }
 
   @override
@@ -67,7 +72,7 @@ class _FarmerPartnerSignupScreenState
                     TextField(
                       controller: controller.fpNameController,
                       decoration: InputDecoration(
-                        hintText: 'e.g. Murugan Selvam',
+                        hintText: 'Enter your name',
                         filled: true,
                         fillColor: GoangotaColors.white,
                         border: OutlineInputBorder(
@@ -101,33 +106,10 @@ class _FarmerPartnerSignupScreenState
                       ),
                     ),
                     const SizedBox(height: 6),
-                    TextField(
+                    PhoneNumberTextField(
                       controller: controller.fpMobileController,
-                      keyboardType: TextInputType.phone,
-                      decoration: InputDecoration(
-                        hintText: '+91 90000 00000',
-                        filled: true,
-                        fillColor: GoangotaColors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: GoangotaColors.border),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: GoangotaColors.border),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: GoangotaColors.primary,
-                            width: 1.5,
-                          ),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
-                        ),
-                      ),
+                      hintText: 'Enter mobile number',
+                      initialCountryCode: '+91',
                     ),
                     const SizedBox(height: 18),
                     const Text(
@@ -143,7 +125,7 @@ class _FarmerPartnerSignupScreenState
                       controller: controller.fpEmailController,
                       keyboardType: TextInputType.emailAddress,
                       decoration: InputDecoration(
-                        hintText: 'e.g. santosh@example.com',
+                        hintText: 'Enter email address',
                         filled: true,
                         fillColor: GoangotaColors.white,
                         border: OutlineInputBorder(
@@ -264,7 +246,7 @@ class _FarmerPartnerSignupScreenState
                     TextField(
                       controller: controller.fpLocationController,
                       decoration: InputDecoration(
-                        hintText: 'e.g. Namakkal, Tamil Nadu',
+                        hintText: 'Enter village / location',
                         filled: true,
                         fillColor: GoangotaColors.white,
                         border: OutlineInputBorder(
@@ -302,7 +284,7 @@ class _FarmerPartnerSignupScreenState
                       controller: controller.fpExperienceController,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
-                        hintText: 'e.g. 14',
+                        hintText: 'Enter years of experience',
                         filled: true,
                         fillColor: GoangotaColors.white,
                         border: OutlineInputBorder(
@@ -383,8 +365,13 @@ class _FarmerPartnerSignupScreenState
                     const SizedBox(height: 6),
                     TextField(
                       controller: controller.fpAadhaarController,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(12),
+                      ],
                       decoration: InputDecoration(
-                        hintText: 'XXXX XXXX XXXX',
+                        hintText: 'Enter 12-digit Aadhaar number',
                         filled: true,
                         fillColor: GoangotaColors.white,
                         border: OutlineInputBorder(

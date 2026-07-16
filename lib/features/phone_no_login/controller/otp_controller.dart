@@ -164,11 +164,22 @@ class OtpController extends GetxController {
                 user['phone'].toString(),
               );
             }
-            if (user['type'] != null) {
-              GetStorage().write(
-                LocalStorageKeyStrings.userType,
-                user['type'].toString(),
-              );
+            if (user['type'] != null || user['role_name'] != null || user['role_id'] != null) {
+              final roleIdVal = (user['role_id'] ?? '').toString();
+              final roleNameVal = (user['role_name'] ?? user['type'] ?? '').toString();
+              if (roleIdVal.isNotEmpty) {
+                GetStorage().write('role_id', roleIdVal);
+                GetStorage().write(LocalStorageKeyStrings.roleId, roleIdVal);
+              }
+              if (roleNameVal.isNotEmpty || roleIdVal.isNotEmpty) {
+                final roleLower = roleNameVal.toLowerCase();
+                GetStorage().write('role_name', roleNameVal);
+                final isFpcRole = roleLower == 'fpc' || roleIdVal == '7bbdd707-8b38-45cf-bf9e-4742a92e30f1';
+                final isFarmerRole = roleLower == 'farmer' || roleLower == 'farmer_partner' || roleIdVal == '3a3e8b9d-a6c7-47ee-922d-9a28268fcc6d' || roleIdVal == '1edb172b-5248-4720-b60c-d39c74ec3b56';
+                final userTypeStr = isFpcRole ? 'fpc' : (isFarmerRole ? 'farmer' : 'buyer');
+                GetStorage().write('userType', userTypeStr);
+                GetStorage().write(LocalStorageKeyStrings.userType, userTypeStr);
+              }
             }
           }
 

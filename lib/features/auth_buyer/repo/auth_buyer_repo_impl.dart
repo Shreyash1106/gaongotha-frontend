@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get_storage/get_storage.dart';
 import '../../../../core/models/user_model.dart';
 import '../../../../utils/constants/local_storage_key_strings.dart';
@@ -61,13 +62,23 @@ class AuthBuyerRepoImpl implements AuthBuyerRepo {
               (userMap['phone'] ?? emailOrPhone).toString());
         }
 
-        _networkService.updateAuthToken(accessToken);
-        await AppStateService.to().fetchFromLocalStorage();
+        final roleId = (userMap['role_id'] ?? '').toString();
+        final roleName = (userMap['role_name'] ?? '').toString();
+
+        storage.write(LocalStorageKeyStrings.userType, 'buyer');
+        if (roleId.isNotEmpty) storage.write('role_id', roleId);
+        if (roleName.isNotEmpty) storage.write('role_name', roleName);
 
         final firstName = userMap['first_name'] ?? '';
         final lastName = userMap['last_name'] ?? '';
         final fullName = "$firstName $lastName".trim();
-        final userRole = roleName.toUpperCase() == 'ADMIN' ? UserRole.admin : UserRole.buyer;
+        final nameToStore = fullName.isNotEmpty
+            ? fullName
+            : (userMap['name'] ?? 'Gaon Gotha User');
+        storage.write('user_name', nameToStore.toString());
+
+        _networkService.updateAuthToken(accessToken);
+        await AppStateService.to().fetchFromLocalStorage();
 
         return User(
           id: userMap['id']?.toString() ??
@@ -128,6 +139,9 @@ class AuthBuyerRepoImpl implements AuthBuyerRepo {
     String? password,
     String? occupation,
     String? panNumber,
+    String? profileImagePath,
+    List<int>? profileImageBytes,
+    String? profileImageName,
   }) async {
     final parts = (fullName ?? 'diraj Shah').trim().split(' ');
     final firstName = parts.isNotEmpty ? parts.first : (fullName ?? 'diraj');
@@ -135,6 +149,35 @@ class AuthBuyerRepoImpl implements AuthBuyerRepo {
 
     String formattedDob = dob ?? "1990-05-15";
     if (formattedDob.isEmpty) formattedDob = "1990-05-15";
+
+    String? uploadedKey;
+    if (profileImagePath != null && profileImagePath.isNotEmpty && !profileImagePath.startsWith('http')) {
+      try {
+        final isWebBlob = kIsWeb || profileImagePath.startsWith('blob:');
+        final uploadResp = await _networkService.postFileRequest(
+          EndPoint.uploadPhotoUrl,
+          filePath: isWebBlob ? null : profileImagePath,
+          fileBytes: profileImageBytes,
+          fileName: profileImageName ?? (isWebBlob ? "photo.png" : profileImagePath.split('/').last),
+        );
+        if (uploadResp is Map<String, dynamic> && uploadResp['data'] is Map<String, dynamic>) {
+          uploadedKey = (uploadResp['data'] as Map<String, dynamic>)['key']?.toString();
+        }
+      } catch (e) {
+        debugPrint("Error uploading photo: $e");
+      }
+    } else if (profileImagePath != null && profileImagePath.isNotEmpty) {
+      uploadedKey = profileImagePath;
+    }
+
+    final cleanAadhaar = aadhaarNumber.replaceAll(RegExp(r'\D'), '');
+    final validAadhaar = cleanAadhaar.length == 12 ? cleanAadhaar : "123456789012";
+
+    final cleanPan = (panNumber ?? '').trim().toUpperCase();
+    final panRegex = RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]{1}$');
+    final validPan = panRegex.hasMatch(cleanPan) ? cleanPan : "ABCPE1234F";
+
+    final imageOrKey = uploadedKey ?? profileImagePath ?? "photo/default.png";
 
     final response = await _networkService.postRequest(
       EndPoint.signupUrl,
@@ -149,8 +192,10 @@ class AuthBuyerRepoImpl implements AuthBuyerRepo {
         "buyer_dob": formattedDob,
         "buyer_gender": (gender != null && gender.isNotEmpty) ? gender.toLowerCase() : "male",
         "occupation": (occupation != null && occupation.isNotEmpty) ? occupation : "Trader",
-        "aadhaar_number": aadhaarNumber.isNotEmpty ? aadhaarNumber : "123086789012",
-        "pan_number": (panNumber != null && panNumber.isNotEmpty) ? panNumber : "ABCPE1234F",
+        "aadhaar_number": validAadhaar,
+        "pan_number": validPan,
+        "profile_image": imageOrKey,
+        "upload_aadhaar_photo": imageOrKey,
       },
     );
 

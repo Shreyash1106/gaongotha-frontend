@@ -21,6 +21,7 @@ class _PartnerSignInScreenState extends State<PartnerSignInScreen> {
   void initState() {
     super.initState();
     controller = Get.put(getIt<AuthPartnerController>());
+    controller.clearSignInFields();
   }
 
   @override
@@ -126,7 +127,7 @@ class _PartnerSignInScreenState extends State<PartnerSignInScreen> {
               }),
               const SizedBox(height: 32),
               const Text(
-                'Registered mobile number',
+                'Email or phone',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -136,9 +137,8 @@ class _PartnerSignInScreenState extends State<PartnerSignInScreen> {
               const SizedBox(height: 6),
               TextField(
                 controller: controller.signInMobileController,
-                keyboardType: TextInputType.phone,
                 decoration: InputDecoration(
-                  hintText: '+91 90000 00000',
+                  hintText: 'partner@email.com or 9876543210',
                   filled: true,
                   fillColor: GoangotaColors.white,
                   border: OutlineInputBorder(
@@ -151,15 +151,9 @@ class _PartnerSignInScreenState extends State<PartnerSignInScreen> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(
-                      color: GoangotaColors.primary,
-                      width: 1.5,
-                    ),
+                    borderSide: const BorderSide(color: GoangotaColors.primary, width: 1.5),
                   ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 ),
               ),
               const SizedBox(height: 18),

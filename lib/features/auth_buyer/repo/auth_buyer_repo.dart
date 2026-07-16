@@ -24,5 +24,8 @@ abstract class AuthBuyerRepo {
     String? password,
     String? occupation,
     String? panNumber,
+    String? profileImagePath,
+    List<int>? profileImageBytes,
+    String? profileImageName,
   });
 }
