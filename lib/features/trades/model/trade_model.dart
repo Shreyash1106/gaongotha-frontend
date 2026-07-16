@@ -1,0 +1,216 @@
+class TradeModel {
+  final String id;
+  final String tradeCode;
+  final String title;
+  final String description;
+  final String? categoryId;
+  final String? farmerId;
+  final String? fpcId;
+  final String? fpcName;
+  final String? location;
+  final String lotIdentifier;
+  final String productionType;
+  final String breedOrVariety;
+  final String feedType;
+  final dynamic estimatedYieldRaw;
+  final dynamic quantityRaw;
+  final String unit;
+  final dynamic durationDaysRaw;
+  final dynamic inputAdvanceRaw;
+  final dynamic estimatedMarketPriceRaw;
+  final dynamic bookingPercentageRaw;
+  final dynamic totalSlotsRaw;
+  final dynamic bookedSlotsRaw;
+  final String? bookingStartDate;
+  final String? bookingEndDate;
+  final String? productionStartDate;
+  final String? expectedSaleDate;
+  final String tradeStatus; // 'OPEN', 'CLOSED', 'GROWING', etc.
+  final String? termsAndConditions;
+  final String? ownershipDisclaimer;
+  final String? riskDisclaimer;
+  final bool isActive;
+  final String? createdBy;
+  final String? createdAt;
+  final String? updatedAt;
+  final String? coverImage;
+  final String? thumbnail;
+  final List<String> images;
+
+  TradeModel({
+    required this.id,
+    required this.tradeCode,
+    required this.title,
+    required this.description,
+    this.categoryId,
+    this.farmerId,
+    this.fpcId,
+    this.fpcName,
+    this.location,
+    required this.lotIdentifier,
+    required this.productionType,
+    required this.breedOrVariety,
+    required this.feedType,
+    this.estimatedYieldRaw,
+    this.quantityRaw,
+    required this.unit,
+    this.durationDaysRaw,
+    this.inputAdvanceRaw,
+    this.estimatedMarketPriceRaw,
+    this.bookingPercentageRaw,
+    this.totalSlotsRaw,
+    this.bookedSlotsRaw,
+    this.bookingStartDate,
+    this.bookingEndDate,
+    this.productionStartDate,
+    this.expectedSaleDate,
+    required this.tradeStatus,
+    this.termsAndConditions,
+    this.ownershipDisclaimer,
+    this.riskDisclaimer,
+    required this.isActive,
+    this.createdBy,
+    this.createdAt,
+    this.updatedAt,
+    this.coverImage,
+    this.thumbnail,
+    this.images = const [],
+  });
+
+  // Helper numeric getters handling both String ("500.00") and num (500)
+  double get estimatedYield {
+    if (estimatedYieldRaw is num) return (estimatedYieldRaw as num).toDouble();
+    if (estimatedYieldRaw != null) return double.tryParse(estimatedYieldRaw.toString()) ?? 0.0;
+    return 0.0;
+  }
+
+  double get quantity {
+    if (quantityRaw is num) return (quantityRaw as num).toDouble();
+    if (quantityRaw != null) return double.tryParse(quantityRaw.toString()) ?? 0.0;
+    return 0.0;
+  }
+
+  int get durationDays {
+    if (durationDaysRaw is num) return (durationDaysRaw as num).toInt();
+    if (durationDaysRaw != null) return int.tryParse(durationDaysRaw.toString()) ?? 0;
+    return 0;
+  }
+
+  double get inputAdvance {
+    if (inputAdvanceRaw is num) return (inputAdvanceRaw as num).toDouble();
+    if (inputAdvanceRaw != null) return double.tryParse(inputAdvanceRaw.toString()) ?? 0.0;
+    return 0.0;
+  }
+
+  double get estimatedMarketPrice {
+    if (estimatedMarketPriceRaw is num) return (estimatedMarketPriceRaw as num).toDouble();
+    if (estimatedMarketPriceRaw != null) return double.tryParse(estimatedMarketPriceRaw.toString()) ?? 0.0;
+    return 0.0;
+  }
+
+  double get bookingPercentage {
+    if (bookingPercentageRaw is num) {
+      double val = (bookingPercentageRaw as num).toDouble();
+      return val > 1 ? val / 100.0 : val;
+    }
+    if (bookingPercentageRaw != null) {
+      double? val = double.tryParse(bookingPercentageRaw.toString());
+      if (val != null) return val > 1 ? val / 100.0 : val;
+    }
+    return 0.0;
+  }
+
+  int get totalSlots {
+    if (totalSlotsRaw is num) return (totalSlotsRaw as num).toInt();
+    if (totalSlotsRaw != null) return int.tryParse(totalSlotsRaw.toString()) ?? 10;
+    return 10;
+  }
+
+  int get bookedSlots {
+    if (bookedSlotsRaw is num) return (bookedSlotsRaw as num).toInt();
+    if (bookedSlotsRaw != null) return int.tryParse(bookedSlotsRaw.toString()) ?? 0;
+    return 0;
+  }
+
+  int get slotsRemaining => (totalSlots - bookedSlots).clamp(0, totalSlots);
+
+  factory TradeModel.fromJson(Map<String, dynamic> json) {
+    List<String> parsedImages = [];
+    if (json['images'] is List) {
+      parsedImages = (json['images'] as List).map((e) => e.toString()).toList();
+    }
+
+    return TradeModel(
+      id: json['id']?.toString() ?? '',
+      tradeCode: json['trade_code']?.toString() ?? 'TRD-GEN',
+      title: json['title']?.toString() ?? 'Trade Lot',
+      description: json['description']?.toString() ?? '',
+      categoryId: json['category_id']?.toString(),
+      farmerId: json['farmer_id']?.toString(),
+      fpcId: json['fpc_id']?.toString(),
+      fpcName: json['fpc_name']?.toString() ?? (json['fpc'] is Map ? json['fpc']['name']?.toString() : null),
+      location: json['location']?.toString() ?? json['pickup_location']?.toString() ?? (json['farmer'] is Map ? json['farmer']['address']?.toString() : null),
+      lotIdentifier: json['lot_identifier']?.toString() ?? '',
+      productionType: json['production_type']?.toString() ?? 'Standard',
+      breedOrVariety: json['breed_or_variety']?.toString() ?? 'Standard',
+      feedType: json['feed_type']?.toString() ?? 'Natural',
+      estimatedYieldRaw: json['estimated_yield'],
+      quantityRaw: json['quantity'],
+      unit: json['unit']?.toString() ?? 'quintal',
+      durationDaysRaw: json['duration_days'],
+      inputAdvanceRaw: json['input_advance'],
+      estimatedMarketPriceRaw: json['estimated_market_price'],
+      bookingPercentageRaw: json['booking_percentage'],
+      totalSlotsRaw: json['total_slots'],
+      bookedSlotsRaw: json['booked_slots'],
+      bookingStartDate: json['booking_start_date']?.toString(),
+      bookingEndDate: json['booking_end_date']?.toString(),
+      productionStartDate: json['production_start_date']?.toString(),
+      expectedSaleDate: json['expected_sale_date']?.toString(),
+      tradeStatus: json['trade_status']?.toString() ?? 'OPEN',
+      termsAndConditions: json['terms_and_conditions']?.toString(),
+      ownershipDisclaimer: json['ownership_disclaimer']?.toString(),
+      riskDisclaimer: json['risk_disclaimer']?.toString(),
+      isActive: json['is_active'] == true || json['is_active']?.toString() == 'true',
+      createdBy: json['created_by']?.toString(),
+      createdAt: json['created_at']?.toString(),
+      updatedAt: json['updated_at']?.toString(),
+      coverImage: json['cover_image']?.toString(),
+      thumbnail: json['thumbnail']?.toString(),
+      images: parsedImages,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      if (id.isNotEmpty) "id": id,
+      "trade_code": tradeCode,
+      "title": title,
+      "description": description,
+      if (categoryId != null) "category_id": categoryId,
+      if (farmerId != null) "farmer_id": farmerId,
+      if (fpcId != null) "fpc_id": fpcId,
+      "lot_identifier": lotIdentifier,
+      "production_type": productionType,
+      "breed_or_variety": breedOrVariety,
+      "feed_type": feedType,
+      "estimated_yield": estimatedYield,
+      "quantity": quantity,
+      "unit": unit,
+      "duration_days": durationDays,
+      "input_advance": inputAdvance,
+      "estimated_market_price": estimatedMarketPrice,
+      "booking_percentage": bookingPercentage * 100,
+      "total_slots": totalSlots,
+      if (bookingStartDate != null) "booking_start_date": bookingStartDate,
+      if (bookingEndDate != null) "booking_end_date": bookingEndDate,
+      if (productionStartDate != null) "production_start_date": productionStartDate,
+      if (expectedSaleDate != null) "expected_sale_date": expectedSaleDate,
+      "trade_status": tradeStatus,
+      if (termsAndConditions != null) "terms_and_conditions": termsAndConditions,
+      if (ownershipDisclaimer != null) "ownership_disclaimer": ownershipDisclaimer,
+      if (riskDisclaimer != null) "risk_disclaimer": riskDisclaimer,
+      "is_active": isActive,
+    };
+  }
+}

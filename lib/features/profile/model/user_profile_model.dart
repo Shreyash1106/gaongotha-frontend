@@ -61,7 +61,7 @@ class User {
         middleName: json["middle_name"]?.toString(),
         lastName: json["last_name"]?.toString(),
         email: json["email"]?.toString(),
-        phone: json["phone"]?.toString(),
+        phone: (json["phone"] ?? json["phone_no"] ?? json["phone_number"] ?? json["mobile"] ?? json["contact"])?.toString(),
         status: json["status"]?.toString(),
         gender: json["gender"]?.toString(),
         dateOfBirth: json["date_of_birth"] == null
@@ -88,7 +88,7 @@ class User {
             ? null
             : UserHrmsConfiguration.fromJson(json["user_hrms_configuration"]),
         personalDetails: json["personal_details"] == null
-            ? null
+            ? (json["address"] != null ? UserPersonalDetails(address: json["address"].toString()) : null)
             : UserPersonalDetails.fromJson(json["personal_details"]),
       );
 
@@ -118,21 +118,37 @@ class User {
 class UserPersonalDetails {
   String? id;
   String? houseNo;
+  String? address;
+  String? city;
+  String? state;
+  String? pinCode;
 
   UserPersonalDetails({
     this.id,
     this.houseNo,
+    this.address,
+    this.city,
+    this.state,
+    this.pinCode,
   });
 
   factory UserPersonalDetails.fromJson(Map<String, dynamic> json) =>
       UserPersonalDetails(
         id: json["id"]?.toString(),
-        houseNo: json["house_no"]?.toString(),
+        houseNo: (json["house_no"] ?? json["house_number"] ?? json["address_line1"])?.toString(),
+        address: (json["address"] ?? json["full_address"] ?? json["street"])?.toString(),
+        city: (json["city"] ?? json["village"] ?? json["taluka"])?.toString(),
+        state: json["state"]?.toString(),
+        pinCode: (json["pin_code"] ?? json["pincode"] ?? json["zip_code"])?.toString(),
       );
 
   Map<String, dynamic> toJson() => {
         "id": id,
         "house_no": houseNo,
+        "address": address,
+        "city": city,
+        "state": state,
+        "pin_code": pinCode,
       };
 }
 

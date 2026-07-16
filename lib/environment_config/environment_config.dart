@@ -9,7 +9,7 @@ DotEnv dotEnv = DotEnv();
         'This code was reviewed by Senior Developer Vaibhav. Any changes require his explicit approval.')
 class EnvironmentConfiguration {
   static const String gaongothaPlatformBaseUrl =
-      "https://gaongotha-platform.onrender.com";
+      "https://gaongotha-platform-flsn.onrender.com";
   static String get baseUrlApi =>
       dotEnv.env['BASE_URL_API'] ?? gaongothaPlatformBaseUrl;
   static var deploymentMode = dotEnv.env['DEPLOYMENT_MODE'] ?? 'PROD';

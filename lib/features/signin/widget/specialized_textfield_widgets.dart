@@ -1,4 +1,5 @@
 import 'package:mw_clothing_app/utils/constants/app_colors.dart';
+import 'package:mw_clothing_app/utils/constants/country_codes.dart';
 import 'package:mw_clothing_app/utils/extension/sized_box_extension.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -200,21 +201,39 @@ class _PhoneNumberTextFieldState extends State<PhoneNumberTextField> {
     }
   }
 
+  String _getFlagFromIso2(String? isoCode) {
+    if (isoCode == null || isoCode.length != 2) return '🏳️';
+    final int firstLetter = isoCode.toUpperCase().codeUnitAt(0) - 0x41 + 0x1F1E6;
+    final int secondLetter = isoCode.toUpperCase().codeUnitAt(1) - 0x41 + 0x1F1E6;
+    return String.fromCharCode(firstLetter) + String.fromCharCode(secondLetter);
+  }
+
   String _getCountryFlag(String code) {
-    switch (code) {
-      case '+1':
-        return '🇺🇸';
-      case '+44':
-        return '🇬🇧';
-      case '+91':
-        return '🇮🇳';
-      case '+86':
-        return '🇨🇳';
-      case '+81':
-        return '🇯🇵';
-      default:
-        return '🏳️';
-    }
+    final codeDigits = code.replaceAll('+', '').trim();
+    final match = countryCodes.firstWhere(
+      (element) => element['e164_cc']?.toString() == codeDigits,
+      orElse: () => {'iso2_cc': 'IN'},
+    );
+    return _getFlagFromIso2(match['iso2_cc']?.toString());
+  }
+
+  void _showCountryPickerBottomSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return _CountryPickerSheet(
+          onSelect: (selectedDialCode) {
+            countryCodeNotifier.value = selectedDialCode;
+            widget.onCountryCodeChanged?.call(selectedDialCode);
+            Navigator.of(ctx).pop();
+          },
+        );
+      },
+    );
   }
 
   @override
@@ -235,61 +254,41 @@ class _PhoneNumberTextFieldState extends State<PhoneNumberTextField> {
               decoration: BoxDecoration(
                 color: AppColors.white,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.white, width: 0),
+                border: Border.all(color: AppColors.lightGreyColor, width: 1),
               ),
               child: Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: ValueListenableBuilder<String>(
-                      valueListenable: countryCodeNotifier,
-                      builder: (context, selectedCountryCode, child) {
-                        return Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              _getCountryFlag(selectedCountryCode),
-                              style: const TextStyle(fontSize: 20),
-                            ),
-                            4.width,
-                            PopupMenuButton<String>(
-                              enabled: !widget.readOnly,
-                              initialValue: selectedCountryCode,
-                              onSelected: (String value) {
-                                countryCodeNotifier.value = value;
-                                widget.onCountryCodeChanged?.call(value);
-                              },
-                              icon: Icon(
-                                Icons.keyboard_arrow_down,
-                                color: AppColors.textColor,
-                                size: 20,
+                  InkWell(
+                    onTap: widget.readOnly ? null : () => _showCountryPickerBottomSheet(context),
+                    borderRadius: const BorderRadius.horizontal(left: Radius.circular(10)),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                      child: ValueListenableBuilder<String>(
+                        valueListenable: countryCodeNotifier,
+                        builder: (context, selectedCountryCode, child) {
+                          return Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _getCountryFlag(selectedCountryCode),
+                                style: const TextStyle(fontSize: 20),
                               ),
-                              itemBuilder: (BuildContext context) => [
-                                const PopupMenuItem(
-                                  value: '+1',
-                                  child: Text('🇺🇸 +1'),
+                              const SizedBox(width: 6),
+                              Text(
+                                selectedCountryCode,
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF111827)),
+                              ),
+                              const SizedBox(width: 4),
+                              if (!widget.readOnly)
+                                const Icon(
+                                  Icons.keyboard_arrow_down,
+                                  color: Color(0xFF6B7280),
+                                  size: 18,
                                 ),
-                                const PopupMenuItem(
-                                  value: '+44',
-                                  child: Text('🇬🇧 +44'),
-                                ),
-                                const PopupMenuItem(
-                                  value: '+91',
-                                  child: Text('🇮🇳 +91'),
-                                ),
-                                const PopupMenuItem(
-                                  value: '+86',
-                                  child: Text('🇨🇳 +86'),
-                                ),
-                                const PopupMenuItem(
-                                  value: '+81',
-                                  child: Text('🇯🇵 +81'),
-                                ),
-                              ],
-                            ),
-                          ],
-                        );
-                      },
+                            ],
+                          );
+                        },
+                      ),
                     ),
                   ),
                   Container(
@@ -304,14 +303,15 @@ class _PhoneNumberTextFieldState extends State<PhoneNumberTextField> {
                       keyboardType: TextInputType.phone,
                       inputFormatters: [
                         FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(15),
+                        LengthLimitingTextInputFormatter(10),
                       ],
                       onChanged: (value) {
                         widget.onChanged?.call(value);
                         state.didChange(value);
                       },
                       style: textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w400,
+                        fontWeight: FontWeight.w500,
+                        color: const Color(0xFF111827),
                       ),
                       decoration: InputDecoration(
                         border: InputBorder.none,
@@ -321,7 +321,7 @@ class _PhoneNumberTextFieldState extends State<PhoneNumberTextField> {
                           horizontal: 16,
                           vertical: 13,
                         ),
-                        hintText: widget.hintText ?? '7894561230',
+                        hintText: widget.hintText ?? '9876543210',
                         hintStyle: textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w400,
                           color: AppColors.hintTextColor,
@@ -346,6 +346,113 @@ class _PhoneNumberTextFieldState extends State<PhoneNumberTextField> {
           ],
         );
       },
+    );
+  }
+}
+
+class _CountryPickerSheet extends StatefulWidget {
+  final ValueChanged<String> onSelect;
+  const _CountryPickerSheet({required this.onSelect});
+
+  @override
+  State<_CountryPickerSheet> createState() => _CountryPickerSheetState();
+}
+
+class _CountryPickerSheetState extends State<_CountryPickerSheet> {
+  String _searchQuery = '';
+  late List<Map<String, dynamic>> _filteredList;
+
+  @override
+  void initState() {
+    super.initState();
+    _filteredList = List.from(countryCodes);
+  }
+
+  void _filter(String query) {
+    setState(() {
+      _searchQuery = query.toLowerCase();
+      if (_searchQuery.isEmpty) {
+        _filteredList = List.from(countryCodes);
+      } else {
+        _filteredList = countryCodes.where((country) {
+          final name = (country['name'] ?? '').toString().toLowerCase();
+          final cc = (country['e164_cc'] ?? '').toString();
+          final iso = (country['iso2_cc'] ?? '').toString().toLowerCase();
+          return name.contains(_searchQuery) || cc.contains(_searchQuery) || iso.contains(_searchQuery);
+        }).toList();
+      }
+    });
+  }
+
+  String _getFlagFromIso2(String? isoCode) {
+    if (isoCode == null || isoCode.length != 2) return '🏳️';
+    final int firstLetter = isoCode.toUpperCase().codeUnitAt(0) - 0x41 + 0x1F1E6;
+    final int secondLetter = isoCode.toUpperCase().codeUnitAt(1) - 0x41 + 0x1F1E6;
+    return String.fromCharCode(firstLetter) + String.fromCharCode(secondLetter);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.7,
+      padding: const EdgeInsets.only(top: 16, left: 16, right: 16),
+      child: Column(
+        children: [
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.grey[300],
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Select Country Code',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF111827)),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            onChanged: _filter,
+            decoration: InputDecoration(
+              hintText: 'Search country or code (+91, India)...',
+              prefixIcon: const Icon(Icons.search, color: Color(0xFF6B7280)),
+              filled: true,
+              fillColor: const Color(0xFFF3F4F6),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: ListView.builder(
+              itemCount: _filteredList.length,
+              itemBuilder: (context, index) {
+                final country = _filteredList[index];
+                final flag = _getFlagFromIso2(country['iso2_cc']?.toString());
+                final dialCode = "+${country['e164_cc']}";
+                final name = country['name'] ?? '';
+
+                return ListTile(
+                  leading: Text(flag, style: const TextStyle(fontSize: 24)),
+                  title: Text(
+                    name.toString(),
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: Color(0xFF111827)),
+                  ),
+                  trailing: Text(
+                    dialCode,
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF16A34A)),
+                  ),
+                  onTap: () => widget.onSelect(dialCode),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -4,6 +4,7 @@ import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../../../../utils/navigation/app_routes.dart';
 import '../../../../utils/navigation/route_manager.dart';
+import '../../signin/widget/specialized_textfield_widgets.dart';
 import '../controller/forget_password_controller.dart';
 
 class ForgotMobileScreen extends StatefulWidget {
@@ -102,41 +103,10 @@ class _ForgotMobileScreenState extends State<ForgotMobileScreen> {
                 ),
               ),
               const SizedBox(height: 6),
-              TextField(
+              PhoneNumberTextField(
                 controller: _mobileController,
-                keyboardType: TextInputType.phone,
-                maxLength: 10,
-                decoration: InputDecoration(
-                  counterText: '',
-                  hintText: '98765 43210',
-                  prefixText: '+91  ',
-                  prefixStyle: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: GoangotaColors.text,
-                  ),
-                  filled: true,
-                  fillColor: GoangotaColors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: GoangotaColors.border),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: GoangotaColors.border),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(
-                      color: GoangotaColors.primary,
-                      width: 1.5,
-                    ),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                ),
+                hintText: '98765 43210',
+                initialCountryCode: '+91',
               ),
               const SizedBox(height: 20),
               Obx(

@@ -1,0 +1,277 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
+import '../../../../utils/navigation/app_routes.dart';
+import '../../../../utils/navigation/route_manager.dart';
+import '../../../../utils/service/app_state_service.dart';
+import '../../profile/controller/profile_controller.dart';
+import '../controller/farmer_partner_dashboard_controller.dart';
+
+class FarmerPartnerDashboardScreen extends StatelessWidget {
+  const FarmerPartnerDashboardScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return GetBuilder<FarmerPartnerDashboardController>(
+      init: FarmerPartnerDashboardController(),
+      builder: (controller) {
+        return Scaffold(
+          backgroundColor: const Color(0xFFF6F8FA),
+          body: SafeArea(
+            child: Column(
+              children: [
+                _buildHeader(context),
+                _buildMetricsBar(controller),
+                _buildFilterTabs(controller),
+                Expanded(
+                  child: Obx(() {
+                    final batches = controller.filteredBatches;
+                    if (batches.isEmpty) {
+                      return const Center(
+                        child: Text(
+                          'No batches found in this tab.',
+                          style: TextStyle(color: Colors.black54, fontSize: 16),
+                        ),
+                      );
+                    }
+                    return ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      itemCount: batches.length,
+                      itemBuilder: (context, index) {
+                        return _buildBatchCard(context, batches[index]);
+                      },
+                    );
+                  }),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          GetBuilder<ProfileController>(
+            init: Get.isRegistered<ProfileController>() ? Get.find<ProfileController>() : ProfileController(),
+            id: ProfileController.profileHeaderId,
+            builder: (profileCtrl) {
+              final storedName = GetStorage().read('user_name');
+              final name = (profileCtrl.userName.isNotEmpty && profileCtrl.userName != '--')
+                  ? profileCtrl.userName
+                  : (storedName != null && storedName.toString().trim().isNotEmpty)
+                      ? storedName.toString().trim()
+                      : 'Member';
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Logged in as',
+                    style: TextStyle(color: Color(0xFF6B7280), fontSize: 12, fontWeight: FontWeight.w500),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    name,
+                    style: const TextStyle(color: Color(0xFF111827), fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              );
+            },
+          ),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF3F4F6),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.notifications_none_outlined, color: Color(0xFF1F2937), size: 22),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMetricsBar(FarmerPartnerDashboardController controller) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 4)),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          _buildMetricItem('${controller.activeBatchesCount.value}', 'Active batch'),
+          Container(height: 32, width: 1, color: const Color(0xFFE5E7EB)),
+          _buildMetricItem('${controller.completedBatchesCount.value}', 'Completed'),
+          Container(height: 32, width: 1, color: const Color(0xFFE5E7EB)),
+          _buildMetricItem('★${controller.avgRating.value}', 'Avg rating'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMetricItem(String value, String label) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: const TextStyle(color: Color(0xFF111827), fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12, fontWeight: FontWeight.w500),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFilterTabs(FarmerPartnerDashboardController controller) {
+    final tabs = ['Active', 'Completed'];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Obx(() {
+        return Row(
+          children: tabs.map((tab) {
+            final isSelected = controller.selectedTab.value == tab;
+            return Expanded(
+              child: GestureDetector(
+                onTap: () => controller.selectTab(tab),
+                child: Container(
+                  height: 40,
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isSelected ? const Color(0xFF10B981) : Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: isSelected ? const Color(0xFF10B981) : const Color(0xFFE5E7EB),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        tab,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: isSelected ? Colors.white : const Color(0xFF4B5563),
+                          fontSize: 13,
+                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        );
+      }),
+    );
+  }
+
+  Widget _buildBatchCard(BuildContext context, FarmerPartnerBatch batch) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 4)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  '${batch.title} — ${batch.batchNumber}',
+                  style: const TextStyle(color: Color(0xFF111827), fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF3C7),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  batch.status,
+                  style: const TextStyle(color: Color(0xFFD97706), fontSize: 11, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${batch.farmLocation} - Executed for ${batch.fpcName}',
+            style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Day ${batch.currentDay} of ${batch.totalDays}  (${batch.daysRemaining} days remaining)',
+            style: const TextStyle(color: Color(0xFF374151), fontSize: 13, fontWeight: FontWeight.w500),
+          ),
+          const SizedBox(height: 6),
+          LinearProgressIndicator(
+            value: batch.currentDay / batch.totalDays,
+            backgroundColor: const Color(0xFFE5E7EB),
+            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
+            minHeight: 6,
+            borderRadius: BorderRadius.circular(3),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () => AppRouter.push(AppRoutes.postUpdate),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF10B981),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: const Text('Post update', style: TextStyle(fontWeight: FontWeight.w600)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => AppRouter.push(AppRoutes.manageTradeDeal, extra: batch),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    side: const BorderSide(color: Color(0xFFD1D5DB)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: const Text('Manage', style: TextStyle(color: Color(0xFF374151), fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

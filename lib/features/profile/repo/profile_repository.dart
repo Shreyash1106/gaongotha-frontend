@@ -1,3 +1,5 @@
+import 'package:get_storage/get_storage.dart';
+import '../../../utils/constants/local_storage_key_strings.dart';
 import '../../../utils/dependency_locator.dart';
 import '../../../utils/networks/end_point.dart';
 import '../../../utils/networks/network_service.dart';
@@ -15,6 +17,7 @@ abstract class ProfileRepository {
   });
   Future<bool> updateProfileInfo(String clientId, String userId, Map<String, dynamic> data);
   Future<String?> getClientOrganizationName(String clientId);
+  Future<Map<String, String>?> getClientOrganizationDetails(String clientId);
 }
 
 class ProfileRepositoryImpl implements ProfileRepository {
@@ -23,19 +26,92 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   Future<User> getUserProfile(String clientId, String userId) async {
     try {
-      final response = await _networkService.getRequest(
-        EndPoint.getUserProfile(clientId, userId),
-      );
+      final storage = GetStorage();
+      final currentUserId = userId.isNotEmpty ? userId : (storage.read('user_id')?.toString() ?? storage.read('id')?.toString() ?? '');
 
-      if (response != null) {
-        final profileModel = ProfileUserModel.fromJson(
-          response as Map<String, dynamic>,
-        );
+      // Call the unified users API first for all roles (Farmer, FPC, Buyer)
+      dynamic response = await _networkService.getRequest("/gaongotha/api/users/$currentUserId");
+
+      // Fallback if users endpoint returned error or null
+      if (response == null || (response is Map && (response.containsKey('error') || response['success'] == false))) {
+        final userType = (storage.read('userType') ?? storage.read(LocalStorageKeyStrings.userType) ?? '').toString().toLowerCase();
+        final roleName = (storage.read('role_name') ?? '').toString().toLowerCase();
+        final isFarmer = userType == 'farmer' || userType == 'farmer_partner' || roleName == 'farmer' || roleName == 'farmer_partner';
+
+        if (isFarmer) {
+          final farmerId = storage.read('role_id')?.toString() ??
+              storage.read(LocalStorageKeyStrings.roleId)?.toString() ??
+              storage.read('farmer_id')?.toString() ??
+              currentUserId;
+          response = await _networkService.getRequest("/gaongotha/api/farmers/$farmerId");
+        }
+        if (response == null || (response is Map && (response.containsKey('error') || response['success'] == false))) {
+          response = await _networkService.getRequest(EndPoint.getUserProfile(clientId, currentUserId));
+        }
+      }
+
+      if (response != null && response is Map<String, dynamic>) {
+        if (response.containsKey('data') && response['data'] != null) {
+          final dataObj = response['data'];
+          if (dataObj is Map<String, dynamic>) {
+            Map<String, dynamic> userMap = {};
+            if (dataObj.containsKey('user') && dataObj['user'] != null && dataObj['user'] is Map<String, dynamic>) {
+              userMap = Map<String, dynamic>.from(dataObj['user'] as Map<String, dynamic>);
+            } else {
+              userMap = Map<String, dynamic>.from(dataObj);
+            }
+
+            // Merge details from nested 'profile' map (where FPC/Farmer specific fields live)
+            if (dataObj.containsKey('profile') && dataObj['profile'] != null && dataObj['profile'] is Map<String, dynamic>) {
+              final profileMap = dataObj['profile'] as Map<String, dynamic>;
+              profileMap.forEach((key, value) {
+                if (value != null && value.toString().trim().isNotEmpty && value.toString() != 'null') {
+                  userMap.putIfAbsent(key, () => value);
+                }
+              });
+
+              // Ensure address is set from profile
+              final addressVal = profileMap['address'] ?? profileMap['office_address'] ?? profileMap['location'] ?? profileMap['city'];
+              if (addressVal != null && addressVal.toString().trim().isNotEmpty) {
+                if (userMap['personal_details'] is Map<String, dynamic>) {
+                  (userMap['personal_details'] as Map<String, dynamic>).putIfAbsent('address', () => addressVal);
+                } else if (userMap['personal_details'] == null) {
+                  userMap['personal_details'] = {'address': addressVal};
+                }
+              }
+
+              // Ensure phone/mobile is populated
+              final phoneVal = profileMap['phone_number'] ?? profileMap['contact_number'] ?? profileMap['mobile'] ?? userMap['mobile'];
+              if (phoneVal != null && userMap['phone'] == null) {
+                userMap['phone'] = phoneVal;
+              }
+
+              // Ensure profile_image is picked up whether inside profile or user
+              if ((userMap['profile_image'] == null || userMap['profile_image'].toString().isEmpty) && profileMap['profile_image'] != null) {
+                userMap['profile_image'] = profileMap['profile_image'];
+              }
+            }
+
+            // Also merge any top-level properties that aren't user or profile
+            dataObj.forEach((key, value) {
+              if (key != 'user' && key != 'profile' && value != null && value.toString() != 'null') {
+                userMap.putIfAbsent(key, () => value);
+              }
+            });
+
+            return User.fromJson(userMap);
+          }
+        } else if (response.containsKey('user') && response['user'] != null && response['user'] is Map<String, dynamic>) {
+          return User.fromJson(response['user'] as Map<String, dynamic>);
+        } else if (response.containsKey('id') || response.containsKey('first_name')) {
+          return User.fromJson(response);
+        }
+
+        final profileModel = ProfileUserModel.fromJson(response);
         if (profileModel.user != null) {
           return profileModel.user!;
-        } else {
-          throw Exception('User data not found in response');
         }
+        throw Exception('User data not found in response');
       } else {
         throw Exception('No data received from server');
       }
@@ -118,6 +194,12 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   @override
   Future<String?> getClientOrganizationName(String clientId) async {
+    final details = await getClientOrganizationDetails(clientId);
+    return details?['name'];
+  }
+
+  @override
+  Future<Map<String, String>?> getClientOrganizationDetails(String clientId) async {
     try {
       final response = await _networkService.getRequest(
         EndPoint.getClientDetailsUrl(clientId),
@@ -125,17 +207,30 @@ class ProfileRepositoryImpl implements ProfileRepository {
       if (response != null && response is Map<String, dynamic>) {
         final clientData = response['client'] ?? response;
         if (clientData is Map<String, dynamic>) {
+          String? name;
+          String? address;
           final orgnDetails = clientData['orgn_details'];
           if (orgnDetails is List && orgnDetails.isNotEmpty) {
             final firstDetail = orgnDetails.first;
             if (firstDetail is Map<String, dynamic>) {
-              return firstDetail['orgn_name']?.toString();
+              name = firstDetail['orgn_name']?.toString();
+              address = firstDetail['address']?.toString();
             }
           }
+          if (address == null || address.isEmpty || address == 'null') {
+            address = clientData['address']?.toString() ?? clientData['location']?.toString();
+          }
+          if (name == null || name.isEmpty || name == 'null') {
+            name = clientData['orgn_name']?.toString() ?? clientData['name']?.toString();
+          }
+          return {
+            if (name != null && name.trim().isNotEmpty && name != 'null') 'name': name.trim(),
+            if (address != null && address.trim().isNotEmpty && address != 'null') 'address': address.trim(),
+          };
         }
       }
     } catch (e) {
-      LoggerService.log('Failed to fetch client organization name: $e');
+      LoggerService.log('Failed to fetch client organization details: $e');
     }
     return null;
   }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get_storage/get_storage.dart';
 import '../../../../core/models/user_model.dart';
 import '../../../../utils/constants/local_storage_key_strings.dart';
@@ -58,16 +59,37 @@ class AuthPartnerRepoImpl implements AuthPartnerRepo {
         if (userMap['phone'] != null || mobile.isNotEmpty) {
           storage.write(LocalStorageKeyStrings.phoneNo, (userMap['phone'] ?? mobile).toString());
         }
-        await AppStateService.to().fetchFromLocalStorage();
+
+        final roleId = (userMap['role_id'] ?? '').toString();
+        final roleName = (userMap['role_name'] ?? '').toString();
+        final userTypeStr = isFpc ||
+                roleName.toLowerCase() == 'fpc' ||
+                roleId == '7bbdd707-8b38-45cf-bf9e-4742a92e30f1'
+            ? 'fpc'
+            : 'farmer';
+
+        storage.write(LocalStorageKeyStrings.userType, userTypeStr);
+        final fpcIdVal = userMap['fpc_id'] ?? data['fpc_id'] ?? userMap['organization_id'] ?? data['organization_id'] ?? (userTypeStr == 'fpc' ? '029b6557-69de-4fc3-8aab-907857ed71db' : null);
+        if (fpcIdVal != null) {
+          storage.write('fpc_id', fpcIdVal.toString());
+          storage.write('fpcId', fpcIdVal.toString());
+        }
+        if (roleId.isNotEmpty) storage.write('role_id', roleId);
+        if (roleName.isNotEmpty) storage.write('role_name', roleName);
 
         final firstName = userMap['first_name'] ?? '';
         final lastName = userMap['last_name'] ?? '';
         final fullName = "$firstName $lastName".trim();
-        final userRole = isAdmin ? UserRole.admin : (isFpc ? UserRole.fpc : UserRole.farmer);
+        final nameToStore = fullName.isNotEmpty
+            ? fullName
+            : (userMap['name'] ?? (isFpc ? 'AgriExec Partners' : 'Murugan Selvam'));
+        storage.write('user_name', nameToStore.toString());
+
+        await AppStateService.to().fetchFromLocalStorage();
 
         return User(
           id: userMap['id']?.toString() ?? 'partner_001',
-          name: fullName.isNotEmpty ? fullName : (userMap['name'] ?? 'Murugan Selvam'),
+          name: nameToStore.toString(),
           email: userMap['email'] ?? '',
           phone: userMap['mobile'] ?? userMap['phone'] ?? mobile,
           role: userRole,
@@ -97,6 +119,23 @@ class AuthPartnerRepoImpl implements AuthPartnerRepo {
 
     final expYears = int.tryParse(experienceYears.trim()) ?? 1;
 
+    String? uploadedKey;
+    if (idProofPath != null && idProofPath.isNotEmpty && !idProofPath.startsWith('http')) {
+      try {
+        final uploadResp = await _networkService.postFileRequest(
+          EndPoint.uploadPhotoUrl,
+          filePath: idProofPath,
+        );
+        if (uploadResp is Map<String, dynamic> && uploadResp['data'] is Map<String, dynamic>) {
+          uploadedKey = (uploadResp['data'] as Map<String, dynamic>)['key']?.toString();
+        }
+      } catch (e) {
+        debugPrint("Error uploading partner photo: $e");
+      }
+    } else if (idProofPath != null && idProofPath.isNotEmpty) {
+      uploadedKey = idProofPath;
+    }
+
     final response = await _networkService.postRequest(
       EndPoint.signupUrl,
       baseUrl: EndPoint.appBaseUrl,
@@ -116,7 +155,7 @@ class AuthPartnerRepoImpl implements AuthPartnerRepo {
         "experience_years": expYears,
         "address": location,
         "adhar_id": aadhaarId,
-        "profile_image": idProofPath ?? "www.com",
+        "profile_image": uploadedKey ?? idProofPath ?? "photo/default.png",
       },
     );
 
@@ -139,6 +178,48 @@ class AuthPartnerRepoImpl implements AuthPartnerRepo {
     required List<String> categoriesHandled,
     required String? certificatePath,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 800));
+    String? uploadedKey;
+    if (certificatePath != null && certificatePath.isNotEmpty && !certificatePath.startsWith('http')) {
+      try {
+        final uploadResp = await _networkService.postFileRequest(
+          EndPoint.uploadPhotoUrl,
+          filePath: certificatePath,
+        );
+        if (uploadResp is Map<String, dynamic> && uploadResp['data'] is Map<String, dynamic>) {
+          uploadedKey = (uploadResp['data'] as Map<String, dynamic>)['key']?.toString();
+        }
+      } catch (e) {
+        debugPrint("Error uploading FPC certificate photo: $e");
+      }
+    } else if (certificatePath != null && certificatePath.isNotEmpty) {
+      uploadedKey = certificatePath;
+    }
+
+    final parts = contactPerson.trim().split(' ');
+    final firstName = parts.isNotEmpty ? parts.first : contactPerson.trim();
+    final lastName = parts.length > 1 ? parts.sublist(1).join(' ') : '';
+
+    final response = await _networkService.postRequest(
+      EndPoint.signupUrl,
+      baseUrl: EndPoint.appBaseUrl,
+      body: {
+        "role_id": "7bbdd707-8b38-45cf-bf9e-4742a92e30f1",
+        "first_name": firstName,
+        "last_name": lastName,
+        "email": email.isNotEmpty ? email : "$mobile@example.com",
+        "mobile": mobile,
+        "password": "12345678",
+        "company_name": companyName,
+        "gst_number": gstNumber,
+        "operating_regions": operatingRegions,
+        "categories_handled": categoriesHandled,
+        "profile_image": uploadedKey ?? certificatePath ?? "photo/default.png",
+      },
+    );
+
+    if (response != null && (response['success'] == true || response['data'] != null)) {
+      return;
+    }
+    throw Exception(response?['message'] ?? 'Failed to submit FPC application. Please try again.');
   }
 }

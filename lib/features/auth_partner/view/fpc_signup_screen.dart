@@ -5,6 +5,7 @@ import '../../../../shared/widgets/primary_button.dart';
 import '../../../../utils/dependency_locator.dart' show getIt;
 import '../../../../utils/navigation/app_routes.dart';
 import '../../../../utils/navigation/route_manager.dart';
+import '../../signin/widget/specialized_textfield_widgets.dart';
 import '../controller/auth_partner_controller.dart';
 
 class FpcSignupScreen extends StatefulWidget {
@@ -21,6 +22,9 @@ class _FpcSignupScreenState extends State<FpcSignupScreen> {
   void initState() {
     super.initState();
     controller = Get.put(getIt<AuthPartnerController>());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.clearFpcSignupFields();
+    });
   }
 
   @override
@@ -65,7 +69,7 @@ class _FpcSignupScreenState extends State<FpcSignupScreen> {
                     TextField(
                       controller: controller.fpcCompanyNameController,
                       decoration: InputDecoration(
-                        hintText: 'e.g. AgriExec Partners Pvt Ltd',
+                        hintText: 'Enter company / agency name',
                         filled: true,
                         fillColor: GoangotaColors.white,
                         border: OutlineInputBorder(
@@ -102,7 +106,7 @@ class _FpcSignupScreenState extends State<FpcSignupScreen> {
                     TextField(
                       controller: controller.fpcGstController,
                       decoration: InputDecoration(
-                        hintText: 'e.g. 33AAACX1234F1Z5',
+                        hintText: 'Enter registration or GST number',
                         filled: true,
                         fillColor: GoangotaColors.white,
                         border: OutlineInputBorder(
@@ -139,7 +143,7 @@ class _FpcSignupScreenState extends State<FpcSignupScreen> {
                     TextField(
                       controller: controller.fpcContactPersonController,
                       decoration: InputDecoration(
-                        hintText: 'Full name',
+                        hintText: 'Enter contact person name',
                         filled: true,
                         fillColor: GoangotaColors.white,
                         border: OutlineInputBorder(
@@ -173,33 +177,10 @@ class _FpcSignupScreenState extends State<FpcSignupScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    TextField(
+                    PhoneNumberTextField(
                       controller: controller.fpcMobileController,
-                      keyboardType: TextInputType.phone,
-                      decoration: InputDecoration(
-                        hintText: '+91 90000 00000',
-                        filled: true,
-                        fillColor: GoangotaColors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: GoangotaColors.border),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: GoangotaColors.border),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: GoangotaColors.primary,
-                            width: 1.5,
-                          ),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
-                        ),
-                      ),
+                      hintText: 'Enter mobile number',
+                      initialCountryCode: '+91',
                     ),
                     const SizedBox(height: 18),
                     const Text(
@@ -215,7 +196,7 @@ class _FpcSignupScreenState extends State<FpcSignupScreen> {
                       controller: controller.fpcEmailController,
                       keyboardType: TextInputType.emailAddress,
                       decoration: InputDecoration(
-                        hintText: 'contact@agency.com',
+                        hintText: 'Enter email address',
                         filled: true,
                         fillColor: GoangotaColors.white,
                         border: OutlineInputBorder(
@@ -252,7 +233,7 @@ class _FpcSignupScreenState extends State<FpcSignupScreen> {
                     TextField(
                       controller: controller.fpcRegionsController,
                       decoration: InputDecoration(
-                        hintText: 'e.g. Tamil Nadu, Karnataka',
+                        hintText: 'Enter operating states or regions',
                         filled: true,
                         fillColor: GoangotaColors.white,
                         border: OutlineInputBorder(

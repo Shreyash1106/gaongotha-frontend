@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../../utils/navigation/app_routes.dart';
 import '../../../../utils/navigation/route_manager.dart';
 import '../../../../utils/networks/handle_dio_exception.dart';
@@ -9,6 +10,8 @@ import '../repo/auth_buyer_repo.dart';
 
 class AuthBuyerController extends GetxController {
   final AuthBuyerRepo _repo;
+  final ImagePicker _imagePicker = ImagePicker();
+
   AuthBuyerController({required AuthBuyerRepo repo}) : _repo = repo;
 
   // Sign In state
@@ -27,25 +30,57 @@ class AuthBuyerController extends GetxController {
   Timer? _countdownTimer;
 
   // Personal Details state (Step 2 of 4)
-  // Personal Details state (Step 2 of 4)
-  final fullNameController = TextEditingController(text: 'diraj Shah');
-  final dobController = TextEditingController(text: '1990-05-15');
+  final fullNameController = TextEditingController();
+  final dobController = TextEditingController();
   final RxString selectedGender = 'Male'.obs; // Male, Female, Other
   final RxBool isSubmittingPersonal = false.obs;
 
   // Contact Details state (Step 3 of 4)
-  final mobileController = TextEditingController(text: '9120056700');
-  final contactEmailController =
-      TextEditingController(text: 'dhiraj@example.com');
-  final signupPasswordController = TextEditingController(text: '12345678');
-  final occupationController = TextEditingController(text: 'Trader');
+  final mobileController = TextEditingController();
+  final contactEmailController = TextEditingController();
+  final signupPasswordController = TextEditingController();
+  final occupationController = TextEditingController();
   final RxString selectedCity = 'Chennai'.obs;
   final RxBool isSubmittingContact = false.obs;
 
   // Aadhaar Verification state (Step 4 of 4)
-  final aadhaarController = TextEditingController(text: '123086789012');
-  final panController = TextEditingController(text: 'ABCPE1234F');
+  final aadhaarController = TextEditingController();
+  final panController = TextEditingController();
   final RxBool isVerifyingAadhaar = false.obs;
+  final RxString aadhaarPhotoPath = ''.obs;
+  final RxString aadhaarPhotoName = ''.obs;
+  List<int>? aadhaarPhotoBytes;
+
+  Future<void> pickAadhaarPhoto() async {
+    try {
+      final XFile? picked = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
+      if (picked != null) {
+        aadhaarPhotoPath.value = picked.path;
+        aadhaarPhotoName.value = picked.name;
+        aadhaarPhotoBytes = await picked.readAsBytes();
+      }
+    } catch (e) {
+      debugPrint("Error picking Aadhaar photo: $e");
+    }
+  }
+
+  void clearBuyerSignupFields() {
+    fullNameController.clear();
+    dobController.clear();
+    mobileController.clear();
+    contactEmailController.clear();
+    signupPasswordController.clear();
+    occupationController.clear();
+    aadhaarController.clear();
+    panController.clear();
+    selectedGender.value = 'Male';
+    selectedCity.value = 'Chennai';
+    aadhaarPhotoPath.value = '';
+    aadhaarPhotoName.value = '';
+  }
 
   @override
   void onClose() {
@@ -84,7 +119,7 @@ class AuthBuyerController extends GetxController {
       await _repo.signIn(emailOrPhone: emailPhone, password: pass);
       isLoadingSignIn.value = false;
       ToastServices.success("Success", "Login Successfully");
-      AppRouter.go(AppRoutes.home);
+      AppRouter.go(AppRoutes.getRoleBasedHomeRoute());
     } catch (e) {
       isLoadingSignIn.value = false;
       String errorMessage = DioExceptionHandler.instance.getErrorMessage(e);
@@ -97,7 +132,7 @@ class AuthBuyerController extends GetxController {
     isLoadingSignIn.value = true;
     await Future.delayed(const Duration(milliseconds: 600));
     isLoadingSignIn.value = false;
-    AppRouter.go(AppRoutes.home);
+    AppRouter.go(AppRoutes.getRoleBasedHomeRoute());
   }
 
   void startOtpTimer() {
@@ -178,10 +213,13 @@ class AuthBuyerController extends GetxController {
                 : "12345678"),
         occupation: occupationController.text.trim(),
         panNumber: panController.text.trim(),
+        profileImagePath: aadhaarPhotoPath.value.isNotEmpty ? aadhaarPhotoPath.value : null,
+        profileImageBytes: aadhaarPhotoBytes,
+        profileImageName: aadhaarPhotoName.value.isNotEmpty ? aadhaarPhotoName.value : null,
       );
       isVerifyingAadhaar.value = false;
       ToastServices.success("Success", "Account created successfully");
-      AppRouter.go(AppRoutes.home);
+      AppRouter.go(AppRoutes.getRoleBasedHomeRoute());
     } catch (e) {
       isVerifyingAadhaar.value = false;
       String errorMessage = DioExceptionHandler.instance.getErrorMessage(e);
@@ -194,6 +232,6 @@ class AuthBuyerController extends GetxController {
     isVerifyingAadhaar.value = true;
     await Future.delayed(const Duration(milliseconds: 700));
     isVerifyingAadhaar.value = false;
-    AppRouter.go(AppRoutes.home);
+    AppRouter.go(AppRoutes.getRoleBasedHomeRoute());
   }
 }

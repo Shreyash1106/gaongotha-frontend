@@ -1,3 +1,5 @@
+import 'package:get_storage/get_storage.dart';
+
 /// Base class for all route configurations
 /// This provides type-safe route management with parameters
 abstract class RouteConfig {
@@ -75,7 +77,6 @@ class AppRoutes {
     AuthRoutes.splash,
     AuthRoutes.signin,
     AuthRoutes.register,
-
     AuthRoutes.product,
     AuthRoutes.order,
     AuthRoutes.chat,
@@ -106,37 +107,78 @@ class AppRoutes {
     AuthRoutes.farmerPartnerSignup,
     AuthRoutes.fpcSignup,
     AuthRoutes.applicationSubmitted,
+    AppRoutes.marketplace,
+    AppRoutes.tradeDetail,
+    AppRoutes.bookingClosingSoon,
+    AppRoutes.forwardPurchaseAgreement,
+    AppRoutes.paymentScreen,
+    AppRoutes.tradeBookedSuccess,
+    AppRoutes.myTrades,
+    AppRoutes.manageTradeDeal,
+    AppRoutes.postUpdate,
+    AppRoutes.fpcDashboard,
+    AppRoutes.farmerPartnerDashboard,
+    AppRoutes.createTrade,
     noConnectionScreen,
   };
 
+  /// Get all available routes
+  static Set<String> get routes => {
+    root,
+    AuthRoutes.splash,
+    AuthRoutes.signin,
+    AuthRoutes.home,
+    AuthRoutes.register,
+    AuthRoutes.product,
+    AuthRoutes.order,
+    AuthRoutes.chat,
+    AuthRoutes.payment,
+    AuthRoutes.paymentStatus,
+    AuthRoutes.selectPaymentMethod,
+    AuthRoutes.profile,
+    AuthRoutes.orderDetail,
+    AuthRoutes.paymentRedirect,
+    AuthRoutes.phoneNoScreen,
+    AuthRoutes.otpVerificationScreen,
+    AuthRoutes.selectGroupScreen,
+    AuthRoutes.requestDetailsList,
+    AuthRoutes.requestDetails,
+    AuthRoutes.forgetPassword,
+    AuthRoutes.forgetPasswordSendOtp,
+    AuthRoutes.changePassword,
+    AuthRoutes.categoryProducts,
+    AuthRoutes.referEarn,
+    AuthRoutes.onboarding,
+    AuthRoutes.buyerSignIn,
+    AuthRoutes.verifyOtp,
+    AuthRoutes.personalDetails,
+    AuthRoutes.contactDetails,
+    AuthRoutes.aadhaarVerification,
+    AuthRoutes.partnerSignIn,
+    AuthRoutes.joinAsPartner,
+    AuthRoutes.farmerPartnerSignup,
+    AuthRoutes.fpcSignup,
+    AuthRoutes.applicationSubmitted,
+    AppRoutes.marketplace,
+    AppRoutes.tradeDetail,
+    AppRoutes.bookingClosingSoon,
+    AppRoutes.forwardPurchaseAgreement,
+    AppRoutes.paymentScreen,
+    AppRoutes.tradeBookedSuccess,
+    AppRoutes.myTrades,
+    AppRoutes.manageTradeDeal,
+    AppRoutes.postUpdate,
+    AppRoutes.fpcDashboard,
+    AppRoutes.farmerPartnerDashboard,
+    AppRoutes.createTrade,
+    noConnectionScreen,
+  };
 
   /// Check if a route requires authentication
   static bool requiresAuth(String path) {
     return !authFreeRoutes.contains(path);
   }
 
-  /// @deprecated Use AppRoutes.root instead
-  static const String defaultLocation = root;
-
-  /// @deprecated Use AppRoutes.auth.splash instead
-  static const String splash = AuthRoutes.splash;
-
-  /// @deprecated Use AppRoutes.auth.signin instead
-  static const String signinScreen = AuthRoutes.signin;
-
-  /// @deprecated Use AppRoutes.auth.signin instead
-  static const String homeScreen = AuthRoutes.home;
-
-  /// @deprecated Use AppRoutes.auth.register instead
-  static const String registerScreen = AuthRoutes.register;
-
-  static const String productDetails = AuthRoutes.productDetails;
-
-  static const String order = '/order';
-  static const String orderDetail = '/order-detail';
-  static const String chat = '/chat';
-  static const String payment = '/payment';
-  static const String paymentStatus = AuthRoutes.paymentStatus;
   static const String selectPaymentMethod = AuthRoutes.selectPaymentMethod;
   static const String profile = '/profile';
   static const String myCart = '/my-cart';
@@ -146,6 +188,15 @@ class AppRoutes {
   // Shortcuts for New Onboarding & Auth routes
   static const String home = AuthRoutes.home;
   static const String onboarding = AuthRoutes.onboarding;
+
+  /// @deprecated Use AppRoutes.signin instead
+  static const String signinScreen = AuthRoutes.signin;
+
+  /// @deprecated Use AppRoutes.home instead
+  static const String homeScreen = AuthRoutes.home;
+
+  /// @deprecated Use AppRoutes.register instead
+  static const String registerScreen = AuthRoutes.register;
 
   static const String buyerSignIn = AuthRoutes.buyerSignIn;
   static const String verifyOtp = AuthRoutes.verifyOtp;
@@ -160,6 +211,22 @@ class AppRoutes {
   static const String farmerPartnerSignup = AuthRoutes.farmerPartnerSignup;
   static const String fpcSignup = AuthRoutes.fpcSignup;
   static const String applicationSubmitted = AuthRoutes.applicationSubmitted;
-  static const String adminDashboard = AuthRoutes.adminDashboard;
-}
 
+  // Next-phase Role Dashboards & Marketplace & Booking/Trade routes
+  static const String marketplace = '/marketplace';
+  static const String tradeDetail = '/trade-detail';
+  static const String bookingClosingSoon = '/booking-closing-soon';
+  static const String forwardPurchaseAgreement = '/forward-purchase-agreement';
+  static const String paymentScreen = '/payment-screen';
+  static const String tradeBookedSuccess = '/trade-booked-success';
+  static const String myTrades = '/my-trades';
+  static const String manageTradeDeal = '/manage-trade-deal';
+  static const String postUpdate = '/post-update';
+  static const String fpcDashboard = '/fpc-dashboard';
+  static const String farmerPartnerDashboard = '/farmer-partner-dashboard';
+  static const String createTrade = '/create-trade';
+
+  static String getRoleBasedHomeRoute() {
+    return AppRoutes.home;
+  }
+}

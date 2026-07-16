@@ -21,6 +21,9 @@ class _PersonalDetailsScreenState extends State<PersonalDetailsScreen> {
   void initState() {
     super.initState();
     controller = Get.put(getIt<AuthBuyerController>());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.clearBuyerSignupFields();
+    });
   }
 
   @override
@@ -105,7 +108,7 @@ class _PersonalDetailsScreenState extends State<PersonalDetailsScreen> {
                     TextField(
                       controller: controller.fullNameController,
                       decoration: InputDecoration(
-                        hintText: 'Arjun Mehta',
+                        hintText: 'Enter your name',
                         filled: true,
                         fillColor: GoangotaColors.white,
                         border: OutlineInputBorder(
@@ -159,7 +162,7 @@ class _PersonalDetailsScreenState extends State<PersonalDetailsScreen> {
                         }
                       },
                       decoration: InputDecoration(
-                        hintText: '12 Mar 1990',
+                        hintText: 'Select date of birth',
                         suffixIcon: const Icon(
                           Icons.calendar_today_outlined,
                           size: 18,

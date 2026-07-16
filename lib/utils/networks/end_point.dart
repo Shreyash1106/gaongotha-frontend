@@ -2,7 +2,7 @@ import '../../environment_config/environment_config.dart';
 
 class EndPoint {
   static const String platformBaseUrl =
-      "https://gaongotha-platform.onrender.com";
+      "https://gaongotha-platform-flsn.onrender.com";
   static String get appBaseUrl =>
       EnvironmentConfiguration.baseUrlApi ?? platformBaseUrl;
 
@@ -22,11 +22,11 @@ class EndPoint {
 
   /// ---------------------- USER PROFILE MODULE ----------------------
   static String getUserProfile(String clientId, String userId) =>
-      "/auth/api/users/client/$clientId/user/$userId";
+      "/gaongotha/api/users/$userId";
   static String updateProfileInfo(String clientId, String userId) =>
-      "/auth/api/users/client/$clientId/user/$userId/profile-info";
-  static String uploadUserProfileImage(String userId) =>
-      "/auth/api/public/user/$userId/upload";
+      "/gaongotha/api/users/$userId";
+  static const String uploadPhotoUrl = "/gaongotha/api/upload/photo";
+  static String uploadUserProfileImage(String userId) => uploadPhotoUrl;
   static String getClientDetailsUrl(String clientId) =>
       "/auth/api/clients/$clientId";
 
@@ -36,5 +36,15 @@ class EndPoint {
   static String requestOtpUrl() => "/auth/api/auth/request-otp-phoneNumber";
   static String verifyPasswordResetOtpUrl() =>
       "/auth/api/auth/verify-password-reset-otp";
-  static String changePasswordUrl() => "/auth/api/auth/reset-password";
+  static String changePasswordUrl() =>
+      "/auth/api/auth/reset-password";
+  /// ---------------------- TRADES MODULE ----------------------
+  static const String tradesUrl = "/gaongotha/api/trades";
+  static String tradeByIdUrl(String tradeId) => "/gaongotha/api/trades/$tradeId";
+
+  /// ---------------------- CATEGORIES MODULE ----------------------
+  static const String categoriesUrl = "/gaongotha/api/categories";
+
+  /// ---------------------- FARMERS MODULE ----------------------
+  static const String farmersUrl = "/gaongotha/api/farmers";
 }

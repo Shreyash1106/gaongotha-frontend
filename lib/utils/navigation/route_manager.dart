@@ -72,7 +72,14 @@ class AppRouter {
   /// Global redirect handler for authentication and authorization
 
   String? _handleRedirect(BuildContext context, GoRouterState state) {
-    final currentPath = state.uri.path;
+    final rawPath = state.matchedLocation.isNotEmpty && state.matchedLocation != '/'
+        ? state.matchedLocation
+        : (state.uri.path != '/' && state.uri.path.isNotEmpty
+            ? state.uri.path
+            : (state.uri.fragment.isNotEmpty
+                ? (state.uri.fragment.startsWith('/') ? state.uri.fragment : '/${state.uri.fragment}')
+                : '/'));
+    final currentPath = rawPath.split('?').first;
     final isLoggedIn = appStateService.isLoggedIn;
 
     // Handle deep links with host instead of path (e.g., baapdealer://payment-redirect)
@@ -87,15 +94,18 @@ class AppRouter {
     }
 
     if (isLoggedIn) {
-      final role = appStateService.roleName;
-      if (role?.toUpperCase() == 'ADMIN') {
-        if (currentPath == AuthRoutes.home || currentPath == AppRoutes.root || currentPath == AuthRoutes.onboarding) {
-          return AuthRoutes.adminDashboard;
-        }
-      } else {
-        if (currentPath == AuthRoutes.adminDashboard) {
-          return AuthRoutes.home;
-        }
+      if (currentPath == '/' ||
+          currentPath == AuthRoutes.onboarding ||
+          currentPath == AuthRoutes.signin ||
+          currentPath == AuthRoutes.buyerSignIn ||
+          currentPath == AuthRoutes.partnerSignIn ||
+          currentPath == AuthRoutes.splash) {
+        return AppRoutes.getRoleBasedHomeRoute();
+      }
+
+      final targetRoleRoute = AppRoutes.getRoleBasedHomeRoute();
+      if (currentPath == AppRoutes.home && targetRoleRoute != AppRoutes.home) {
+        return targetRoleRoute;
       }
     }
 

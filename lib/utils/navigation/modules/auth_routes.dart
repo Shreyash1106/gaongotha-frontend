@@ -26,6 +26,11 @@ class AuthRouteModule extends RouteModule {
   @override
   List<RouteBase> get routes => [
     GoRoute(
+      path: AppRoutes.root,
+      name: 'root',
+      builder: (context, state) => const SplashScreen(),
+    ),
+    GoRoute(
       path: AuthRoutes.splash,
       name: 'splash',
       builder: (context, state) => const SplashScreen(),

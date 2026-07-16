@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import '../../../utils/navigation/app_routes.dart';
 import '../../../utils/constants/local_storage_key_strings.dart';
+import '../../../utils/service/app_state_service.dart';
 
 class SplashController extends GetxController with GetTickerProviderStateMixin {
   late AnimationController animationController;
@@ -36,10 +37,13 @@ class SplashController extends GetxController with GetTickerProviderStateMixin {
   }
 
   void _navigateToNextScreen() {
+    final nextRoute = AppStateService.to().isLoggedIn
+        ? AppRoutes.getRoleBasedHomeRoute()
+        : AuthRoutes.onboarding;
     if (_context != null) {
-      _context!.go(AuthRoutes.onboarding);
+      _context!.go(nextRoute);
     } else {
-      LocalStorageKeyStrings.appNavKey.currentContext?.go(AuthRoutes.onboarding);
+      LocalStorageKeyStrings.appNavKey.currentContext?.go(nextRoute);
     }
   }
 

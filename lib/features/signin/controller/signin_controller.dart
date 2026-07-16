@@ -190,6 +190,13 @@ class SigninController extends GetxController {
 
         if (token != null) {
           _accessToken = token;
+          GetStorage().remove('role_id');
+          GetStorage().remove(LocalStorageKeyStrings.roleId);
+          GetStorage().remove('role_name');
+          GetStorage().remove('userType');
+          GetStorage().remove(LocalStorageKeyStrings.userType);
+          GetStorage().remove('fpc_id');
+
           GetStorage().write(
             LocalStorageKeyStrings.accessToken,
             "Bearer $_accessToken",
@@ -236,9 +243,38 @@ class SigninController extends GetxController {
             String userId = userMap['id'].toString();
             GetStorage().write(LocalStorageKeyStrings.loggedInUserId, userId);
           }
+
+          final roleIdVal = (userMap['role_id'] ?? data['role_id'] ?? '').toString();
+          final roleNameVal = (userMap['role_name'] ?? data['role_name'] ?? '').toString();
+          if (roleIdVal.isNotEmpty) {
+            GetStorage().write('role_id', roleIdVal);
+            GetStorage().write(LocalStorageKeyStrings.roleId, roleIdVal);
+          }
+          if (roleNameVal.isNotEmpty || roleIdVal.isNotEmpty) {
+            final roleLower = roleNameVal.toLowerCase();
+            GetStorage().write('role_name', roleNameVal);
+            final isFpcRole = roleLower == 'fpc' || roleIdVal == '7bbdd707-8b38-45cf-bf9e-4742a92e30f1';
+            final isFarmerRole = roleLower == 'farmer' || roleLower == 'farmer_partner' || roleIdVal == '3a3e8b9d-a6c7-47ee-922d-9a28268fcc6d' || roleIdVal == '1edb172b-5248-4720-b60c-d39c74ec3b56';
+            final userTypeStr = isFpcRole ? 'fpc' : (isFarmerRole ? 'farmer' : 'buyer');
+            GetStorage().write('userType', userTypeStr);
+            GetStorage().write(LocalStorageKeyStrings.userType, userTypeStr);
+          }
+
+          final firstName = userMap['first_name'] ?? userMap['firstName'] ?? '';
+          final lastName = userMap['last_name'] ?? userMap['lastName'] ?? '';
+          final fullName = "$firstName $lastName".trim();
+          if (fullName.isNotEmpty) {
+            GetStorage().write('user_name', fullName);
+          } else if (userMap['name'] != null) {
+            GetStorage().write('user_name', userMap['name'].toString());
+          }
+          if (userMap['email'] != null) {
+            GetStorage().write('user_email', userMap['email'].toString());
+          }
           if (userMap['phone'] != null || int.tryParse(emailTextEditingController.text.trim()) != null) {
             String phoneNo = (userMap['phone'] ?? emailTextEditingController.text.trim()).toString();
             GetStorage().write(LocalStorageKeyStrings.phoneNo, phoneNo);
+            GetStorage().write('user_phone', phoneNo);
           }
 
           final navContext = LocalStorageKeyStrings.appNavKey.currentContext;

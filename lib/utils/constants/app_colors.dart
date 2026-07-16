@@ -155,7 +155,7 @@ class AppColors {
   static const Color workflowBorderColr = Color(0xffCFFAFE);
   static const Color closeIconColor = Color(0XFF1C1B1F);
   static const Color silverBlueColor = Color(0XFFA3B0C0);
-  static const Color bottomNavColor = Color(0xFFEC4899);
+  static const Color bottomNavColor = Color(0xFF16A34A);
   static const Color grayTextColor = Color(0xFF9A9A9A);
 
   static const Color deliveredStepColor = Color(0xFF4CAF50);
@@ -167,21 +167,21 @@ class AppColors {
   
 
   // Gradient Colors
-  static const Color gradientTopBlue = Color(0xFFFCE7F3);
-  static const Color gradientMiddleWhite = Color(0xFFFDF2F8);
-  static const Color gradientBottomWhite = Color(0xFFFFF1F2);
+  static const Color gradientTopBlue = Color(0xFFF8FAFC);
+  static const Color gradientMiddleWhite = Color(0xFFFFFFFF);
+  static const Color gradientBottomWhite = Color(0xFFF8FAFC);
 
-  // Pink Gradient Colors
-  static const Color gradientTopPink = Color(0xFFFCE7F3);
-  static const Color gradientMiddlePink = Color(0xFFFDF2F8);
-  static const Color gradientBottomPink = Color(0xFFFFF1F2);
-  static const Color pinkBorderColor = Color(0xFFF472B6);
-  static const Color themePink = Color(0xFFEC4899);
-  static const Color splashBgColor = Color(0xFFFDE5EC);
+  // Brand Gradient Colors
+  static const Color gradientTopPink = Color(0xFFF8FAFC);
+  static const Color gradientMiddlePink = Color(0xFFFFFFFF);
+  static const Color gradientBottomPink = Color(0xFFF8FAFC);
+  static const Color pinkBorderColor = Color(0xFF22C55E);
+  static const Color themePink = Color(0xFF16A34A);
+  static const Color splashBgColor = Color(0xFFDCFCE7);
 
   // Action Button Color
-  static const Color primaryBlue = Color(0xFFEC4899);
-  static const Color tealBlue = Color(0xFFEC4899);
+  static const Color primaryBlue = Color(0xFF16A34A);
+  static const Color tealBlue = Color(0xFF16A34A);
 
   // Status Colors
   static const Color deliveredColor = Color(0xFFD7FFE3);
@@ -223,9 +223,9 @@ class AppColors {
 
   // Home Screen Custom Colors
   static const Color searchFieldShadow = Color(0x0D000000);
-  static const Color unselectedCategoryChipBg = Color(0x14EC4899);
-  static const Color unselectedCategoryChipBorder = Color(0x26EC4899);
-  static const Color unselectedCategoryChipText = Color(0xFF424242);
+  static const Color unselectedCategoryChipBg = Color(0xFFF1F5F9);
+  static const Color unselectedCategoryChipBorder = Color(0xFFE2E8F0);
+  static const Color unselectedCategoryChipText = Color(0xFF475569);
   static const Color greenishGreenColor = Color(0xFF22C55E);
   static const Color greyishBlue = Color(0xFF4B5563);
   static const Color darkBluishColor = Color(0xFF1F2937);
