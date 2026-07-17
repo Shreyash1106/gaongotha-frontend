@@ -8,6 +8,7 @@ import '../../trades/view/my_trades_screen.dart';
 import '../../explore/view/explore_screen.dart';
 import '../../profile/view/profile_screen.dart';
 import '../controller/home_controller.dart';
+import '../../../utils/widgets/exit_confirmation_wrapper.dart';
 
 class BuyerMainShellScreen extends StatefulWidget {
   const BuyerMainShellScreen({super.key});
@@ -129,6 +130,25 @@ class _BuyerMainShellScreenState extends State<BuyerMainShellScreen> {
       _currentIndex = 0;
     }
 
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) {
+        if (didPop) return;
+        if (_currentIndex != 0) {
+          setState(() {
+            _currentIndex = 0;
+          });
+        }
+      },
+      child: _currentIndex == 0
+          ? ExitConfirmationWrapper(
+              child: _buildScaffold(children, navItems),
+            )
+          : _buildScaffold(children, navItems),
+    );
+  }
+
+  Widget _buildScaffold(List<Widget> children, List<BottomNavigationBarItem> navItems) {
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,

@@ -4,6 +4,7 @@ import 'package:get_storage/get_storage.dart';
 import '../../../../utils/navigation/app_routes.dart';
 import '../../../../utils/navigation/route_manager.dart';
 import '../../../../utils/service/app_state_service.dart';
+import '../../../../utils/widgets/exit_confirmation_wrapper.dart';
 import '../../profile/controller/profile_controller.dart';
 import '../controller/fpc_dashboard_controller.dart';
 
@@ -15,8 +16,9 @@ class FpcDashboardScreen extends StatelessWidget {
     return GetBuilder<FpcDashboardController>(
       init: FpcDashboardController(),
       builder: (controller) {
-        return Scaffold(
-          backgroundColor: const Color(0xFFF6F8FA),
+        return ExitConfirmationWrapper(
+          child: Scaffold(
+            backgroundColor: const Color(0xFFF6F8FA),
           body: SafeArea(
             child: Column(
               children: [
@@ -46,7 +48,7 @@ class FpcDashboardScreen extends StatelessWidget {
               ],
             ),
           ),
-        );
+        ));
       },
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'exit_confirmation_dialog.dart';
 
 class ExitConfirmationWrapper extends StatelessWidget {
@@ -22,7 +23,7 @@ class ExitConfirmationWrapper extends StatelessWidget {
           builder: (context) => const ExitConfirmationDialog(),
         );
         if (shouldExit == true) {
-          if (context.mounted) Navigator.of(context).pop();
+          SystemNavigator.pop();
         }
       },
       child: child,

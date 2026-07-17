@@ -39,7 +39,7 @@ class AppRouter {
   /// Main GoRouter instance
   late final GoRouter router = GoRouter(
     navigatorKey: LocalStorageKeyStrings.appNavKey,
-    initialLocation: AppRoutes.onboarding,
+    initialLocation: AppRoutes.root,
     debugLogDiagnostics: true,
     routerNeglect: true,
     refreshListenable: appStateService,
