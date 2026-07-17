@@ -204,7 +204,7 @@ class AuthBuyerRepoImpl implements AuthBuyerRepo {
         "occupation": (occupation != null && occupation.isNotEmpty) ? occupation : "Trader",
         "aadhaar_number": validAadhaar,
         "pan_number": validPan,
-        "profile_image": imageOrKey,
+        "profile_image": "photo/default.png",
         "upload_aadhaar_photo": imageOrKey,
       },
     );

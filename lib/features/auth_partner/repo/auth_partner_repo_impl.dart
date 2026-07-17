@@ -163,7 +163,9 @@ class AuthPartnerRepoImpl implements AuthPartnerRepo {
         "experience_years": expYears,
         "address": location,
         "adhar_id": aadhaarId,
-        "profile_image": uploadedKey ?? idProofPath ?? "photo/default.png",
+        "profile_image": "photo/default.png",
+        "upload_adhar_photo": uploadedKey ?? idProofPath ?? "photo/default.png",
+        "upload_aadhaar_photo": uploadedKey ?? idProofPath ?? "photo/default.png",
       },
     );
 
@@ -222,7 +224,8 @@ class AuthPartnerRepoImpl implements AuthPartnerRepo {
         "gst_number": gstNumber,
         "operating_regions": operatingRegions,
         "categories_handled": categoriesHandled,
-        "profile_image": uploadedKey ?? certificatePath ?? "photo/default.png",
+        "profile_image": "photo/default.png",
+        "certificate_photo": uploadedKey ?? certificatePath ?? "photo/default.png",
       },
     );
 

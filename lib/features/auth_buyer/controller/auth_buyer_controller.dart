@@ -55,7 +55,9 @@ class AuthBuyerController extends GetxController {
     try {
       final XFile? picked = await _imagePicker.pickImage(
         source: ImageSource.gallery,
-        imageQuality: 85,
+        maxWidth: 1200,
+        maxHeight: 1200,
+        imageQuality: 70,
       );
       if (picked != null) {
         aadhaarPhotoPath.value = picked.path;
