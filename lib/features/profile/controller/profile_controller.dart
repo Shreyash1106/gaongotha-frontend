@@ -182,6 +182,12 @@ class ProfileController extends GetxController {
           : '--';
       
       profileImage = userProfile.profileImage ?? '';
+      final adharPhoto = userProfile.uploadAdharPhoto ?? '';
+      if (profileImage == adharPhoto ||
+          profileImage.contains('photo/default.png') ||
+          profileImage.contains('photo/photo.png')) {
+        profileImage = '';
+      }
       LoggerService.log('Extracted profile_image from API: $profileImage');
 
       final pd = userProfile.personalDetails;
@@ -412,7 +418,9 @@ class ProfileController extends GetxController {
   Future<void> pickImageFromGallery() async {
     final XFile? picked = await _imagePicker.pickImage(
       source: ImageSource.gallery,
-      imageQuality: 80,
+      maxWidth: 1200,
+      maxHeight: 1200,
+      imageQuality: 70,
     );
     if (picked != null) {
       localImageFile = picked;
@@ -430,7 +438,9 @@ class ProfileController extends GetxController {
   Future<void> pickImageFromCamera() async {
     final XFile? picked = await _imagePicker.pickImage(
       source: ImageSource.camera,
-      imageQuality: 80,
+      maxWidth: 1200,
+      maxHeight: 1200,
+      imageQuality: 70,
     );
     if (picked != null) {
       localImageFile = picked;
