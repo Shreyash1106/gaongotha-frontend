@@ -137,6 +137,75 @@ class TradeRepositoryImpl implements TradeRepository {
   }
 
   @override
+  Future<Map<String, dynamic>> bookTrade({
+    required String tradeId,
+    required String fpcId,
+    required String farmerId,
+  }) async {
+    try {
+      final payload = {
+        "trade_id": tradeId,
+        "fpc_id": fpcId,
+        "farmer_id": farmerId,
+      };
+      LoggerService.log("Booking trade with payload: $payload");
+
+      final response = await _networkService.postRequest(
+        EndPoint.bookTradesUrl,
+        baseUrl: EndPoint.appBaseUrl,
+        body: payload,
+      );
+
+      if (response != null && response is Map<String, dynamic>) {
+        if (response['success'] == true || response['data'] != null || response['id'] != null || response['status'] == 200 || response['status'] == 201) {
+          return response;
+        }
+        if (response['success'] == false) {
+          throw Exception(response['message'] ?? "Failed to book trade");
+        }
+        return response;
+      }
+      throw Exception("No response received from booking API.");
+    } on DioException catch (e) {
+      if (e.response?.data != null && e.response?.data is Map) {
+        final data = e.response!.data as Map;
+        throw Exception(data['message'] ?? data['error'] ?? e.message);
+      }
+      throw Exception(e.message ?? "Failed to book trade");
+    }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getAllBookedTrades() async {
+    try {
+      final response = await _networkService.getRequest(
+        EndPoint.bookTradesUrl,
+        baseUrl: EndPoint.appBaseUrl,
+      );
+
+      if (response != null) {
+        List dynamicList = [];
+        if (response is List) {
+          dynamicList = response;
+        } else if (response is Map<String, dynamic> && response['data'] is List) {
+          dynamicList = response['data'] as List;
+        } else if (response is Map<String, dynamic> && response['book_trades'] is List) {
+          dynamicList = response['book_trades'] as List;
+        }
+
+        return dynamicList
+            .whereType<Map<String, dynamic>>()
+            .map((item) => item)
+            .toList();
+      }
+      return [];
+    } catch (e) {
+      LoggerService.log("Error in getAllBookedTrades: $e");
+      return [];
+    }
+  }
+
+  @override
   Future<List<CategoryModel>> getAllCategories() async {
     try {
       final response = await _networkService.getRequest(

@@ -94,6 +94,7 @@ class AppRouter {
     }
 
     if (isLoggedIn) {
+      // Redirect away from auth/splash screens to role-appropriate home
       if (currentPath == '/' ||
           currentPath == AuthRoutes.onboarding ||
           currentPath == AuthRoutes.signin ||
@@ -104,6 +105,17 @@ class AppRouter {
       }
 
       final targetRoleRoute = AppRoutes.getRoleBasedHomeRoute();
+
+      // If admin lands on /home, push them to /admin-dashboard
+      if (currentPath == AppRoutes.home && targetRoleRoute == AppRoutes.adminDashboard) {
+        return AppRoutes.adminDashboard;
+      }
+
+      // If a non-admin tries to access /admin-dashboard, push them to /home
+      if (currentPath == AppRoutes.adminDashboard && targetRoleRoute != AppRoutes.adminDashboard) {
+        return AppRoutes.home;
+      }
+
       if (currentPath == AppRoutes.home && targetRoleRoute != AppRoutes.home) {
         return targetRoleRoute;
       }

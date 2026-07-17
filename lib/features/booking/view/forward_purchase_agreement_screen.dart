@@ -11,13 +11,17 @@ class ForwardPurchaseAgreementScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GetBuilder<BookingController>(
-      init: BookingController(),
+      init: Get.isRegistered<BookingController>()
+          ? Get.find<BookingController>()
+          : Get.put(BookingController()),
+      initState: (_) {
+        if (tradeItem != null && Get.isRegistered<BookingController>()) {
+          Get.find<BookingController>().initTradeDetails(tradeItem!);
+        }
+      },
       builder: (controller) {
-        if (tradeItem != null) {
-          controller.tradeTitle.value = tradeItem!.title;
-          controller.batchNumber.value = tradeItem!.batchNumber;
-          controller.inputAdvancePayable.value = tradeItem!.inputAdvance;
-          controller.contractDuration.value = tradeItem!.duration;
+        if (tradeItem != null && controller.tradeId.value.isEmpty) {
+          controller.initTradeDetails(tradeItem!);
         }
 
         return Scaffold(

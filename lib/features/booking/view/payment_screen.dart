@@ -9,7 +9,9 @@ class PaymentScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GetBuilder<BookingController>(
-      init: BookingController(),
+      init: Get.isRegistered<BookingController>()
+          ? Get.find<BookingController>()
+          : Get.put(BookingController()),
       builder: (controller) {
         return Scaffold(
           backgroundColor: const Color(0xFFF6F8FA),

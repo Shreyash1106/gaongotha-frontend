@@ -17,7 +17,16 @@ class MyTradesScreen extends StatelessWidget {
           appBar: AppBar(
             backgroundColor: Colors.white,
             elevation: 0,
-            automaticallyImplyLeading: false,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_ios, color: Color(0xFF1F2937), size: 20),
+              onPressed: () {
+                if (AppRouter.canPop()) {
+                  AppRouter.pop();
+                } else {
+                  AppRouter.go(AppRoutes.fpcDashboard);
+                }
+              },
+            ),
             title: const Text(
               'My contracts',
               style: TextStyle(color: Color(0xFF111827), fontSize: 18, fontWeight: FontWeight.bold),
@@ -37,7 +46,7 @@ class MyTradesScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(16),
                     itemCount: contracts.length,
                     itemBuilder: (context, index) {
-                      return _buildContractCard(contracts[index]);
+                      return _buildContractCard(contracts[index], controller);
                     },
                   );
                 }),
@@ -100,7 +109,7 @@ class MyTradesScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildContractCard(BuyerContractItem contract) {
+  Widget _buildContractCard(BuyerContractItem contract, TradesController controller) {
     Color badgeBg;
     Color badgeText;
     if (contract.statusBadge.contains('Growing') || contract.statusBadge.contains('Active')) {
@@ -112,7 +121,17 @@ class MyTradesScreen extends StatelessWidget {
     }
 
     return GestureDetector(
-      onTap: () => AppRouter.push(AppRoutes.tradeDetail),
+      onTap: () {
+        final matchedTrade = controller.allTrades.firstWhereOrNull((t) => t.id == contract.id);
+        AppRouter.push(
+          AppRoutes.tradeDetail,
+          extra: {
+            'contract': contract,
+            'isBooked': true,
+            if (matchedTrade != null) 'apiTrade': matchedTrade,
+          },
+        );
+      },
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(

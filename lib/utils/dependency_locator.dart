@@ -14,6 +14,9 @@ import '../features/trades/repo/trade_repository.dart';
 import '../features/trades/repo/trade_repository_impl.dart';
 import '../features/trades/controller/trades_controller.dart';
 import '../features/profile/controller/profile_controller.dart';
+import '../features/admin_dashboard/repo/admin_dashboard_repo.dart';
+import '../features/admin_dashboard/repo/admin_dashboard_repo_impl.dart';
+import '../features/admin_dashboard/controller/admin_dashboard_controller.dart';
 import 'networks/app_interceptor.dart';
 
 import 'networks/end_point.dart';
@@ -43,6 +46,10 @@ void initDependencyLocator() {
     ..registerLazySingleton<TradeRepository>(() => TradeRepositoryImpl())
     ..registerLazySingleton<TradesController>(
       () => TradesController(repo: getIt<TradeRepository>()),
+    )
+    ..registerLazySingleton<AdminDashboardRepo>(() => AdminDashboardRepoImpl())
+    ..registerFactory<AdminDashboardController>(
+      () => AdminDashboardController(repo: getIt<AdminDashboardRepo>()),
     );
 
   Get.put(ProfileController(), permanent: true);

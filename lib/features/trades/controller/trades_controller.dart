@@ -95,6 +95,7 @@ class TradesController extends GetxController {
   // Buyer My Trades status filter
   final RxString selectedMyTradesTab = 'Active (2)'.obs; // 'Active (2)', 'Completed (1)', 'All'
   final RxList<BuyerContractItem> myContracts = <BuyerContractItem>[].obs;
+  final RxSet<String> bookedTradeIds = <String>{}.obs;
 
   // Trade Detail active tab
   final RxString selectedDetailTab = 'Overview'.obs; // 'Overview', 'Timeline', 'Docs'
@@ -105,6 +106,7 @@ class TradesController extends GetxController {
     captionController = TextEditingController();
     _loadInitialData();
     fetchTrades();
+    fetchBookedTrades();
     fetchCategories();
     fetchFarmers();
   }
@@ -151,8 +153,8 @@ class TradesController extends GetxController {
       final isFpc = userType == 'fpc' || roleName == 'fpc';
 
       if (isBuyer) {
-        // Buyer sees all trades
-        fpcTrades.assignAll(allTrades);
+        // Buyer sees all trades that aren't already booked
+        fpcTrades.assignAll(allTrades.where((t) => !bookedTradeIds.contains(t.id)).toList());
         farmerAssignedTrades.assignAll(allTrades);
       } else if (isFpc) {
         fpcTrades.assignAll(
@@ -188,10 +190,75 @@ class TradesController extends GetxController {
       } else if (!isBuyer) {
         farmerAssignedTrades.assignAll(allTrades);
       }
+
+      await fetchBookedTrades();
     } catch (e) {
       debugPrint("Error fetching trades: $e");
     } finally {
       isLoadingTrades.value = false;
+    }
+  }
+
+  Future<void> fetchBookedTrades() async {
+    if (repo == null) return;
+    try {
+      final bookedList = await repo!.getAllBookedTrades();
+      final contracts = <BuyerContractItem>[];
+      final bookedIds = <String>{};
+
+      for (final b in bookedList) {
+        final tradeId = b['trade_id']?.toString() ?? '';
+        if (tradeId.isEmpty) continue;
+        bookedIds.add(tradeId);
+
+        TradeModel? matched = allTrades.firstWhereOrNull((t) => t.id == tradeId);
+        if (matched == null) {
+          try {
+            matched = await repo!.getTradeById(tradeId);
+          } catch (_) {}
+        }
+
+        if (matched != null) {
+          final isActive = b['is_active'] == true &&
+              matched.tradeStatus.toUpperCase() != 'CLOSED' &&
+              matched.tradeStatus.toUpperCase() != 'COMPLETED';
+          final durationDaysVal = matched.durationDays > 0 ? matched.durationDays : 120;
+          final statusBadge = !isActive ? 'Sold - Proceeds credited' : 'Active - Day 1/$durationDaysVal';
+          final title = matched.title.isNotEmpty ? matched.title : 'Trade #${matched.tradeCode}';
+          final batchOrUnit = '${matched.quantity.toInt()} ${matched.unit} • ${matched.breedOrVariety}';
+          final location = matched.location ?? matched.fpcName ?? 'Maharashtra';
+
+          contracts.add(
+            BuyerContractItem(
+              id: b['id']?.toString() ?? matched.id,
+              title: title,
+              batchOrUnit: batchOrUnit,
+              statusBadge: statusBadge,
+              location: location,
+              inputAdvancePaid: matched.inputAdvance,
+              marketPriceRef: matched.estimatedMarketPrice,
+              duration: '$durationDaysVal Days',
+              isCompleted: !isActive,
+            ),
+          );
+        }
+      }
+
+      bookedTradeIds.assignAll(bookedIds);
+      myContracts.assignAll(contracts);
+      _filterForBuyerIfApplicable();
+    } catch (e) {
+      debugPrint("Error fetching booked trades: $e");
+    }
+  }
+
+  void _filterForBuyerIfApplicable() {
+    final storage = GetStorage();
+    final userType = (storage.read(LocalStorageKeyStrings.userType) ?? '').toString().toLowerCase();
+    final roleName = (storage.read('roleName') ?? storage.read('role_name') ?? '').toString().toLowerCase();
+    final isBuyer = userType == 'buyer' || roleName == 'buyer';
+    if (isBuyer) {
+      fpcTrades.assignAll(allTrades.where((t) => !bookedTradeIds.contains(t.id)).toList());
     }
   }
 

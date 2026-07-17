@@ -1,4 +1,5 @@
 import 'package:get_storage/get_storage.dart';
+import '../constants/local_storage_key_strings.dart';
 
 /// Base class for all route configurations
 /// This provides type-safe route management with parameters
@@ -119,6 +120,7 @@ class AppRoutes {
     AppRoutes.fpcDashboard,
     AppRoutes.farmerPartnerDashboard,
     AppRoutes.createTrade,
+    AppRoutes.adminDashboard,
     noConnectionScreen,
   };
 
@@ -171,6 +173,7 @@ class AppRoutes {
     AppRoutes.fpcDashboard,
     AppRoutes.farmerPartnerDashboard,
     AppRoutes.createTrade,
+    AppRoutes.adminDashboard,
     noConnectionScreen,
   };
 
@@ -225,8 +228,11 @@ class AppRoutes {
   static const String fpcDashboard = '/fpc-dashboard';
   static const String farmerPartnerDashboard = '/farmer-partner-dashboard';
   static const String createTrade = '/create-trade';
+  static const String adminDashboard = AuthRoutes.adminDashboard;
 
   static String getRoleBasedHomeRoute() {
+    final userType = (GetStorage().read('userType') ?? GetStorage().read(LocalStorageKeyStrings.userType) ?? '').toString().toLowerCase();
+    if (userType == 'admin') return AppRoutes.adminDashboard;
     return AppRoutes.home;
   }
 }

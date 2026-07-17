@@ -8,6 +8,12 @@ abstract class TradeRepository {
   Future<TradeModel> createTrade(Map<String, dynamic> tradeData);
   Future<TradeModel> updateTrade(String tradeId, Map<String, dynamic> updateData);
   Future<void> deleteTrade(String tradeId);
+  Future<Map<String, dynamic>> bookTrade({
+    required String tradeId,
+    required String fpcId,
+    required String farmerId,
+  });
+  Future<List<Map<String, dynamic>>> getAllBookedTrades();
   Future<List<CategoryModel>> getAllCategories();
   Future<List<FarmerModel>> getAllFarmers();
 }
