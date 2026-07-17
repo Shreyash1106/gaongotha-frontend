@@ -21,7 +21,7 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final ProfileController controller = Get.put(ProfileController());
+  final ProfileController controller = Get.find<ProfileController>();
 
   @override
   void initState() {
@@ -186,11 +186,11 @@ class _ProfileHeaderCard extends StatelessWidget {
                 child: hasLocal
                     ? (kIsWeb
                         ? Image.network(
-                            controller.localImageFile!.path,
+                            controller.localImageFile?.path ?? '',
                             fit: BoxFit.contain,
                           )
                         : Image.file(
-                            File(controller.localImageFile!.path),
+                            File(controller.localImageFile?.path ?? ''),
                             fit: BoxFit.contain,
                           ))
                     : (hasNetwork && controller.networkProfileImage.isNotEmpty)
@@ -277,11 +277,11 @@ class _ProfileHeaderCard extends StatelessWidget {
                 child: hasLocal
                     ? (kIsWeb
                         ? Image.network(
-                            controller.localImageFile!.path,
+                            controller.localImageFile?.path ?? '',
                             fit: BoxFit.cover,
                           )
                         : Image.file(
-                            File(controller.localImageFile!.path),
+                            File(controller.localImageFile?.path ?? ''),
                             fit: BoxFit.cover,
                           ))
                     : hasNetwork
@@ -305,7 +305,7 @@ class _ProfileHeaderCard extends StatelessWidget {
           16.height,
 
           Text(
-            controller.userName.capitalizeEachWord(),
+            (controller.userName.isEmpty ? 'Member' : controller.userName).capitalizeEachWord(),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               fontSize: 22,
               fontWeight: FontWeight.bold,
@@ -316,7 +316,7 @@ class _ProfileHeaderCard extends StatelessWidget {
           6.height,
 
           Text(
-            controller.email,
+            controller.email.isEmpty ? '--' : controller.email,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               fontSize: 13,
               color: AppColors.darkTextColor,
@@ -365,9 +365,9 @@ class _InfoCard extends StatelessWidget {
         _FieldData(Icons.email_outlined, 'Email', controller.email),
         _FieldData(Icons.phone_outlined, 'Contact No.', controller.contact),
         if (role == 'BUYER' && user?.gender != null)
-          _FieldData(Icons.face_outlined, 'Gender', user!.gender!),
+          _FieldData(Icons.face_outlined, 'Gender', user?.gender ?? '--'),
         if (role == 'BUYER' && user?.dob != null)
-          _FieldData(Icons.calendar_today_outlined, 'Date of Birth', user!.dob!),
+          _FieldData(Icons.calendar_today_outlined, 'Date of Birth', user?.dob ?? '--'),
       ],
     ));
 
@@ -392,7 +392,7 @@ class _InfoCard extends StatelessWidget {
         title: 'Farming Details',
         icon: Icons.agriculture_outlined,
         fields: [
-          _FieldData(Icons.work_outline, 'Experience Years', user?.experienceYears != null ? '${user!.experienceYears} Years' : '--'),
+          _FieldData(Icons.work_outline, 'Experience Years', user?.experienceYears != null ? '${user?.experienceYears} Years' : '--'),
           _FieldData(Icons.category_outlined, 'Farm Type', user?.farmType ?? '--'),
           _FieldData(Icons.location_on_outlined, 'Address', user?.address ?? controller.address),
           _FieldData(Icons.card_membership_outlined, 'Aadhaar ID', user?.adharId ?? '--'),
@@ -543,7 +543,10 @@ class _FieldData {
   final IconData icon;
   final String label;
   final String value;
-  const _FieldData(this.icon, this.label, this.value);
+  _FieldData(this.icon, this.label, dynamic val)
+      : value = (val == null || val.toString().trim() == 'null' || val.toString().trim().isEmpty)
+            ? '--'
+            : val.toString();
 }
 
 class _EditModeBody extends StatelessWidget {
@@ -970,12 +973,12 @@ class _EditAvatarPicker extends StatelessWidget {
                   image: hasLocal
                       ? (kIsWeb
                           ? DecorationImage(
-                              image: NetworkImage(controller.localImageFile!.path),
+                              image: NetworkImage(controller.localImageFile?.path ?? ''),
                               fit: BoxFit.cover,
                             )
                           : DecorationImage(
                               image: FileImage(
-                                File(controller.localImageFile!.path),
+                                File(controller.localImageFile?.path ?? ''),
                               ),
                               fit: BoxFit.cover,
                             ))

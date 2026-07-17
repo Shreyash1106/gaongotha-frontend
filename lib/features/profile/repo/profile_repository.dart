@@ -31,32 +31,48 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   @override
   Future<User> getUserProfile(String clientId, String userId) async {
+    final storage = GetStorage();
+    final currentUserId = userId.isNotEmpty
+        ? userId
+        : (storage.read(LocalStorageKeyStrings.loggedInUserId)?.toString() ??
+            storage.read('user_id')?.toString() ??
+            storage.read('id')?.toString() ??
+            '');
+    dynamic response;
+
     try {
-      final storage = GetStorage();
-      final currentUserId = userId.isNotEmpty ? userId : (storage.read('user_id')?.toString() ?? storage.read('id')?.toString() ?? '');
+      response = await _networkService.getRequest("/gaongotha/api/users/$currentUserId");
+    } catch (e) {
+      LoggerService.log("Error fetching /users/$currentUserId: $e");
+    }
 
-      // Call the unified users API first for all roles (Farmer, FPC, Buyer)
-      dynamic response = await _networkService.getRequest("/gaongotha/api/users/$currentUserId");
+    if (response == null || (response is Map && (response.containsKey('error') || response['success'] == false))) {
+      final userType = (storage.read('userType') ?? storage.read(LocalStorageKeyStrings.userType) ?? '').toString().toLowerCase();
+      final roleName = (storage.read('role_name') ?? '').toString().toLowerCase();
+      final isFarmer = userType == 'farmer' || userType == 'farmer_partner' || roleName == 'farmer' || roleName == 'farmer_partner';
 
-      // Fallback if users endpoint returned error or null
-      if (response == null || (response is Map && (response.containsKey('error') || response['success'] == false))) {
-        final userType = (storage.read('userType') ?? storage.read(LocalStorageKeyStrings.userType) ?? '').toString().toLowerCase();
-        final roleName = (storage.read('role_name') ?? '').toString().toLowerCase();
-        final isFarmer = userType == 'farmer' || userType == 'farmer_partner' || roleName == 'farmer' || roleName == 'farmer_partner';
-
-        if (isFarmer) {
-          final farmerId = storage.read('role_id')?.toString() ??
-              storage.read(LocalStorageKeyStrings.roleId)?.toString() ??
-              storage.read('farmer_id')?.toString() ??
-              currentUserId;
+      if (isFarmer) {
+        final farmerId = storage.read('role_id')?.toString() ??
+            storage.read(LocalStorageKeyStrings.roleId)?.toString() ??
+            storage.read('farmer_id')?.toString() ??
+            currentUserId;
+        try {
           response = await _networkService.getRequest("/gaongotha/api/farmers/$farmerId");
-        }
-        if (response == null || (response is Map && (response.containsKey('error') || response['success'] == false))) {
-          response = await _networkService.getRequest(EndPoint.getUserProfile(clientId, currentUserId));
+        } catch (e) {
+          LoggerService.log("Error fetching /farmers/$farmerId: $e");
         }
       }
+      if (response == null || (response is Map && (response.containsKey('error') || response['success'] == false))) {
+        try {
+          response = await _networkService.getRequest(EndPoint.getUserProfile(clientId, currentUserId));
+        } catch (e) {
+          LoggerService.log("Error fetching getUserProfile endpoint: $e");
+        }
+      }
+    }
 
-      if (response != null && response is Map<String, dynamic>) {
+    if (response != null && response is Map<String, dynamic>) {
+      try {
         if (response.containsKey('data') && response['data'] != null) {
           final dataObj = response['data'];
           if (dataObj is Map<String, dynamic>) {
@@ -117,13 +133,23 @@ class ProfileRepositoryImpl implements ProfileRepository {
         if (profileModel.user != null) {
           return profileModel.user!;
         }
-        throw Exception('User data not found in response');
-      } else {
-        throw Exception('No data received from server');
+      } catch (e) {
+        LoggerService.log('Failed to parse user profile response: $e');
       }
-    } catch (e) {
-      throw Exception('Failed to fetch user profile: $e');
     }
+
+    // Fallback to local storage if API fails or returns 500
+    final storedName = storage.read('user_name')?.toString().split(' ') ?? ['Member'];
+    final firstName = storedName.isNotEmpty ? storedName.first : 'Member';
+    final lastName = storedName.length > 1 ? storedName.sublist(1).join(' ') : '';
+    return User(
+      id: currentUserId,
+      firstName: firstName,
+      lastName: lastName,
+      email: storage.read('user_email')?.toString() ?? storage.read(LocalStorageKeyStrings.savedEmail)?.toString() ?? '--',
+      phone: storage.read(LocalStorageKeyStrings.phoneNo)?.toString() ?? storage.read('user_phone')?.toString() ?? '--',
+      companyName: storage.read('company_name')?.toString() ?? '--',
+    );
   }
 
   @override

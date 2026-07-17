@@ -3,7 +3,7 @@ import '../model/farmer_model.dart';
 import '../model/trade_model.dart';
 
 abstract class TradeRepository {
-  Future<List<TradeModel>> getAllTrades();
+  Future<List<TradeModel>> getAllTrades({Map<String, dynamic>? queryParameters});
   Future<TradeModel> getTradeById(String tradeId);
   Future<TradeModel> createTrade(Map<String, dynamic> tradeData);
   Future<TradeModel> updateTrade(String tradeId, Map<String, dynamic> updateData);

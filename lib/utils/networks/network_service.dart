@@ -81,7 +81,14 @@ class NetworkService {
   }
 
   void updateAuthToken(String token) {
-    _dio.options.headers[HttpHeaders.authorizationHeader] = 'Bearer $token';
+    if (token.isEmpty) {
+      _dio.options.headers.remove(HttpHeaders.authorizationHeader);
+      return;
+    }
+    final cleanToken = token.startsWith('Bearer ') || token.startsWith('bearer ')
+        ? token.substring(7).trim()
+        : token.trim();
+    _dio.options.headers[HttpHeaders.authorizationHeader] = 'Bearer $cleanToken';
   }
 
   BaseOptions _getOptions() => BaseOptions(

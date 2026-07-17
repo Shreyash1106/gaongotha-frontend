@@ -1,4 +1,5 @@
 import 'package:get_it/get_it.dart';
+import 'package:get/get.dart';
 import '../core/services/permission_service.dart';
 import '../features/onboarding/repo/onboarding_repo.dart';
 import '../features/onboarding/repo/onboarding_repo_impl.dart';
@@ -12,6 +13,7 @@ import '../features/auth_partner/controller/auth_partner_controller.dart';
 import '../features/trades/repo/trade_repository.dart';
 import '../features/trades/repo/trade_repository_impl.dart';
 import '../features/trades/controller/trades_controller.dart';
+import '../features/profile/controller/profile_controller.dart';
 import 'networks/app_interceptor.dart';
 
 import 'networks/end_point.dart';
@@ -42,6 +44,8 @@ void initDependencyLocator() {
     ..registerLazySingleton<TradesController>(
       () => TradesController(repo: getIt<TradeRepository>()),
     );
+
+  Get.put(ProfileController(), permanent: true);
 }
 
 

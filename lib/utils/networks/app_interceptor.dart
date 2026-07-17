@@ -48,22 +48,32 @@ class AppInterceptor extends Interceptor {
   ) async {
     final urlStr = options.uri.toString().toLowerCase();
     if (!urlStr.contains('amazonaws.com') && !urlStr.contains('storage.googleapis.com')) {
-      if (!options.headers.containsKey(HttpHeaders.authorizationHeader) &&
-          !options.headers.containsKey('authorization')) {
-        final storage = GetStorage();
-        final bool isGuest = storage.read(LocalStorageKeyStrings.userType) == 'guest';
-        String? authorization;
-        if (isGuest) {
-          final String? publicToken = storage.read('public_token') ?? 
-                                      storage.read('publicToken') ?? 
-                                      storage.read(LocalStorageKeyStrings.publicToken);
-          if (publicToken != null) {
-            authorization = "Bearer $publicToken";
-          }
-        }
-        authorization ??= storage.read(LocalStorageKeyStrings.accessToken);
-        if (authorization != null && authorization.isNotEmpty) {
-          options.headers[HttpHeaders.authorizationHeader] = authorization;
+      final storage = GetStorage();
+      final bool isGuest = storage.read(LocalStorageKeyStrings.userType) == 'guest';
+      String? rawToken;
+      if (isGuest) {
+        rawToken = storage.read('public_token')?.toString() ?? 
+                   storage.read('publicToken')?.toString() ?? 
+                   storage.read(LocalStorageKeyStrings.publicToken)?.toString();
+      }
+      rawToken ??= storage.read(LocalStorageKeyStrings.accessToken)?.toString() ??
+                   storage.read('access_token')?.toString() ??
+                   storage.read('accessToken')?.toString();
+
+      final existingHeader = options.headers[HttpHeaders.authorizationHeader]?.toString() ??
+                             options.headers['authorization']?.toString() ??
+                             options.headers['Authorization']?.toString();
+      if (existingHeader != null && existingHeader.isNotEmpty) {
+        rawToken ??= existingHeader;
+      }
+
+      if (rawToken != null && rawToken.isNotEmpty) {
+        final cleanToken = (rawToken.startsWith('Bearer ') || rawToken.startsWith('bearer '))
+            ? rawToken.substring(7).trim()
+            : rawToken.trim();
+        if (cleanToken.isNotEmpty) {
+          options.headers[HttpHeaders.authorizationHeader] = 'Bearer $cleanToken';
+          options.headers['Authorization'] = 'Bearer $cleanToken';
         }
       }
     }
@@ -174,8 +184,8 @@ class AppInterceptor extends Interceptor {
       final resp = await refreshDio.postUri(uri, data: {'refresh_token': refreshToken});
       if (resp.data != null && resp.data is Map<String, dynamic>) {
         final responseData = resp.data['response'] ?? resp.data;
-        final accessToken = responseData['access_token'] ?? responseData['assess_token'];
-        final newRefreshToken = responseData['refresh_token'];
+        final accessToken = responseData['access_token'] ?? responseData['assess_token'] ?? responseData['accessToken'];
+        final newRefreshToken = responseData['refresh_token'] ?? responseData['refreshToken'];
 
         if (responseData != null &&
             accessToken != null &&
@@ -186,7 +196,9 @@ class AppInterceptor extends Interceptor {
           storage.remove(LocalStorageKeyStrings.accessToken);
           storage.remove(LocalStorageKeyStrings.refreshToken);
           storage.write(LocalStorageKeyStrings.accessToken, "Bearer $accessToken");
+          storage.write('access_token', accessToken);
           storage.write(LocalStorageKeyStrings.refreshToken, newRefreshToken);
+          storage.write('refresh_token', newRefreshToken);
           final minimalLoginResponse = {
             "message": resp.data['message'] ?? "Token refreshed successfully",
             "response": {

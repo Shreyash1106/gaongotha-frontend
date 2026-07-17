@@ -21,10 +21,18 @@ class HomeController extends GetxController {
   }
 
   void _loadStoredRole() {
-    final storedRole = GetStorage().read(LocalStorageKeyStrings.userType) ??
-        GetStorage().read(LocalStorageKeyStrings.roleId) ??
-        'buyer';
-    activeRole.value = storedRole.toString().toLowerCase();
+    final storage = GetStorage();
+    final roleId = (storage.read('role_id') ?? storage.read(LocalStorageKeyStrings.roleId) ?? '').toString().toLowerCase();
+    final roleName = (storage.read('role_name') ?? storage.read('roleName') ?? '').toString().toLowerCase();
+    final userType = (storage.read(LocalStorageKeyStrings.userType) ?? storage.read('userType') ?? '').toString().toLowerCase();
+
+    if (roleId == '7bbdd707-8b38-45cf-bf9e-4742a92e30f1' || roleName == 'fpc' || userType == 'fpc') {
+      activeRole.value = 'fpc';
+    } else if (roleId == '3a3e8b9d-a6c7-47ee-922d-9a28268fcc6d' || roleId == '1edb172b-5248-4720-b60c-d39c74ec3b56' || roleName == 'farmer' || roleName == 'farmer_partner' || userType == 'farmer' || userType == 'farmer_partner') {
+      activeRole.value = 'farmer';
+    } else {
+      activeRole.value = 'buyer';
+    }
   }
 
   void switchRole(String role) {

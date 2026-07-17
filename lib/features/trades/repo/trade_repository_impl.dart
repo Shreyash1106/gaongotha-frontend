@@ -12,11 +12,12 @@ class TradeRepositoryImpl implements TradeRepository {
   NetworkService get _networkService => getIt<NetworkService>();
 
   @override
-  Future<List<TradeModel>> getAllTrades() async {
+  Future<List<TradeModel>> getAllTrades({Map<String, dynamic>? queryParameters}) async {
     try {
       final response = await _networkService.getRequest(
         EndPoint.tradesUrl,
         baseUrl: EndPoint.appBaseUrl,
+        queryParameters: queryParameters,
       );
 
       if (response != null) {

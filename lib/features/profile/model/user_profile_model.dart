@@ -118,28 +118,31 @@ class User {
             ? null
             : DateTime.tryParse(json["date_of_birth"].toString()),
         profileImage: json["profile_image"]?.toString(),
-        userMappings: json["user_mappings"] == null
+        userMappings: json["user_mappings"] == null || json["user_mappings"] is! List
             ? []
             : (json["user_mappings"] as List)
-                .map((x) => UserMapping.fromJson(x))
+                .where((x) => x != null && x is Map<String, dynamic>)
+                .map((x) => UserMapping.fromJson(x as Map<String, dynamic>))
                 .toList(),
-        userEmergencyContacts: json["user_emergency_contacts"] == null
+        userEmergencyContacts: json["user_emergency_contacts"] == null || json["user_emergency_contacts"] is! List
             ? []
             : (json["user_emergency_contacts"] as List)
-                .map((x) => UserEmergencyContact.fromJson(x))
+                .where((x) => x != null && x is Map<String, dynamic>)
+                .map((x) => UserEmergencyContact.fromJson(x as Map<String, dynamic>))
                 .toList(),
-        userLocationDepartment: json["user_location_department"] == null
+        userLocationDepartment: json["user_location_department"] == null || json["user_location_department"] is! List
             ? []
             : (json["user_location_department"] as List)
-                .map((x) => UserLocationDepartment.fromJson(x))
+                .where((x) => x != null && x is Map<String, dynamic>)
+                .map((x) => UserLocationDepartment.fromJson(x as Map<String, dynamic>))
                 .toList(),
         isManager: json["is_manager"] == true,
-        userHrmsConfiguration: json["user_hrms_configuration"] == null
-            ? null
-            : UserHrmsConfiguration.fromJson(json["user_hrms_configuration"]),
-        personalDetails: json["personal_details"] == null
-            ? (json["address"] != null ? UserPersonalDetails(address: json["address"].toString()) : null)
-            : UserPersonalDetails.fromJson(json["personal_details"]),
+        userHrmsConfiguration: json["user_hrms_configuration"] is Map<String, dynamic>
+            ? UserHrmsConfiguration.fromJson(json["user_hrms_configuration"])
+            : null,
+        personalDetails: json["personal_details"] is Map<String, dynamic>
+            ? UserPersonalDetails.fromJson(json["personal_details"])
+            : (json["address"] != null ? UserPersonalDetails(address: json["address"].toString()) : null),
         role: json["role"]?.toString(),
         companyName: json["company_name"]?.toString(),
         registrationNumber: json["registration_number"]?.toString(),
@@ -359,9 +362,9 @@ class UserMapping {
             ? null
             : DateTime.tryParse(json["joining_date"].toString()),
         manager: json["manager"]?.toString(),
-        role: json["role"] == null ? null : Role.fromJson(json["role"]),
+        role: json["role"] is Map<String, dynamic> ? Role.fromJson(json["role"]) : null,
         managers:
-            json["managers"] == null ? null : Managers.fromJson(json["managers"]),
+            json["managers"] is Map<String, dynamic> ? Managers.fromJson(json["managers"]) : null,
         isMachinePunch: json["is_machine_punch"] == true,
         isGeofencing: json["is_geofencing"] == true,
         isIpAddressBased: json["is_ip_address_based"] == true,
@@ -369,19 +372,20 @@ class UserMapping {
         isRemote: json["is_remote"] == true,
         userAvailability:
             int.tryParse(json["user_availability"]?.toString() ?? ""),
-        userShift: json["user_shift"] == null
+        userShift: json["user_shift"] == null || json["user_shift"] is! List
             ? []
             : (json["user_shift"] as List)
-                .map((x) => UserShift.fromJson(x))
+                .where((x) => x != null && x is Map<String, dynamic>)
+                .map((x) => UserShift.fromJson(x as Map<String, dynamic>))
                 .toList(),
-        shift: json["shift"] == null ? null : Shift.fromJson(json["shift"]),
-        location: json["location"] == null
-            ? null
-            : UserMappingLocation.fromJson(json["location"]),
-        department: json["department"] == null
-            ? null
-            : Department.fromJson(json["department"]),
-        client: json["client"] == null ? null : Client.fromJson(json["client"]),
+        shift: json["shift"] is Map<String, dynamic> ? Shift.fromJson(json["shift"]) : null,
+        location: json["location"] is Map<String, dynamic>
+            ? UserMappingLocation.fromJson(json["location"])
+            : null,
+        department: json["department"] is Map<String, dynamic>
+            ? Department.fromJson(json["department"])
+            : null,
+        client: json["client"] is Map<String, dynamic> ? Client.fromJson(json["client"]) : null,
       );
 
   Map<String, dynamic> toJson() => {
@@ -623,10 +627,11 @@ class Client {
 
   factory Client.fromJson(Map<String, dynamic> json) => Client(
         id: json["id"]?.toString(),
-        orgnDetails: json["orgn_details"] == null
+        orgnDetails: json["orgn_details"] == null || json["orgn_details"] is! List
             ? []
             : (json["orgn_details"] as List)
-                .map((x) => OrgnDetail.fromJson(x))
+                .where((x) => x != null && x is Map<String, dynamic>)
+                .map((x) => OrgnDetail.fromJson(x as Map<String, dynamic>))
                 .toList(),
         status: json["status"]?.toString(),
       );

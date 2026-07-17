@@ -65,7 +65,7 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           GetBuilder<ProfileController>(
-            init: Get.isRegistered<ProfileController>() ? Get.find<ProfileController>() : ProfileController(),
+            init: Get.find<ProfileController>(),
             id: ProfileController.profileHeaderId,
             builder: (profileCtrl) {
               final storedName = GetStorage().read('user_name');

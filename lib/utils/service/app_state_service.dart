@@ -6,6 +6,7 @@ import '../../core/services/permission_service.dart';
 import '../constants/local_storage_key_strings.dart';
 import '../dependency_locator.dart';
 import '../navigation/app_routes.dart';
+import '../networks/network_service.dart';
 
 class AppStateService extends GetxController {
   bool isLoggedIn = false;
