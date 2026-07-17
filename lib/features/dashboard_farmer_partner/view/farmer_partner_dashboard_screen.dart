@@ -4,6 +4,7 @@ import 'package:get_storage/get_storage.dart';
 import '../../../../utils/navigation/app_routes.dart';
 import '../../../../utils/navigation/route_manager.dart';
 import '../../../../utils/service/app_state_service.dart';
+import '../../../../utils/widgets/exit_confirmation_wrapper.dart';
 import '../../profile/controller/profile_controller.dart';
 import '../controller/farmer_partner_dashboard_controller.dart';
 
@@ -15,35 +16,37 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
     return GetBuilder<FarmerPartnerDashboardController>(
       init: FarmerPartnerDashboardController(),
       builder: (controller) {
-        return Scaffold(
-          backgroundColor: const Color(0xFFF6F8FA),
-          body: SafeArea(
-            child: Column(
-              children: [
-                _buildHeader(context),
-                _buildMetricsBar(controller),
-                _buildFilterTabs(controller),
-                Expanded(
-                  child: Obx(() {
-                    final batches = controller.filteredBatches;
-                    if (batches.isEmpty) {
-                      return const Center(
-                        child: Text(
-                          'No batches found in this tab.',
-                          style: TextStyle(color: Colors.black54, fontSize: 16),
-                        ),
+        return ExitConfirmationWrapper(
+          child: Scaffold(
+            backgroundColor: const Color(0xFFF6F8FA),
+            body: SafeArea(
+              child: Column(
+                children: [
+                  _buildHeader(context),
+                  _buildMetricsBar(controller),
+                  _buildFilterTabs(controller),
+                  Expanded(
+                    child: Obx(() {
+                      final batches = controller.filteredBatches;
+                      if (batches.isEmpty) {
+                        return const Center(
+                          child: Text(
+                            'No batches found in this tab.',
+                            style: TextStyle(color: Colors.black54, fontSize: 16),
+                          ),
+                        );
+                      }
+                      return ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        itemCount: batches.length,
+                        itemBuilder: (context, index) {
+                          return _buildBatchCard(context, batches[index]);
+                        },
                       );
-                    }
-                    return ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      itemCount: batches.length,
-                      itemBuilder: (context, index) {
-                        return _buildBatchCard(context, batches[index]);
-                      },
-                    );
-                  }),
-                ),
-              ],
+                    }),
+                  ),
+                ],
+              ),
             ),
           ),
         );

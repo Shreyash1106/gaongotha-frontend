@@ -28,14 +28,28 @@ class AppStateService extends GetxController {
   }
 
   fetchFromLocalStorage() {
-    isLoggedIn = GetStorage().read(LocalStorageKeyStrings.isLogin) ?? false;
-    userId = GetStorage().read(LocalStorageKeyStrings.loggedInUserId);
-    programId = GetStorage().read(LocalStorageKeyStrings.programId);
-    tenantId = GetStorage().read(LocalStorageKeyStrings.tenantId);
-    clientId = GetStorage().read(LocalStorageKeyStrings.clientId);
-    roleName = GetStorage().read('roleName');
+    final storage = GetStorage();
+    final isLoginFlag = storage.read(LocalStorageKeyStrings.isLogin) ?? false;
+    final token = storage.read(LocalStorageKeyStrings.accessToken)?.toString() ?? storage.read('access_token')?.toString() ?? '';
+    final refreshToken = storage.read(LocalStorageKeyStrings.refreshToken)?.toString() ?? storage.read('refresh_token')?.toString() ?? '';
+
+    isLoggedIn = isLoginFlag || token.isNotEmpty || refreshToken.isNotEmpty;
+    if (isLoggedIn && !isLoginFlag) {
+      storage.write(LocalStorageKeyStrings.isLogin, true);
+    }
+    if (token.isNotEmpty && getIt.isRegistered<NetworkService>()) {
+      getIt<NetworkService>().updateAuthToken(token);
+    }
+
+    userId = storage.read(LocalStorageKeyStrings.loggedInUserId)?.toString() ?? storage.read('user_id')?.toString() ?? storage.read('id')?.toString();
+    programId = storage.read(LocalStorageKeyStrings.programId);
+    tenantId = storage.read(LocalStorageKeyStrings.tenantId);
+    clientId = storage.read(LocalStorageKeyStrings.clientId);
+    roleName = storage.read('roleName') ?? storage.read('role_name');
     _loadLocale();
-    getIt<PermissionService>().loadPermissions();
+    if (getIt.isRegistered<PermissionService>()) {
+      getIt<PermissionService>().loadPermissions();
+    }
     update();
   }
 
