@@ -11,7 +11,9 @@ import '../model/trade_model.dart';
 class TradeDetailScreen extends StatelessWidget {
   final MarketplaceTradeItem? tradeItem;
   final TradeModel? apiTrade;
-  const TradeDetailScreen({super.key, this.tradeItem, this.apiTrade});
+  final bool isBooked;
+  final dynamic contract;
+  const TradeDetailScreen({super.key, this.tradeItem, this.apiTrade, this.isBooked = false, this.contract});
 
   @override
   Widget build(BuildContext context) {
@@ -21,10 +23,10 @@ class TradeDetailScreen extends StatelessWidget {
             title: apiTrade!.title,
             batchNumber: apiTrade!.lotIdentifier,
             riskBadge: apiTrade!.productionType,
-            location: 'Pune Region',
+            location: apiTrade!.location ?? 'Pune Region',
             inputAdvance: apiTrade!.inputAdvance,
             marketPriceRef: apiTrade!.estimatedMarketPrice,
-            duration: '${apiTrade!.durationDays} days',
+            duration: '${apiTrade!.durationDays > 0 ? apiTrade!.durationDays : 90} days',
             bookingPercentage: apiTrade!.bookingPercentage,
             unitsBooked: apiTrade!.bookedSlots,
             totalUnits: apiTrade!.totalSlots,
@@ -33,21 +35,37 @@ class TradeDetailScreen extends StatelessWidget {
             description: apiTrade!.description,
             rawTradeModel: apiTrade,
           )
-        : MarketplaceTradeItem(
-            id: 'trade_batch24',
-            title: '100 Broiler Birds',
-            batchNumber: 'Batch #24',
-            riskBadge: 'Low risk',
-            location: 'Namakkal, Tamil Nadu',
-            inputAdvance: 12500,
-            marketPriceRef: 16500,
-            duration: '4 mo',
-            bookingPercentage: 0.78,
-            unitsBooked: 78,
-            totalUnits: 100,
-            unitsLeft: 22,
-            category: 'Poultry',
-          ));
+        : (contract != null
+            ? MarketplaceTradeItem(
+                id: contract.id,
+                title: contract.title,
+                batchNumber: contract.batchOrUnit,
+                riskBadge: contract.statusBadge,
+                location: contract.location,
+                inputAdvance: contract.inputAdvancePaid,
+                marketPriceRef: contract.marketPriceRef,
+                duration: contract.duration,
+                bookingPercentage: 1.0,
+                unitsBooked: 100,
+                totalUnits: 100,
+                unitsLeft: 0,
+                category: 'Contract',
+              )
+            : MarketplaceTradeItem(
+                id: 'trade_batch24',
+                title: '100 Broiler Birds',
+                batchNumber: 'Batch #24',
+                riskBadge: 'Low risk',
+                location: 'Namakkal, Tamil Nadu',
+                inputAdvance: 12500,
+                marketPriceRef: 16500,
+                duration: '4 mo',
+                bookingPercentage: 0.78,
+                unitsBooked: 78,
+                totalUnits: 100,
+                unitsLeft: 22,
+                category: 'Poultry',
+              )));
 
     final isFpc = GetStorage().read(LocalStorageKeyStrings.userType)?.toString().toLowerCase() == 'fpc';
 
@@ -59,7 +77,7 @@ class TradeDetailScreen extends StatelessWidget {
           body: Stack(
             children: [
               SingleChildScrollView(
-                padding: const EdgeInsets.only(bottom: 100),
+                padding: EdgeInsets.only(bottom: isBooked ? 30 : 100),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -100,90 +118,91 @@ class TradeDetailScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    boxShadow: [
-                      BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, -4)),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        flex: 4,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Input advance payable',
-                              style: TextStyle(color: Color(0xFF6B7280), fontSize: 12, fontWeight: FontWeight.w500),
-                            ),
-                            Text(
-                              '₹${trade.inputAdvance.toInt()}',
-                              style: const TextStyle(color: Color(0xFF111827), fontSize: 18, fontWeight: FontWeight.bold),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        flex: 6,
-                        child: isFpc
-                            ? Row(
-                                children: [
-                                  Expanded(
-                                    child: OutlinedButton(
-                                      onPressed: () => AppRouter.push(AppRoutes.createTrade, extra: apiTrade),
-                                      style: OutlinedButton.styleFrom(
-                                        foregroundColor: const Color(0xFF1F2937),
-                                        side: const BorderSide(color: Color(0xFFD1D5DB)),
-                                        padding: const EdgeInsets.symmetric(vertical: 14),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                      ),
-                                      child: const Text('Edit Deal', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: ElevatedButton(
-                                      onPressed: () async {
-                                        final id = apiTrade?.id ?? trade.id;
-                                        final ok = await controller.deleteExistingTrade(id);
-                                        if (ok) AppRouter.pop();
-                                      },
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: const Color(0xFFEF4444),
-                                        foregroundColor: Colors.white,
-                                        padding: const EdgeInsets.symmetric(vertical: 14),
-                                        elevation: 0,
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                      ),
-                                      child: const Text('Delete', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : ElevatedButton(
-                                onPressed: () => AppRouter.push(AppRoutes.forwardPurchaseAgreement, extra: trade),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF10B981),
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                ),
-                                child: const Text('Book this trade', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              if (!isBooked)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      boxShadow: [
+                        BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, -4)),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: 4,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Input advance payable',
+                                style: TextStyle(color: Color(0xFF6B7280), fontSize: 12, fontWeight: FontWeight.w500),
                               ),
-                      ),
-                    ],
+                              Text(
+                                '₹${trade.inputAdvance.toInt()}',
+                                style: const TextStyle(color: Color(0xFF111827), fontSize: 18, fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          flex: 6,
+                          child: isFpc
+                              ? Row(
+                                  children: [
+                                    Expanded(
+                                      child: OutlinedButton(
+                                        onPressed: () => AppRouter.push(AppRoutes.createTrade, extra: apiTrade),
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: const Color(0xFF1F2937),
+                                          side: const BorderSide(color: Color(0xFFD1D5DB)),
+                                          padding: const EdgeInsets.symmetric(vertical: 14),
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        ),
+                                        child: const Text('Edit Deal', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: ElevatedButton(
+                                        onPressed: () async {
+                                          final id = apiTrade?.id ?? trade.id;
+                                          final ok = await controller.deleteExistingTrade(id);
+                                          if (ok) AppRouter.pop();
+                                        },
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: const Color(0xFFEF4444),
+                                          foregroundColor: Colors.white,
+                                          padding: const EdgeInsets.symmetric(vertical: 14),
+                                          elevation: 0,
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        ),
+                                        child: const Text('Delete', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : ElevatedButton(
+                                  onPressed: () => AppRouter.push(AppRoutes.forwardPurchaseAgreement, extra: trade),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF10B981),
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(vertical: 14),
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  ),
+                                  child: const Text('Book this trade', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         );
@@ -420,15 +439,15 @@ class TradeDetailScreen extends StatelessWidget {
   Widget _buildTabContent(TradesController controller, MarketplaceTradeItem trade) {
     return Obx(() {
       if (controller.selectedDetailTab.value == 'Timeline') {
-        return _buildTimelineView();
+        return _buildTimelineView(controller);
       } else if (controller.selectedDetailTab.value == 'Docs') {
         return _buildDocsView();
       }
-      return _buildOverviewContent(trade);
+      return _buildOverviewContent(controller, trade);
     });
   }
 
-  Widget _buildOverviewContent(MarketplaceTradeItem trade) {
+  Widget _buildOverviewContent(TradesController controller, MarketplaceTradeItem trade) {
     final dynamicDesc = (trade.description?.trim().isNotEmpty == true)
         ? trade.description!
         : (trade.rawTradeModel?.description.trim().isNotEmpty == true
@@ -447,22 +466,107 @@ class TradeDetailScreen extends StatelessWidget {
           dynamicDesc,
           style: const TextStyle(color: Color(0xFF4B5563), fontSize: 14, height: 1.5),
         ),
+        if (isBooked) ...[
+          const SizedBox(height: 24),
+          _buildFarmerPostsSection(controller),
+        ],
       ],
     );
   }
 
-  Widget _buildTimelineView() {
+  Widget _buildTimelineView(TradesController controller) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: const [
-        Text(
+      children: [
+        if (isBooked) ...[
+          _buildFarmerPostsSection(controller),
+          const SizedBox(height: 24),
+        ],
+        const Text(
           'Grow-out Cycle Schedule',
           style: TextStyle(color: Color(0xFF111827), fontSize: 16, fontWeight: FontWeight.bold),
         ),
-        SizedBox(height: 12),
-        Text('• Day 1: Chick placement and vaccination\n• Day 14: First weight check and health inspection\n• Day 28: Feed transition phase\n• Day 42: Final fattening audit\n• Day 45: Harvest and settlement processing',
+        const SizedBox(height: 12),
+        const Text(
+          '• Day 1: Chick placement and vaccination\n• Day 14: First weight check and health inspection\n• Day 28: Feed transition phase\n• Day 42: Final fattening audit\n• Day 45: Harvest and settlement processing',
           style: TextStyle(color: Color(0xFF4B5563), fontSize: 14, height: 1.6),
         ),
+      ],
+    );
+  }
+
+  Widget _buildFarmerPostsSection(TradesController controller) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Farmer Posts & Updates',
+          style: TextStyle(color: Color(0xFF111827), fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 12),
+        Obx(() {
+          if (controller.recentUpdates.isEmpty) {
+            return Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE5E7EB)),
+              ),
+              child: const Text(
+                'No updates posted by farmer yet for this cycle.',
+                style: TextStyle(color: Color(0xFF6B7280), fontSize: 13),
+              ),
+            );
+          }
+          return ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: controller.recentUpdates.length,
+            itemBuilder: (context, index) {
+              final update = controller.recentUpdates[index];
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 4)),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 14,
+                          backgroundColor: const Color(0xFFD1FAE5),
+                          child: Text(
+                            update.authorInitials,
+                            style: const TextStyle(color: Color(0xFF065F46), fontSize: 11, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${update.authorName} - ${update.dayLabel} • ${update.updateType}',
+                          style: const TextStyle(color: Color(0xFF111827), fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      update.caption,
+                      style: const TextStyle(color: Color(0xFF4B5563), fontSize: 13, height: 1.4),
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        }),
       ],
     );
   }

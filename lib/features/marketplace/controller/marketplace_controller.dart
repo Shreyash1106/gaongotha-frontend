@@ -65,12 +65,17 @@ class MarketplaceController extends GetxController {
   }
 
   void _updateFromLiveTrades(List<TradeModel> trades) {
-    if (trades.isEmpty) {
+    final tradesCtrl = Get.isRegistered<TradesController>() ? Get.find<TradesController>() : null;
+    final bookedIds = tradesCtrl?.bookedTradeIds ?? <String>{};
+
+    final filtered = trades.where((t) => !bookedIds.contains(t.id)).toList();
+
+    if (filtered.isEmpty) {
       trendingTrades.clear();
       closingSoonTrades.clear();
       return;
     }
-    final liveItems = trades.map((t) => MarketplaceTradeItem(
+    final liveItems = filtered.map((t) => MarketplaceTradeItem(
           id: t.id,
           title: t.title,
           batchNumber: t.lotIdentifier.isNotEmpty ? t.lotIdentifier : 'Lot #${t.id.substring(0, t.id.length > 4 ? 4 : t.id.length)}',
@@ -102,6 +107,9 @@ class MarketplaceController extends GetxController {
       // Listen to reactive updates from backend
       ever(tradesCtrl.allTrades, (List<TradeModel> trades) {
         _updateFromLiveTrades(trades);
+      });
+      ever(tradesCtrl.bookedTradeIds, (_) {
+        _updateFromLiveTrades(tradesCtrl.allTrades);
       });
 
       if (tradesCtrl.allTrades.isNotEmpty) {

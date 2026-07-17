@@ -41,6 +41,7 @@ class EndPoint {
   /// ---------------------- TRADES MODULE ----------------------
   static const String tradesUrl = "/gaongotha/api/trades";
   static String tradeByIdUrl(String tradeId) => "/gaongotha/api/trades/$tradeId";
+  static const String bookTradesUrl = "/gaongotha/api/book-trades";
 
   /// ---------------------- CATEGORIES MODULE ----------------------
   static const String categoriesUrl = "/gaongotha/api/categories";

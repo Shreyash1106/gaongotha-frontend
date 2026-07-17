@@ -14,6 +14,8 @@ import '../../../features/booking/view/payment_screen.dart';
 import '../../../features/booking/view/trade_booked_success_screen.dart';
 import '../../../features/trades/view/create_trade_screen.dart';
 import '../../../features/trades/model/trade_model.dart';
+import '../../../features/trades/controller/trades_controller.dart';
+import '../../../features/admin_dashboard/view/admin_dashboard_screen.dart';
 
 class MainRoutesModel extends RouteModule {
   @override
@@ -21,6 +23,11 @@ class MainRoutesModel extends RouteModule {
 
   @override
   List<RouteBase> get routes => [
+        GoRoute(
+          path: AppRoutes.adminDashboard,
+          name: AppRoutes.adminDashboard,
+          builder: (context, state) => const AdminDashboardScreen(),
+        ),
         GoRoute(
           path: AppRoutes.fpcDashboard,
           name: AppRoutes.fpcDashboard,
@@ -48,11 +55,28 @@ class MainRoutesModel extends RouteModule {
           path: AppRoutes.tradeDetail,
           name: AppRoutes.tradeDetail,
           builder: (context, state) {
-            final tradeItem = state.extra is MarketplaceTradeItem
-                ? state.extra as MarketplaceTradeItem
-                : null;
-            final apiTrade = state.extra is TradeModel ? state.extra as TradeModel : null;
-            return TradeDetailScreen(tradeItem: tradeItem, apiTrade: apiTrade);
+            MarketplaceTradeItem? tradeItem;
+            TradeModel? apiTrade;
+            bool isBooked = false;
+            BuyerContractItem? contract;
+
+            if (state.extra is Map) {
+              final map = state.extra as Map;
+              if (map['tradeItem'] is MarketplaceTradeItem) tradeItem = map['tradeItem'];
+              if (map['apiTrade'] is TradeModel) apiTrade = map['apiTrade'];
+              if (map['isBooked'] is bool) isBooked = map['isBooked'];
+              if (map['contract'] is BuyerContractItem) contract = map['contract'];
+            } else if (state.extra is MarketplaceTradeItem) {
+              tradeItem = state.extra as MarketplaceTradeItem;
+            } else if (state.extra is TradeModel) {
+              apiTrade = state.extra as TradeModel;
+            }
+            return TradeDetailScreen(
+              tradeItem: tradeItem,
+              apiTrade: apiTrade,
+              isBooked: isBooked,
+              contract: contract,
+            );
           },
         ),
         GoRoute(

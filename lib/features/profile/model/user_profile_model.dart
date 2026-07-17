@@ -114,9 +114,9 @@ class User {
         phone: (json["phone"] ?? json["phone_no"] ?? json["phone_number"] ?? json["mobile"] ?? json["contact"])?.toString(),
         status: json["status"]?.toString(),
         gender: json["gender"]?.toString(),
-        dateOfBirth: json["date_of_birth"] == null
+        dateOfBirth: (json["date_of_birth"] ?? json["dob"]) == null
             ? null
-            : DateTime.tryParse(json["date_of_birth"].toString()),
+            : DateTime.tryParse((json["date_of_birth"] ?? json["dob"]).toString()),
         profileImage: json["profile_image"]?.toString(),
         userMappings: json["user_mappings"] == null || json["user_mappings"] is! List
             ? []
@@ -160,12 +160,20 @@ class User {
         address: json["address"]?.toString(),
         adharId: (json["adhar_id"] ?? json["adharNumber"])?.toString(),
         uploadAdharPhoto: (json["upload_adhar_photo"] ?? json["upload_aadhaar_photo"])?.toString(),
-        dob: json["dob"]?.toString(),
-        occupation: json["occupation"]?.toString(),
-        aadhaarNumber: (json["aadhaar_number"] ?? json["aadhaarNumber"])?.toString(),
-        panNumber: json["pan_number"]?.toString(),
-        kycStatus: json["kyc_status"]?.toString(),
-        kycVerified: json["kyc_verified"] is bool ? json["kyc_verified"] : (json["kyc_verified"]?.toString() == 'true'),
+        dob: (json["dob"] ?? json["date_of_birth"])?.toString(),
+        occupation: (json["occupation"] ?? json["buyer_occupation"] ?? json["work"] ?? json["profession"])?.toString(),
+        aadhaarNumber: (json["aadhaar_number"] ?? json["aadhaarNumber"] ?? json["adhar_id"] ?? json["adhar_number"] ?? json["aadhaar"])?.toString(),
+        panNumber: (json["pan_number"] ?? json["panNumber"] ?? json["pan"])?.toString(),
+        kycStatus: (json["kyc_status"] ?? json["kycStatus"] ?? json["status"] ?? json["approval_status"])?.toString(),
+        kycVerified: json["kyc_verified"] is bool
+            ? json["kyc_verified"]
+            : (json["kycVerified"] is bool
+                ? json["kycVerified"]
+                : (json["kyc_verified"]?.toString().toLowerCase() == 'true' ||
+                    json["kycVerified"]?.toString().toLowerCase() == 'true' ||
+                    json["is_verified"] == true ||
+                    json["status"]?.toString().toLowerCase() == 'completed' ||
+                    json["status"]?.toString().toLowerCase() == 'approved')),
       );
 
   Map<String, dynamic> toJson() => {

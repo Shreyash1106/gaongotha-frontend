@@ -38,6 +38,15 @@ class ProfileRepositoryImpl implements ProfileRepository {
             storage.read('user_id')?.toString() ??
             storage.read('id')?.toString() ??
             '');
+
+    final userType = (storage.read('userType') ?? storage.read(LocalStorageKeyStrings.userType) ?? '').toString().toLowerCase();
+    final roleName = (storage.read('role_name') ?? storage.read('roleName') ?? '').toString().toLowerCase();
+    final roleIdVal = (storage.read('role_id') ?? storage.read(LocalStorageKeyStrings.roleId) ?? '').toString().toLowerCase();
+
+    final isFpc = userType == 'fpc' || roleName == 'fpc' || roleIdVal == '7bbdd707-8b38-45cf-bf9e-4742a92e30f1';
+    final isFarmer = userType == 'farmer' || userType == 'farmer_partner' || roleName == 'farmer' || roleName == 'farmer_partner' || roleIdVal == '3a3e8b9d-a6c7-47ee-922d-9a28268fcc6d' || roleIdVal == '1edb172b-5248-4720-b60c-d39c74ec3b56';
+    final isBuyer = userType == 'buyer' || roleName == 'buyer' || roleIdVal == 'afa045f8-0252-4c01-b7b5-b1421831f1aa';
+
     dynamic response;
 
     try {
@@ -47,21 +56,32 @@ class ProfileRepositoryImpl implements ProfileRepository {
     }
 
     if (response == null || (response is Map && (response.containsKey('error') || response['success'] == false))) {
-      final userType = (storage.read('userType') ?? storage.read(LocalStorageKeyStrings.userType) ?? '').toString().toLowerCase();
-      final roleName = (storage.read('role_name') ?? '').toString().toLowerCase();
-      final isFarmer = userType == 'farmer' || userType == 'farmer_partner' || roleName == 'farmer' || roleName == 'farmer_partner';
-
       if (isFarmer) {
-        final farmerId = storage.read('role_id')?.toString() ??
-            storage.read(LocalStorageKeyStrings.roleId)?.toString() ??
-            storage.read('farmer_id')?.toString() ??
+        final farmerId = storage.read('farmer_id')?.toString() ??
             currentUserId;
         try {
           response = await _networkService.getRequest("/gaongotha/api/farmers/$farmerId");
         } catch (e) {
           LoggerService.log("Error fetching /farmers/$farmerId: $e");
         }
+      } else if (isFpc) {
+        final fpcId = storage.read('fpc_id')?.toString() ??
+            currentUserId;
+        try {
+          response = await _networkService.getRequest("/gaongotha/api/fpc/$fpcId");
+        } catch (e) {
+          LoggerService.log("Error fetching /fpc/$fpcId: $e");
+        }
+      } else if (isBuyer) {
+        final buyerId = storage.read('buyer_id')?.toString() ??
+            currentUserId;
+        try {
+          response = await _networkService.getRequest("/gaongotha/api/buyers/$buyerId");
+        } catch (e) {
+          LoggerService.log("Error fetching /buyers/$buyerId: $e");
+        }
       }
+
       if (response == null || (response is Map && (response.containsKey('error') || response['success'] == false))) {
         try {
           response = await _networkService.getRequest(EndPoint.getUserProfile(clientId, currentUserId));
@@ -73,65 +93,122 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
     if (response != null && response is Map<String, dynamic>) {
       try {
-        if (response.containsKey('data') && response['data'] != null) {
-          final dataObj = response['data'];
-          if (dataObj is Map<String, dynamic>) {
-            Map<String, dynamic> userMap = {};
-            if (dataObj.containsKey('user') && dataObj['user'] != null && dataObj['user'] is Map<String, dynamic>) {
-              userMap = Map<String, dynamic>.from(dataObj['user'] as Map<String, dynamic>);
-            } else {
-              userMap = Map<String, dynamic>.from(dataObj);
-            }
+        Map<String, dynamic> mergedMap = {};
 
-            // Merge details from nested 'profile' map (where FPC/Farmer specific fields live)
-            if (dataObj.containsKey('profile') && dataObj['profile'] != null && dataObj['profile'] is Map<String, dynamic>) {
-              final profileMap = dataObj['profile'] as Map<String, dynamic>;
-              profileMap.forEach((key, value) {
-                if (value != null && value.toString().trim().isNotEmpty && value.toString() != 'null') {
-                  userMap.putIfAbsent(key, () => value);
+        void extractAndMerge(dynamic resp) {
+          if (resp == null || resp is! Map<String, dynamic>) return;
+          if (resp.containsKey('error') || resp['success'] == false) return;
+
+          dynamic target = resp;
+          if (resp.containsKey('data') && resp['data'] != null && resp['data'] is Map<String, dynamic>) {
+            target = resp['data'];
+          } else if (resp.containsKey('user') && resp['user'] != null && resp['user'] is Map<String, dynamic>) {
+            target = resp['user'];
+          }
+
+          if (target is Map<String, dynamic>) {
+            if (target.containsKey('user') && target['user'] != null && target['user'] is Map<String, dynamic>) {
+              (target['user'] as Map<String, dynamic>).forEach((k, v) {
+                if (v != null && v.toString().trim().isNotEmpty && v.toString() != 'null') {
+                  mergedMap[k] = v;
                 }
               });
-
-              // Ensure address is set from profile
-              final addressVal = profileMap['address'] ?? profileMap['office_address'] ?? profileMap['location'] ?? profileMap['city'];
-              if (addressVal != null && addressVal.toString().trim().isNotEmpty) {
-                if (userMap['personal_details'] is Map<String, dynamic>) {
-                  (userMap['personal_details'] as Map<String, dynamic>).putIfAbsent('address', () => addressVal);
-                } else if (userMap['personal_details'] == null) {
-                  userMap['personal_details'] = {'address': addressVal};
-                }
-              }
-
-              // Ensure phone/mobile is populated
-              final phoneVal = profileMap['phone_number'] ?? profileMap['contact_number'] ?? profileMap['mobile'] ?? userMap['mobile'];
-              if (phoneVal != null && userMap['phone'] == null) {
-                userMap['phone'] = phoneVal;
-              }
-
-              // Ensure profile_image is picked up whether inside profile or user
-              if ((userMap['profile_image'] == null || userMap['profile_image'].toString().isEmpty) && profileMap['profile_image'] != null) {
-                userMap['profile_image'] = profileMap['profile_image'];
-              }
             }
-
-            // Also merge any top-level properties that aren't user or profile
-            dataObj.forEach((key, value) {
-              if (key != 'user' && key != 'profile' && value != null && value.toString() != 'null') {
-                userMap.putIfAbsent(key, () => value);
+            if (target.containsKey('profile') && target['profile'] != null && target['profile'] is Map<String, dynamic>) {
+              (target['profile'] as Map<String, dynamic>).forEach((k, v) {
+                if (v != null && v.toString().trim().isNotEmpty && v.toString() != 'null') {
+                  mergedMap[k] = v;
+                }
+              });
+            }
+            if (target.containsKey('buyerProfile') && target['buyerProfile'] != null && target['buyerProfile'] is Map<String, dynamic>) {
+              (target['buyerProfile'] as Map<String, dynamic>).forEach((k, v) {
+                if (v != null && v.toString().trim().isNotEmpty && v.toString() != 'null') {
+                  mergedMap[k] = v;
+                }
+              });
+            }
+            if (target.containsKey('fpc') && target['fpc'] != null && target['fpc'] is Map<String, dynamic>) {
+              (target['fpc'] as Map<String, dynamic>).forEach((k, v) {
+                if (v != null && v.toString().trim().isNotEmpty && v.toString() != 'null') {
+                  mergedMap[k] = v;
+                }
+              });
+            }
+            if (target.containsKey('kyc') && target['kyc'] != null && target['kyc'] is Map<String, dynamic>) {
+              (target['kyc'] as Map<String, dynamic>).forEach((k, v) {
+                if (v != null && v.toString().trim().isNotEmpty && v.toString() != 'null') {
+                  mergedMap[k] = v;
+                }
+              });
+            }
+            target.forEach((k, v) {
+              if (k != 'user' && k != 'profile' && k != 'buyerProfile' && k != 'fpc' && k != 'kyc' && v != null && v.toString().trim().isNotEmpty && v.toString() != 'null') {
+                mergedMap[k] = v;
               }
             });
-
-            return User.fromJson(userMap);
           }
-        } else if (response.containsKey('user') && response['user'] != null && response['user'] is Map<String, dynamic>) {
-          return User.fromJson(response['user'] as Map<String, dynamic>);
-        } else if (response.containsKey('id') || response.containsKey('first_name')) {
-          return User.fromJson(response);
         }
 
-        final profileModel = ProfileUserModel.fromJson(response);
-        if (profileModel.user != null) {
-          return profileModel.user!;
+        extractAndMerge(response);
+
+        if (mergedMap.isNotEmpty) {
+          final addressVal = mergedMap['address'] ?? mergedMap['office_address'] ?? mergedMap['location'] ?? mergedMap['city'];
+          if (addressVal != null && addressVal.toString().trim().isNotEmpty) {
+            if (mergedMap['personal_details'] is Map<String, dynamic>) {
+              (mergedMap['personal_details'] as Map<String, dynamic>).putIfAbsent('address', () => addressVal);
+            } else if (mergedMap['personal_details'] == null) {
+              mergedMap['personal_details'] = {'address': addressVal};
+            }
+          }
+
+          final phoneVal = mergedMap['phone_number'] ?? mergedMap['contact_number'] ?? mergedMap['mobile'] ?? mergedMap['phone'];
+          if (phoneVal != null && mergedMap['phone'] == null) {
+            mergedMap['phone'] = phoneVal;
+          }
+
+          if (isBuyer) {
+            if (mergedMap['occupation'] == null || mergedMap['occupation'].toString().trim().isEmpty || mergedMap['occupation'] == 'null') {
+              mergedMap['occupation'] = storage.read('occupation')?.toString() ?? storage.read('buyer_occupation')?.toString() ?? '--';
+            }
+            if (mergedMap['aadhaar_number'] == null || mergedMap['aadhaar_number'].toString().trim().isEmpty || mergedMap['aadhaar_number'] == 'null') {
+              mergedMap['aadhaar_number'] = storage.read('aadhaar_number')?.toString() ?? storage.read('aadhaarNumber')?.toString() ?? storage.read('adhar_id')?.toString() ?? '--';
+            }
+            if (mergedMap['pan_number'] == null || mergedMap['pan_number'].toString().trim().isEmpty || mergedMap['pan_number'] == 'null') {
+              mergedMap['pan_number'] = storage.read('pan_number')?.toString() ?? storage.read('panNumber')?.toString() ?? '--';
+            }
+            if (mergedMap['kyc_status'] == null || mergedMap['kyc_status'].toString().trim().isEmpty || mergedMap['kyc_status'] == 'null') {
+              mergedMap['kyc_status'] = storage.read('kyc_status')?.toString() ?? storage.read('kycStatus')?.toString() ?? 'PENDING';
+            }
+            if (mergedMap['kyc_verified'] == null) {
+              mergedMap['kyc_verified'] = storage.read('kyc_verified') == true || storage.read('kycVerified') == true || storage.read('kyc_verified')?.toString() == 'true';
+            }
+          } else if (isFpc) {
+            if (mergedMap['company_name'] == null || mergedMap['company_name'].toString().trim().isEmpty || mergedMap['company_name'] == 'null') {
+              mergedMap['company_name'] = storage.read('company_name')?.toString() ?? '--';
+            }
+            if (mergedMap['registration_number'] == null || mergedMap['registration_number'].toString().trim().isEmpty || mergedMap['registration_number'] == 'null') {
+              mergedMap['registration_number'] = storage.read('registration_number')?.toString() ?? '--';
+            }
+            if (mergedMap['gst_number'] == null || mergedMap['gst_number'].toString().trim().isEmpty || mergedMap['gst_number'] == 'null') {
+              mergedMap['gst_number'] = storage.read('gst_number')?.toString() ?? '--';
+            }
+            if (mergedMap['contact_person'] == null || mergedMap['contact_person'].toString().trim().isEmpty || mergedMap['contact_person'] == 'null') {
+              mergedMap['contact_person'] = storage.read('contact_person')?.toString() ?? '--';
+            }
+            if (mergedMap['operating_state'] == null || mergedMap['operating_state'].toString().trim().isEmpty || mergedMap['operating_state'] == 'null') {
+              mergedMap['operating_state'] = storage.read('operating_state')?.toString() ?? '--';
+            }
+          }
+
+          return User.fromJson(mergedMap);
+        }
+
+        if (response != null && response is Map<String, dynamic>) {
+          final profileModel = ProfileUserModel.fromJson(response);
+          if (profileModel.user != null) {
+            return profileModel.user!;
+          }
         }
       } catch (e) {
         LoggerService.log('Failed to parse user profile response: $e');
@@ -148,7 +225,19 @@ class ProfileRepositoryImpl implements ProfileRepository {
       lastName: lastName,
       email: storage.read('user_email')?.toString() ?? storage.read(LocalStorageKeyStrings.savedEmail)?.toString() ?? '--',
       phone: storage.read(LocalStorageKeyStrings.phoneNo)?.toString() ?? storage.read('user_phone')?.toString() ?? '--',
+      role: storage.read('userType')?.toString() ?? storage.read('role_name')?.toString() ?? '',
       companyName: storage.read('company_name')?.toString() ?? '--',
+      registrationNumber: storage.read('registration_number')?.toString() ?? '--',
+      gstNumber: storage.read('gst_number')?.toString() ?? '--',
+      contactPerson: storage.read('contact_person')?.toString() ?? '--',
+      operatingState: storage.read('operating_state')?.toString() ?? '--',
+      occupation: storage.read('occupation')?.toString() ?? storage.read('buyer_occupation')?.toString() ?? '--',
+      aadhaarNumber: storage.read('aadhaar_number')?.toString() ?? storage.read('aadhaarNumber')?.toString() ?? storage.read('adhar_id')?.toString() ?? '--',
+      panNumber: storage.read('pan_number')?.toString() ?? storage.read('panNumber')?.toString() ?? '--',
+      kycStatus: storage.read('kyc_status')?.toString() ?? storage.read('kycStatus')?.toString() ?? 'PENDING',
+      kycVerified: storage.read('kyc_verified') == true || storage.read('kycVerified') == true || storage.read('kyc_verified')?.toString() == 'true',
+      dob: storage.read('dob')?.toString() ?? storage.read('date_of_birth')?.toString() ?? '--',
+      gender: storage.read('gender')?.toString() ?? '--',
     );
   }
 
