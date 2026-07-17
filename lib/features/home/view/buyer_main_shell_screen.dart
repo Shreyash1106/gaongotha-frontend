@@ -8,6 +8,7 @@ import '../../trades/view/my_trades_screen.dart';
 import '../../explore/view/explore_screen.dart';
 import '../../profile/view/profile_screen.dart';
 import '../controller/home_controller.dart';
+import '../../../utils/constants/local_storage_key_strings.dart';
 import '../../../utils/widgets/exit_confirmation_wrapper.dart';
 
 class BuyerMainShellScreen extends StatefulWidget {
@@ -27,18 +28,21 @@ class _BuyerMainShellScreenState extends State<BuyerMainShellScreen> {
         return Obx(() {
           final role = controller.activeRole.value.toLowerCase();
           final storage = GetStorage();
-          final userType = (storage.read('userType') ?? role).toString().toLowerCase();
-          final roleName = (storage.read('role_name') ?? role).toString().toLowerCase();
-          final roleId = (storage.read('role_id') ?? role).toString().toLowerCase();
+          final userType = (storage.read(LocalStorageKeyStrings.userType) ?? storage.read('userType') ?? role).toString().toLowerCase();
+          final roleName = (storage.read('role_name') ?? storage.read('roleName') ?? role).toString().toLowerCase();
+          final roleId = (storage.read('role_id') ?? storage.read(LocalStorageKeyStrings.roleId) ?? role).toString().toLowerCase();
 
           if (userType == 'fpc' ||
               roleName == 'fpc' ||
+              role == 'fpc' ||
               roleId == '7bbdd707-8b38-45cf-bf9e-4742a92e30f1') {
             return const FpcDashboardScreen();
           } else if (userType == 'farmer' ||
               userType == 'farmer_partner' ||
               roleName == 'farmer' ||
               roleName == 'farmer_partner' ||
+              role == 'farmer' ||
+              role == 'farmer_partner' ||
               roleId == '3a3e8b9d-a6c7-47ee-922d-9a28268fcc6d' ||
               roleId == '1edb172b-5248-4720-b60c-d39c74ec3b56') {
             return const FarmerPartnerDashboardScreen();
@@ -52,15 +56,20 @@ class _BuyerMainShellScreenState extends State<BuyerMainShellScreen> {
 
   bool _isFarmerUser() {
     final storage = GetStorage();
-    final userType = (storage.read('userType') ?? '').toString().toLowerCase();
-    final roleName = (storage.read('role_name') ?? '').toString().toLowerCase();
-    final roleId = (storage.read('role_id') ?? '').toString().toLowerCase();
-    return userType == 'farmer' ||
+    final userType = (storage.read(LocalStorageKeyStrings.userType) ?? storage.read('userType') ?? '').toString().toLowerCase();
+    final roleName = (storage.read('role_name') ?? storage.read('roleName') ?? '').toString().toLowerCase();
+    final roleId = (storage.read('role_id') ?? storage.read(LocalStorageKeyStrings.roleId) ?? '').toString().toLowerCase();
+
+    if (userType == 'farmer' ||
         userType == 'farmer_partner' ||
         roleName == 'farmer' ||
         roleName == 'farmer_partner' ||
         roleId == '3a3e8b9d-a6c7-47ee-922d-9a28268fcc6d' ||
-        roleId == '1edb172b-5248-4720-b60c-d39c74ec3b56';
+        roleId == '1edb172b-5248-4720-b60c-d39c74ec3b56') {
+      return true;
+    }
+
+    return false;
   }
 
   @override

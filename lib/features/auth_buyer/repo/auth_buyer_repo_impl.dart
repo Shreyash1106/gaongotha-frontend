@@ -62,11 +62,17 @@ class AuthBuyerRepoImpl implements AuthBuyerRepo {
               (userMap['phone'] ?? emailOrPhone).toString());
         }
 
-        final roleId = (userMap['role_id'] ?? '').toString();
+        final roleId = (userMap['role_id'] != null && userMap['role_id'].toString().isNotEmpty)
+            ? userMap['role_id'].toString()
+            : 'afa045f8-0252-4c01-b7b5-b1421831f1aa';
+        final effectiveRoleName = roleName.isNotEmpty ? roleName : 'buyer';
 
         storage.write(LocalStorageKeyStrings.userType, 'buyer');
-        if (roleId.isNotEmpty) storage.write('role_id', roleId);
-        if (roleName.isNotEmpty) storage.write('role_name', roleName);
+        storage.write('userType', 'buyer');
+        storage.write('roleName', effectiveRoleName);
+        storage.write('role_name', effectiveRoleName);
+        storage.write('role_id', roleId);
+        storage.write(LocalStorageKeyStrings.roleId, roleId);
 
         final firstName = userMap['first_name'] ?? '';
         final lastName = userMap['last_name'] ?? '';
@@ -222,14 +228,26 @@ class AuthBuyerRepoImpl implements AuthBuyerRepo {
         final storage = GetStorage();
         storage.write(LocalStorageKeyStrings.isLogin, true);
         if (accessToken.isNotEmpty) {
-          storage.write(LocalStorageKeyStrings.accessToken, accessToken);
+          storage.write(LocalStorageKeyStrings.accessToken, "Bearer $accessToken");
+          storage.write('access_token', accessToken);
         }
         if (refreshToken.isNotEmpty) {
           storage.write(LocalStorageKeyStrings.refreshToken, refreshToken);
+          storage.write('refresh_token', refreshToken);
         }
         if (userMap is Map && userMap['id'] != null) {
           storage.write(LocalStorageKeyStrings.loggedInUserId, userMap['id'].toString());
         }
+        final fname = (userMap is Map && userMap['first_name'] != null) ? userMap['first_name'] : firstName;
+        final lname = (userMap is Map && userMap['last_name'] != null) ? userMap['last_name'] : lastName;
+        final fullName = "$fname $lname".trim();
+        storage.write('user_name', fullName.isNotEmpty ? fullName : 'Gaon Gotha Buyer');
+        storage.write(LocalStorageKeyStrings.userType, 'buyer');
+        storage.write('userType', 'buyer');
+        storage.write('roleName', 'buyer');
+        storage.write('role_name', 'buyer');
+        storage.write('role_id', 'afa045f8-0252-4c01-b7b5-b1421831f1aa');
+        storage.write(LocalStorageKeyStrings.roleId, 'afa045f8-0252-4c01-b7b5-b1421831f1aa');
         if (accessToken.isNotEmpty) {
           _networkService.updateAuthToken(accessToken);
         }

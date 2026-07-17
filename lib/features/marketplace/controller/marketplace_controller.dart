@@ -20,6 +20,7 @@ class MarketplaceTradeItem {
   final int unitsLeft;
   final String? timeRemainingBadge; // e.g. '3 days to book', '6 days to book'
   final String category; // 'Poultry', 'Crop fields', 'Dairy'
+  final String? description;
   final TradeModel? rawTradeModel;
 
   MarketplaceTradeItem({
@@ -37,16 +38,17 @@ class MarketplaceTradeItem {
     required this.unitsLeft,
     this.timeRemainingBadge,
     required this.category,
+    this.description,
     this.rawTradeModel,
   });
 }
 
 class MarketplaceController extends GetxController {
-  final searchController = TextEditingController();
-  final RxString selectedCategory = 'All'.obs; // 'All', 'Poultry', 'Crop fields', 'Dairy'
+  late TextEditingController searchController;
+  final RxString selectedCategory = 'All'.obs;
+  final RxString selectedCategoryId = ''.obs;
 
   final RxDouble walletBalance = 34500.0.obs;
-  final RxBool showProfileBanner = true.obs;
   final RxInt activeOrdersCount = 1.obs;
 
   // Booking closing soon filter
@@ -58,8 +60,37 @@ class MarketplaceController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    _loadMockTrades();
+    searchController = TextEditingController();
     _syncLiveTrades();
+  }
+
+  void _updateFromLiveTrades(List<TradeModel> trades) {
+    if (trades.isEmpty) {
+      trendingTrades.clear();
+      closingSoonTrades.clear();
+      return;
+    }
+    final liveItems = trades.map((t) => MarketplaceTradeItem(
+          id: t.id,
+          title: t.title,
+          batchNumber: t.lotIdentifier.isNotEmpty ? t.lotIdentifier : 'Lot #${t.id.substring(0, t.id.length > 4 ? 4 : t.id.length)}',
+          riskBadge: t.productionType.isNotEmpty ? t.productionType : 'Low risk',
+          location: 'Pune Region',
+          inputAdvance: t.inputAdvance,
+          marketPriceRef: t.estimatedMarketPrice,
+          duration: '${t.durationDays} days',
+          bookingPercentage: t.bookingPercentage,
+          unitsBooked: t.bookedSlots,
+          totalUnits: t.totalSlots > 0 ? t.totalSlots : 100,
+          unitsLeft: t.slotsRemaining,
+          timeRemainingBadge: 'Active Deal',
+          category: t.breedOrVariety.isNotEmpty ? t.breedOrVariety : 'Poultry',
+          description: t.description,
+          rawTradeModel: t,
+        )).toList();
+
+    trendingTrades.assignAll(liveItems);
+    closingSoonTrades.assignAll(liveItems);
   }
 
   Future<void> _syncLiveTrades() async {
@@ -67,30 +98,28 @@ class MarketplaceController extends GetxController {
       final tradesCtrl = Get.isRegistered<TradesController>()
           ? Get.find<TradesController>()
           : Get.put(TradesController());
-      await tradesCtrl.fetchTrades();
-      if (tradesCtrl.allTrades.isNotEmpty) {
-        final liveItems = tradesCtrl.allTrades.map((t) => MarketplaceTradeItem(
-              id: t.id,
-              title: t.title,
-              batchNumber: t.lotIdentifier,
-              riskBadge: t.productionType,
-              location: 'Pune Region',
-              inputAdvance: t.inputAdvance,
-              marketPriceRef: t.estimatedMarketPrice,
-              duration: '${t.durationDays} days',
-              bookingPercentage: t.bookingPercentage,
-              unitsBooked: t.bookedSlots,
-              totalUnits: t.totalSlots,
-              unitsLeft: t.slotsRemaining,
-              timeRemainingBadge: 'Active Deal',
-              category: t.breedOrVariety,
-              rawTradeModel: t,
-            )).toList();
 
-        trendingTrades.insertAll(0, liveItems);
+      // Listen to reactive updates from backend
+      ever(tradesCtrl.allTrades, (List<TradeModel> trades) {
+        _updateFromLiveTrades(trades);
+      });
+
+      if (tradesCtrl.allTrades.isNotEmpty) {
+        _updateFromLiveTrades(tradesCtrl.allTrades);
+      } else {
+        await tradesCtrl.fetchTrades();
+        if (tradesCtrl.allTrades.isNotEmpty) {
+          _updateFromLiveTrades(tradesCtrl.allTrades);
+        } else {
+          trendingTrades.clear();
+          closingSoonTrades.clear();
+        }
       }
     } catch (e) {
       debugPrint("Error syncing live trades in Marketplace: $e");
+      if (trendingTrades.isEmpty) {
+        _loadMockTrades();
+      }
     }
   }
 
@@ -149,16 +178,36 @@ class MarketplaceController extends GetxController {
     ]);
   }
 
-  void selectCategory(String category) {
-    selectedCategory.value = category;
+  void selectCategory(String name, String id) {
+    selectedCategory.value = name;
+    selectedCategoryId.value = id;
+    performSearch();
+  }
+
+  void onSearchQueryChanged(String query) {
+    if (query.isEmpty) {
+      performSearch();
+    }
+  }
+
+  Future<void> performSearch() async {
+    final query = searchController.text.trim();
+    final tradesCtrl = Get.isRegistered<TradesController>()
+        ? Get.find<TradesController>()
+        : Get.put(TradesController());
+
+    // Use category_id (UUID) if one is selected, otherwise no filter
+    final catId = selectedCategoryId.value.trim();
+    final hasCategory = selectedCategory.value != 'All' && catId.isNotEmpty;
+
+    await tradesCtrl.searchTrades(
+      title: query.isNotEmpty ? query : null,
+      categoryId: hasCategory ? catId : null,
+    );
   }
 
   void selectClosingFilter(String filter) {
     selectedClosingFilter.value = filter;
-  }
-
-  void dismissProfileBanner() {
-    showProfileBanner.value = false;
   }
 
   void navigateToTradeDetail(MarketplaceTradeItem trade) {

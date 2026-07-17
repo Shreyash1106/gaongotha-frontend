@@ -133,9 +133,11 @@ class ProfileController extends GetxController {
       final storage = GetStorage();
       final effectiveClientId =
           clientId ?? storage.read(LocalStorageKeyStrings.clientId);
-      final userId = storage.read(LocalStorageKeyStrings.loggedInUserId);
+      final userId = storage.read(LocalStorageKeyStrings.loggedInUserId)?.toString() ??
+          storage.read('user_id')?.toString() ??
+          storage.read('id')?.toString();
 
-      if (userId == null) {
+      if (userId == null || userId.isEmpty) {
         isLoading = false;
         update([loadingId]);
         return '';
@@ -232,8 +234,24 @@ class ProfileController extends GetxController {
       update([profileHeaderId, profileDataId, loadingId]);
       return roleId;
     } catch (e) {
+      final storage = GetStorage();
+      if (userName.isEmpty) {
+        userName = storage.read('user_name')?.toString() ?? 'Member';
+      }
+      if (email.isEmpty || email == '--') {
+        email = storage.read('user_email')?.toString() ?? storage.read(LocalStorageKeyStrings.savedEmail)?.toString() ?? '--';
+      }
+      if (contact.isEmpty || contact == '--') {
+        contact = storage.read(LocalStorageKeyStrings.phoneNo)?.toString() ?? storage.read('user_phone')?.toString() ?? '--';
+      }
+      if (companyName.isEmpty) {
+        companyName = storage.read('company_name')?.toString() ?? '--';
+      }
+      if (address.isEmpty || address == '--') {
+        address = storage.read('user_address')?.toString() ?? storage.read('address')?.toString() ?? '--';
+      }
       isLoading = false;
-      update([loadingId]);
+      update([profileHeaderId, profileDataId, loadingId]);
       if (e is DioException) {
         DioExceptionHandler.instance.handle(e);
       }
@@ -468,21 +486,23 @@ class ProfileController extends GetxController {
   }) async {
     try {
       final storage = GetStorage();
+      final clientId = storage.read(LocalStorageKeyStrings.clientId) ?? "";
       final userId = storage.read(LocalStorageKeyStrings.loggedInUserId);
       if (userId == null) return;
 
       isLoading = true;
       update([loadingId]);
 
-      final uploadedKey = await _profileRepository.uploadImage(
+      final success = await _profileRepository.updateProfileImage(
+        clientId,
         userId,
         imagePath,
         fileBytes: imageBytes,
         fileName: fileName,
       );
 
-      if (uploadedKey != null && uploadedKey.isNotEmpty) {
-        profileImage = uploadedKey;
+      if (success) {
+        await loadUserData();
       }
     } catch (e) {
       LoggerService.log('Failed to upload profile image: $e');

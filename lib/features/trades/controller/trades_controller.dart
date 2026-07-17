@@ -88,7 +88,7 @@ class TradesController extends GetxController {
 
   // Post Update form
   final RxString selectedUpdateType = 'Photo'.obs; // 'Text', 'Photo', 'Video', 'Milestone'
-  final captionController = TextEditingController();
+  late TextEditingController captionController;
   final RxString attachedMediaPath = ''.obs;
   final RxBool isSubmittingUpdate = false.obs;
 
@@ -102,6 +102,7 @@ class TradesController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    captionController = TextEditingController();
     _loadInitialData();
     fetchTrades();
     fetchCategories();
@@ -134,18 +135,26 @@ class TradesController extends GetxController {
     }
   }
 
-  Future<void> fetchTrades() async {
+  Future<void> fetchTrades({Map<String, dynamic>? queryParameters}) async {
     if (repo == null) return;
     try {
       isLoadingTrades.value = true;
-      final fetched = await repo!.getAllTrades();
+      final fetched = await repo!.getAllTrades(queryParameters: queryParameters);
       allTrades.assignAll(fetched);
 
       final storage = GetStorage();
       final currentUserId = storage.read(LocalStorageKeyStrings.loggedInUserId)?.toString() ?? '';
       final userType = (storage.read(LocalStorageKeyStrings.userType) ?? '').toString().toLowerCase();
+      final roleName = (storage.read('roleName') ?? storage.read('role_name') ?? '').toString().toLowerCase();
+      final isBuyer = userType == 'buyer' || roleName == 'buyer';
+      final isFarmer = userType == 'farmer' || userType == 'farmer_partner' || roleName == 'farmer' || roleName == 'farmer_partner';
+      final isFpc = userType == 'fpc' || roleName == 'fpc';
 
-      if (userType == 'fpc' || currentUserId.isNotEmpty) {
+      if (isBuyer) {
+        // Buyer sees all trades
+        fpcTrades.assignAll(allTrades);
+        farmerAssignedTrades.assignAll(allTrades);
+      } else if (isFpc) {
         fpcTrades.assignAll(
           allTrades.where((t) =>
               t.fpcId == currentUserId ||
@@ -156,7 +165,7 @@ class TradesController extends GetxController {
         fpcTrades.assignAll(allTrades);
       }
 
-      if (currentUserId.isNotEmpty) {
+      if (isFarmer && currentUserId.isNotEmpty) {
         if (farmersList.isEmpty) {
           await fetchFarmers();
         }
@@ -176,7 +185,7 @@ class TradesController extends GetxController {
             possibleIds.contains(t.createdBy)).toList();
 
         farmerAssignedTrades.assignAll(filtered);
-      } else {
+      } else if (!isBuyer) {
         farmerAssignedTrades.assignAll(allTrades);
       }
     } catch (e) {
@@ -184,6 +193,21 @@ class TradesController extends GetxController {
     } finally {
       isLoadingTrades.value = false;
     }
+  }
+
+  Future<void> searchTrades({
+    String? title,
+    String? categoryId,
+    String? productionType,
+    String? status,
+  }) async {
+    final params = <String, dynamic>{};
+    if (title != null && title.trim().isNotEmpty) params['title'] = title.trim();
+    if (categoryId != null && categoryId.trim().isNotEmpty) params['category_id'] = categoryId.trim();
+    if (productionType != null && productionType.trim().isNotEmpty) params['production_type'] = productionType.trim();
+    if (status != null && status.trim().isNotEmpty) params['trade_status'] = status.trim();
+
+    await fetchTrades(queryParameters: params.isNotEmpty ? params : null);
   }
 
   String _extractErrorMessage(dynamic e) {

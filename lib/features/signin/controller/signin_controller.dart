@@ -242,6 +242,8 @@ class SigninController extends GetxController {
           if (userMap['id'] != null) {
             String userId = userMap['id'].toString();
             GetStorage().write(LocalStorageKeyStrings.loggedInUserId, userId);
+            GetStorage().write('user_id', userId);
+            GetStorage().write('id', userId);
           }
 
           final roleIdVal = (userMap['role_id'] ?? data['role_id'] ?? '').toString();

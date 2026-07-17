@@ -30,6 +30,8 @@ class TradeDetailScreen extends StatelessWidget {
             totalUnits: apiTrade!.totalSlots,
             unitsLeft: apiTrade!.slotsRemaining,
             category: apiTrade!.breedOrVariety,
+            description: apiTrade!.description,
+            rawTradeModel: apiTrade,
           )
         : MarketplaceTradeItem(
             id: 'trade_batch24',
@@ -427,17 +429,23 @@ class TradeDetailScreen extends StatelessWidget {
   }
 
   Widget _buildOverviewContent(MarketplaceTradeItem trade) {
+    final dynamicDesc = (trade.description?.trim().isNotEmpty == true)
+        ? trade.description!
+        : (trade.rawTradeModel?.description.trim().isNotEmpty == true
+            ? trade.rawTradeModel!.description
+            : 'No description available for this trade.');
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: const [
-        Text(
+      children: [
+        const Text(
           'About this trade',
           style: TextStyle(color: Color(0xFF111827), fontSize: 16, fontWeight: FontWeight.bold),
         ),
-        SizedBox(height: 8),
+        const SizedBox(height: 8),
         Text(
-          'This contract gives you economic ownership of 100 broiler birds for a 4-month grow-out cycle. AgriExec Partners Pvt Ltd sources the day-old chicks and appoints a local farmer-operator in Namakkal to raise them under climate-controlled, traceable conditions. At the end of the batch, birds are sold at market price and net proceeds are credited directly to your bank account or wallet.',
-          style: TextStyle(color: Color(0xFF4B5563), fontSize: 14, height: 1.5),
+          dynamicDesc,
+          style: const TextStyle(color: Color(0xFF4B5563), fontSize: 14, height: 1.5),
         ),
       ],
     );

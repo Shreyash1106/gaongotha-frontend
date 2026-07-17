@@ -4,6 +4,8 @@ import 'package:get_storage/get_storage.dart';
 import '../../../../utils/navigation/app_routes.dart';
 import '../../../../utils/navigation/route_manager.dart';
 import '../../profile/controller/profile_controller.dart';
+import '../../trades/controller/trades_controller.dart';
+import '../../trades/model/category_model.dart';
 import '../controller/marketplace_controller.dart';
 
 class MarketplaceScreen extends StatelessWidget {
@@ -28,7 +30,6 @@ class MarketplaceScreen extends StatelessWidget {
                       children: [
                         _buildSearchBar(controller),
                         const SizedBox(height: 16),
-                        _buildProfileBanner(controller),
                         _buildActiveOrdersStrip(controller),
                         const SizedBox(height: 18),
                         _buildCategoryFilters(controller),
@@ -60,7 +61,7 @@ class MarketplaceScreen extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           GetBuilder<ProfileController>(
-            init: Get.isRegistered<ProfileController>() ? Get.find<ProfileController>() : ProfileController(),
+            init: Get.find<ProfileController>(),
             id: ProfileController.profileHeaderId,
             builder: (profileCtrl) {
               final storedName = GetStorage().read('user_name');
@@ -102,6 +103,8 @@ class MarketplaceScreen extends StatelessWidget {
   Widget _buildSearchBar(MarketplaceController controller) {
     return TextField(
       controller: controller.searchController,
+      onChanged: (val) => controller.onSearchQueryChanged(val),
+      onSubmitted: (val) => controller.performSearch(),
       decoration: InputDecoration(
         hintText: 'Search trades, categories',
         hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
@@ -123,37 +126,6 @@ class MarketplaceScreen extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
       ),
     );
-  }
-
-  Widget _buildProfileBanner(MarketplaceController controller) {
-    return Obx(() {
-      if (!controller.showProfileBanner.value) return const SizedBox.shrink();
-      return Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: const Color(0xFFECFDF5),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFA7F3D0)),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.person_outline, color: Color(0xFF065F46), size: 20),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Text(
-                'Complete your profile — 2 steps left',
-                style: TextStyle(color: Color(0xFF065F46), fontSize: 13, fontWeight: FontWeight.w600),
-              ),
-            ),
-            GestureDetector(
-              onTap: () => controller.dismissProfileBanner(),
-              child: const Icon(Icons.close, color: Color(0xFF065F46), size: 18),
-            ),
-          ],
-        ),
-      );
-    });
   }
 
   Widget _buildActiveOrdersStrip(MarketplaceController controller) {
@@ -192,15 +164,53 @@ class MarketplaceScreen extends StatelessWidget {
   }
 
   Widget _buildCategoryFilters(MarketplaceController controller) {
-    final categories = ['All', 'Poultry', 'Crop fields', 'Dairy'];
+    final tradesCtrl = Get.isRegistered<TradesController>()
+        ? Get.find<TradesController>()
+        : Get.put(TradesController());
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Obx(() {
+        final categories = <CategoryModel>[
+          CategoryModel(id: '', name: 'All'),
+          ...tradesCtrl.categoriesList,
+        ];
+
+        if (tradesCtrl.categoriesList.isEmpty) {
+          final fallback = ['All', 'Poultry', 'Crop fields', 'Dairy'];
+          return Row(
+            children: fallback.map((cat) {
+              final isSelected = controller.selectedCategory.value == cat;
+              return GestureDetector(
+                onTap: () => controller.selectCategory(cat, ''),
+                child: Container(
+                  margin: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: isSelected ? const Color(0xFF10B981) : Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: isSelected ? const Color(0xFF10B981) : const Color(0xFFE5E7EB),
+                    ),
+                  ),
+                  child: Text(
+                    cat,
+                    style: TextStyle(
+                      color: isSelected ? Colors.white : const Color(0xFF4B5563),
+                      fontSize: 13,
+                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          );
+        }
+
         return Row(
           children: categories.map((cat) {
-            final isSelected = controller.selectedCategory.value == cat;
+            final isSelected = controller.selectedCategory.value == cat.name;
             return GestureDetector(
-              onTap: () => controller.selectCategory(cat),
+              onTap: () => controller.selectCategory(cat.name, cat.id),
               child: Container(
                 margin: const EdgeInsets.only(right: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
@@ -212,7 +222,7 @@ class MarketplaceScreen extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  cat,
+                  cat.name,
                   style: TextStyle(
                     color: isSelected ? Colors.white : const Color(0xFF4B5563),
                     fontSize: 13,
