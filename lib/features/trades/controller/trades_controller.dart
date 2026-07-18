@@ -97,6 +97,7 @@ class TradesController extends GetxController {
   final RxString selectedMyTradesTab = 'Active (2)'.obs; // 'Active (2)', 'Completed (1)', 'All'
   final RxList<BuyerContractItem> myContracts = <BuyerContractItem>[].obs;
   final RxSet<String> bookedTradeIds = <String>{}.obs;
+  final RxSet<String> savedTradeIds = <String>{}.obs;
   final RxInt totalFarmersCount = 0.obs;
   final RxInt totalBookedTradesCount = 0.obs;
 
@@ -107,11 +108,20 @@ class TradesController extends GetxController {
   void onInit() {
     super.onInit();
     captionController = TextEditingController();
+    _loadSavedTrades();
     _loadInitialData();
     fetchTrades();
     fetchBookedTrades();
     fetchCategories();
     fetchFarmers();
+  }
+
+  void _loadSavedTrades() {
+    final storage = GetStorage();
+    final List<dynamic>? saved = storage.read('saved_trade_ids');
+    if (saved != null) {
+      savedTradeIds.addAll(saved.cast<String>());
+    }
   }
 
   Future<void> fetchCategories() async {
@@ -447,8 +457,57 @@ class TradesController extends GetxController {
       return myContracts.where((c) => !c.isCompleted).toList();
     } else if (selectedMyTradesTab.value.contains('Completed')) {
       return myContracts.where((c) => c.isCompleted).toList();
+    } else if (selectedMyTradesTab.value.contains('Saved')) {
+      final list = <BuyerContractItem>[];
+      for (final tId in savedTradeIds) {
+        final t = allTrades.firstWhereOrNull((item) => item.id == tId);
+        if (t != null) {
+          final durationDaysVal = t.durationDays > 0 ? t.durationDays : 120;
+          final batchOrUnit = '${t.quantity.toInt()} ${t.unit} • ${t.breedOrVariety}';
+          final location = t.location ?? t.fpcName ?? 'Maharashtra';
+          list.add(
+            BuyerContractItem(
+              id: t.id,
+              title: t.title.isNotEmpty ? t.title : 'Trade #${t.tradeCode}',
+              batchOrUnit: batchOrUnit,
+              statusBadge: 'Saved',
+              location: location,
+              inputAdvancePaid: t.inputAdvance,
+              marketPriceRef: t.estimatedMarketPrice,
+              duration: '$durationDaysVal Days',
+              isCompleted: false,
+            ),
+          );
+        }
+      }
+      return list;
     } else {
       return myContracts;
+    }
+  }
+
+  Future<void> toggleSaveTrade(String tradeId) async {
+    if (repo == null) return;
+    try {
+      if (savedTradeIds.contains(tradeId)) {
+        savedTradeIds.remove(tradeId);
+        ToastServices.success("Trade Unsaved", "Trade removed from saved contracts.");
+      } else {
+        savedTradeIds.add(tradeId);
+        ToastServices.success("Trade Saved", "Trade saved to your contracts.");
+      }
+      // Persist locally
+      final storage = GetStorage();
+      storage.write('saved_trade_ids', savedTradeIds.toList());
+
+      // Call API
+      await repo!.saveTrade(tradeId);
+      
+      // Update UI
+      myContracts.refresh();
+      savedTradeIds.refresh();
+    } catch (e) {
+      debugPrint("Error toggling save trade: $e");
     }
   }
 

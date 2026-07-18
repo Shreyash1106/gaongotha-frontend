@@ -62,6 +62,7 @@ class _BuyerSignInScreenState extends State<BuyerSignInScreen> {
               const SizedBox(height: 6),
               TextField(
                 controller: controller.emailOrPhoneController,
+                textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
                   hintText: 'arjun@email.com',
                   filled: true,
@@ -95,6 +96,8 @@ class _BuyerSignInScreenState extends State<BuyerSignInScreen> {
                 () => TextField(
                   controller: controller.passwordController,
                   obscureText: controller.obscurePassword.value,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => controller.signIn(),
                   decoration: InputDecoration(
                     hintText: '••••••••',
                     filled: true,

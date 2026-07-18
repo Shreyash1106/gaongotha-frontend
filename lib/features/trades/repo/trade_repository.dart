@@ -16,4 +16,5 @@ abstract class TradeRepository {
   Future<List<Map<String, dynamic>>> getAllBookedTrades();
   Future<List<CategoryModel>> getAllCategories();
   Future<List<FarmerModel>> getAllFarmers();
+  Future<void> saveTrade(String tradeId);
 }

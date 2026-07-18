@@ -429,13 +429,23 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
                     ),
                     Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.9),
-                            shape: BoxShape.circle,
+                        GestureDetector(
+                          onTap: () => controller.toggleSaveTrade(trade.id),
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.9),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Obx(() {
+                              final isSaved = controller.savedTradeIds.contains(trade.id);
+                              return Icon(
+                                isSaved ? Icons.bookmark : Icons.bookmark_border,
+                                color: isSaved ? const Color(0xFF10B981) : const Color(0xFF1F2937),
+                                size: 18,
+                              );
+                            }),
                           ),
-                          child: const Icon(Icons.bookmark_border, color: Color(0xFF1F2937), size: 18),
                         ),
                         const SizedBox(width: 10),
                         Container(
