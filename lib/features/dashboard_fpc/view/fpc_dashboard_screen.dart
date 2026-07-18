@@ -5,6 +5,7 @@ import '../../../../utils/navigation/app_routes.dart';
 import '../../../../utils/navigation/route_manager.dart';
 import '../../../../utils/service/app_state_service.dart';
 import '../../../../utils/widgets/exit_confirmation_wrapper.dart';
+import '../../../../utils/widgets/app_network_image.dart';
 import '../../profile/controller/profile_controller.dart';
 import '../controller/fpc_dashboard_controller.dart';
 
@@ -26,24 +27,33 @@ class FpcDashboardScreen extends StatelessWidget {
                 _buildMetricsBar(controller),
                 _buildFilterTabs(controller),
                 Expanded(
-                  child: Obx(() {
-                    final deals = controller.filteredDeals;
-                    if (deals.isEmpty) {
-                      return const Center(
-                        child: Text(
-                          'No deals found in this tab.',
-                          style: TextStyle(color: Colors.black54, fontSize: 16),
-                        ),
+                  child: RefreshIndicator(
+                    onRefresh: () async => await controller.refreshData(),
+                    child: Obx(() {
+                      final deals = controller.filteredDeals;
+                      if (deals.isEmpty) {
+                        return SingleChildScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          child: Container(
+                            height: 300,
+                            alignment: Alignment.center,
+                            child: const Text(
+                              'No deals found in this tab.',
+                              style: TextStyle(color: Colors.black54, fontSize: 16),
+                            ),
+                          ),
+                        );
+                      }
+                      return ListView.builder(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        itemCount: deals.length,
+                        itemBuilder: (context, index) {
+                          return _buildDealCard(context, deals[index]);
+                        },
                       );
-                    }
-                    return ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      itemCount: deals.length,
-                      itemBuilder: (context, index) {
-                        return _buildDealCard(context, deals[index]);
-                      },
-                    );
-                  }),
+                    }),
+                  ),
                 ),
               ],
             ),
@@ -242,22 +252,16 @@ class FpcDashboardScreen extends StatelessWidget {
         child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (deal.coverImage != null && deal.coverImage!.isNotEmpty) ...[
+          if (deal.coverImage != null && deal.coverImage!.isNotEmpty && deal.coverImage != 'null') ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.network(
-                deal.coverImage!.startsWith('http')
+              child: AppNetworkImage(
+                url: deal.coverImage!.startsWith('http')
                     ? deal.coverImage!
                     : "https://gaongotha-storage.s3.ap-south-1.amazonaws.com/${deal.coverImage}",
                 height: 120,
                 width: double.infinity,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  height: 120,
-                  width: double.infinity,
-                  color: const Color(0xFFF3F4F6),
-                  child: const Icon(Icons.image_not_supported_outlined, color: Colors.grey, size: 36),
-                ),
               ),
             ),
             const SizedBox(height: 12),

@@ -230,15 +230,21 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
 
             // Products Grid View
             Expanded(
-              child: GridView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 16,
-                  mainAxisSpacing: 16,
-                  childAspectRatio: 0.83,
-                ),
-                itemCount: filteredProducts.length,
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  await Future.delayed(const Duration(milliseconds: 500));
+                  setState(() {});
+                },
+                child: GridView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 16,
+                    mainAxisSpacing: 16,
+                    childAspectRatio: 0.83,
+                  ),
+                  itemCount: filteredProducts.length,
                 itemBuilder: (context, index) {
                   final item = filteredProducts[index];
                   final gradientColors = item['gradient'] as List<Color>;
@@ -334,6 +340,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                 },
               ),
             ),
+          ),
           ],
         ),
       ),

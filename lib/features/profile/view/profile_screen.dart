@@ -10,6 +10,7 @@ import '../../../utils/extension/string_extension.dart';
 import '../../../utils/widgets/buttons/primary_elevated_button.dart';
 import '../../../utils/widgets/parent_bg_widget.dart';
 import '../../../utils/misc/logger_service.dart';
+import '../../../utils/widgets/app_network_image.dart';
 import '../controller/profile_controller.dart';
 import '../widget/profile_shimmer.dart';
 
@@ -130,7 +131,7 @@ class _ViewModeBody extends StatelessWidget {
               onPressed: onLogout,
               icon: Icon(Icons.logout, size: 18),
               label: Text(
-                'Logout',
+                'Log Out',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -141,7 +142,7 @@ class _ViewModeBody extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                side: BorderSide(color: AppColors.lightGreyColor, width: 1.5),
+                side: BorderSide.none,
               ),
             ),
           ),
@@ -194,24 +195,9 @@ class _ProfileHeaderCard extends StatelessWidget {
                             fit: BoxFit.contain,
                           ))
                     : (hasNetwork && controller.networkProfileImage.isNotEmpty)
-                    ? Image.network(
-                        controller.networkProfileImage,
+                    ? AppNetworkImage(
+                        url: controller.networkProfileImage,
                         fit: BoxFit.contain,
-                        loadingBuilder: (context, child, loadingProgress) {
-                          if (loadingProgress == null) return child;
-                          return const Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.white,
-                            ),
-                          );
-                        },
-                        errorBuilder: (context, error, stackTrace) => const Center(
-                          child: Icon(
-                            Icons.broken_image,
-                            color: AppColors.white,
-                            size: 64,
-                          ),
-                        ),
                       )
                     : const Icon(Icons.person, size: 80, color: AppColors.white),
               ),
@@ -285,17 +271,9 @@ class _ProfileHeaderCard extends StatelessWidget {
                             fit: BoxFit.cover,
                           ))
                     : hasNetwork
-                    ? Image.network(
-                        controller.networkProfileImage,
+                    ? AppNetworkImage(
+                        url: controller.networkProfileImage,
                         fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          LoggerService.log('Image load failed for avatar: $error');
-                          return Icon(
-                            Icons.person,
-                            size: 56,
-                            color: AppColors.textGreyColor,
-                          );
-                        },
                       )
                     : Icon(Icons.person, size: 56, color: AppColors.textGreyColor),
               ),

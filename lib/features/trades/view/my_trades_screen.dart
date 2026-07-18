@@ -37,19 +37,30 @@ class MyTradesScreen extends StatelessWidget {
             children: [
               _buildFilterTabs(controller),
               Expanded(
-                child: Obx(() {
-                  final contracts = controller.filteredMyContracts;
-                  if (contracts.isEmpty) {
-                    return const Center(child: Text('No contracts found in this tab.'));
-                  }
-                  return ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: contracts.length,
-                    itemBuilder: (context, index) {
-                      return _buildContractCard(contracts[index], controller);
-                    },
-                  );
-                }),
+                child: RefreshIndicator(
+                  onRefresh: () async => await controller.fetchBookedTrades(),
+                  child: Obx(() {
+                    final contracts = controller.filteredMyContracts;
+                    if (contracts.isEmpty) {
+                      return SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        child: Container(
+                          height: 300,
+                          alignment: Alignment.center,
+                          child: const Text('No contracts found in this tab.'),
+                        ),
+                      );
+                    }
+                    return ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(16),
+                      itemCount: contracts.length,
+                      itemBuilder: (context, index) {
+                        return _buildContractCard(contracts[index], controller);
+                      },
+                    );
+                  }),
+                ),
               ),
             ],
           ),

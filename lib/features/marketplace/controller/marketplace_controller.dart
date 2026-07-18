@@ -118,17 +118,12 @@ class MarketplaceController extends GetxController {
 
       // Extract First / Top Image (number 1 image)
       String? imgUrl;
-      if (t.coverImage != null && t.coverImage!.trim().isNotEmpty) {
+      if (t.coverImage != null && t.coverImage!.trim().isNotEmpty && t.coverImage != 'null') {
         imgUrl = t.coverImage!.trim();
-      } else if (t.images.isNotEmpty && t.images.first.trim().isNotEmpty) {
+      } else if (t.images.isNotEmpty && t.images.first.trim().isNotEmpty && t.images.first != 'null') {
         imgUrl = t.images.first.trim();
-      } else if (t.thumbnail != null && t.thumbnail!.trim().isNotEmpty) {
+      } else if (t.thumbnail != null && t.thumbnail!.trim().isNotEmpty && t.thumbnail != 'null') {
         imgUrl = t.thumbnail!.trim();
-      }
-      if (imgUrl == null || imgUrl.isEmpty) {
-        imgUrl = t.breedOrVariety.toLowerCase().contains('crop') || t.productionType.toLowerCase().contains('crop')
-            ? 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=600&q=80'
-            : 'https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?auto=format&fit=crop&w=600&q=80';
       }
 
       return MarketplaceTradeItem(
@@ -188,6 +183,10 @@ class MarketplaceController extends GetxController {
         _loadMockTrades();
       }
     }
+  }
+
+  Future<void> fetchLiveTrades() async {
+    await _syncLiveTrades();
   }
 
   void _loadMockTrades() {

@@ -559,7 +559,7 @@ class ProfileController extends GetxController {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Confirm Logout',
+                  'Confirm Log Out',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -622,7 +622,7 @@ class ProfileController extends GetxController {
                           elevation: 0,
                         ),
                         child: Text(
-                          'Logout',
+                          'Log Out',
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(
                                 fontSize: 16,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../trades/controller/trades_controller.dart';
+import '../../trades/model/trade_model.dart';
 
 class FarmerPartnerBatch {
   final String id;
@@ -12,6 +13,8 @@ class FarmerPartnerBatch {
   final int currentDay;
   final int totalDays;
   final int daysRemaining;
+  final String? coverImage;
+  final TradeModel? rawTradeModel;
 
   FarmerPartnerBatch({
     required this.id,
@@ -23,6 +26,8 @@ class FarmerPartnerBatch {
     required this.currentDay,
     required this.totalDays,
     required this.daysRemaining,
+    this.coverImage,
+    this.rawTradeModel,
   });
 }
 
@@ -84,6 +89,8 @@ class FarmerPartnerDashboardController extends GetxController {
             currentDay: curDay,
             totalDays: dur,
             daysRemaining: remaining,
+            coverImage: t.coverImage,
+            rawTradeModel: t,
           );
         }).toList();
 
@@ -99,6 +106,10 @@ class FarmerPartnerDashboardController extends GetxController {
     } catch (e) {
       debugPrint("Error syncing live batches in FarmerPartnerDashboard: $e");
     }
+  }
+
+  Future<void> refreshData() async {
+    await _syncLiveBatches();
   }
 
   void _loadMockBatches() {
