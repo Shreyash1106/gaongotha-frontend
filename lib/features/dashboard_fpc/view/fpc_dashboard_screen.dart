@@ -32,17 +32,7 @@ class FpcDashboardScreen extends StatelessWidget {
                     child: Obx(() {
                       final deals = controller.filteredDeals;
                       if (deals.isEmpty) {
-                        return SingleChildScrollView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          child: Container(
-                            height: 300,
-                            alignment: Alignment.center,
-                            child: const Text(
-                              'No deals found in this tab.',
-                              style: TextStyle(color: Colors.black54, fontSize: 16),
-                            ),
-                          ),
-                        );
+                        return _buildProfessionalEmptyState(context, controller.selectedTab.value);
                       }
                       return ListView.builder(
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -417,4 +407,88 @@ class FpcDashboardScreen extends StatelessWidget {
     ),
     );
   }
+
+  Widget _buildProfessionalEmptyState(BuildContext context, String currentTab) {
+    String title = 'No Active Trades Found';
+    String subtitle = 'You currently don\'t have any active trade deals. Start by adding a new trade or check back once contracts are initiated.';
+    IconData icon = Icons.handshake_outlined;
+
+    if (currentTab == 'Awaiting action') {
+      title = 'No Trades Awaiting Action';
+      subtitle = 'There are no trade deals currently awaiting booking or pending actions.';
+      icon = Icons.pending_actions_outlined;
+    } else if (currentTab == 'Completed') {
+      title = 'No Completed Trades Yet';
+      subtitle = 'Completed and settled trades will appear here once deals are finalized.';
+      icon = Icons.check_circle_outline;
+    }
+
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: const [
+              BoxShadow(color: Color(0x0A000000), blurRadius: 15, offset: Offset(0, 6)),
+            ],
+            border: Border.all(color: const Color(0xFFF3F4F6)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFD1FAE5),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 36, color: Color(0xFF10B981)),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFF111827),
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFF6B7280),
+                  fontSize: 13,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 24),
+              if (currentTab == 'Active' || currentTab == 'Awaiting action')
+                ElevatedButton.icon(
+                  onPressed: () => AppRouter.push(AppRoutes.createTrade),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Add New Trade', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF10B981),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    elevation: 0,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
+
