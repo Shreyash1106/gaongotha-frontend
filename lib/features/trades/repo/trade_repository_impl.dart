@@ -9,6 +9,9 @@ import '../model/trade_model.dart';
 import 'trade_repository.dart';
 
 class TradeRepositoryImpl implements TradeRepository {
+  int lastFarmersTotalCount = 0;
+  int lastBookedTradesTotalCount = 0;
+
   NetworkService get _networkService => getIt<NetworkService>();
 
   @override
@@ -184,6 +187,14 @@ class TradeRepositoryImpl implements TradeRepository {
       );
 
       if (response != null) {
+        if (response is Map) {
+          if (response['pagination'] is Map && response['pagination']['total'] != null) {
+            lastBookedTradesTotalCount = (response['pagination']['total'] as num).toInt();
+          } else if (response['total'] != null) {
+            lastBookedTradesTotalCount = (response['total'] as num).toInt();
+          }
+        }
+
         List dynamicList = [];
         if (response is List) {
           dynamicList = response;
@@ -241,6 +252,14 @@ class TradeRepositoryImpl implements TradeRepository {
       );
 
       if (response != null) {
+        if (response is Map) {
+          if (response['total'] != null) {
+            lastFarmersTotalCount = (response['total'] as num).toInt();
+          } else if (response['pagination'] is Map && response['pagination']['total'] != null) {
+            lastFarmersTotalCount = (response['pagination']['total'] as num).toInt();
+          }
+        }
+
         List dynamicList = [];
         if (response is List) {
           dynamicList = response;

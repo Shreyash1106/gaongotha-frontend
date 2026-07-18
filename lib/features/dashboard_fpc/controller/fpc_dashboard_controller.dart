@@ -51,13 +51,16 @@ class FpcDashboardController extends GetxController {
 
     ever(tradesCtrl.allTrades, (_) => _updateDealsFromList(tradesCtrl.allTrades));
     ever(tradesCtrl.farmersList, (_) => _updateFarmersCount(tradesCtrl.farmersList));
+    ever(tradesCtrl.totalFarmersCount, (_) => _updateFarmersCount(tradesCtrl.farmersList));
+    ever(tradesCtrl.totalBookedTradesCount, (_) => _updateActiveDealsCount());
+    ever(tradesCtrl.bookedTradeIds, (_) => _updateActiveDealsCount());
 
     if (tradesCtrl.allTrades.isNotEmpty) {
       _updateDealsFromList(tradesCtrl.allTrades);
     } else {
       _loadMockDeals();
     }
-    if (tradesCtrl.farmersList.isNotEmpty) {
+    if (tradesCtrl.farmersList.isNotEmpty || tradesCtrl.totalFarmersCount.value > 0) {
       _updateFarmersCount(tradesCtrl.farmersList);
     }
 
@@ -65,10 +68,24 @@ class FpcDashboardController extends GetxController {
   }
 
   void _updateFarmersCount(List<dynamic> farmers) {
-    if (farmers.isNotEmpty) {
+    final tradesCtrl = Get.isRegistered<TradesController>() ? Get.find<TradesController>() : null;
+    if (tradesCtrl != null && tradesCtrl.totalFarmersCount.value > 0) {
+      farmerPartnersCount.value = tradesCtrl.totalFarmersCount.value;
+    } else if (farmers.isNotEmpty) {
       farmerPartnersCount.value = farmers.length;
     } else {
       farmerPartnersCount.value = 0;
+    }
+  }
+
+  void _updateActiveDealsCount() {
+    final tradesCtrl = Get.isRegistered<TradesController>() ? Get.find<TradesController>() : null;
+    if (tradesCtrl != null && tradesCtrl.totalBookedTradesCount.value > 0) {
+      activeDealsCount.value = tradesCtrl.totalBookedTradesCount.value;
+    } else if (tradesCtrl != null && tradesCtrl.bookedTradeIds.isNotEmpty) {
+      activeDealsCount.value = tradesCtrl.bookedTradeIds.length;
+    } else {
+      activeDealsCount.value = deals.where((d) => d.status != 'Sold - Settled').length;
     }
   }
 
@@ -80,9 +97,9 @@ class FpcDashboardController extends GetxController {
       final liveDeals = tradesList.map((t) {
         String? fName = t.farmerName;
         if ((fName == null || fName.trim().isEmpty || fName == 'Assigned Partner') && t.farmerId != null && t.farmerId!.isNotEmpty) {
-          final foundFarmer = farmers.firstWhereOrNull((f) => (f['id']?.toString() ?? f['user_id']?.toString()) == t.farmerId);
+          final foundFarmer = farmers.firstWhereOrNull((f) => f.id == t.farmerId || f.userId == t.farmerId);
           if (foundFarmer != null) {
-            fName = foundFarmer['name']?.toString() ?? foundFarmer['full_name']?.toString() ?? foundFarmer['first_name']?.toString();
+            fName = foundFarmer.name;
           }
         }
         fName = (fName != null && fName.trim().isNotEmpty) ? fName.trim() : (t.farmerId != null && t.farmerId!.length >= 6 ? 'Partner (${t.farmerId!.substring(0, 6)})' : 'Assigned Partner');
@@ -110,7 +127,7 @@ class FpcDashboardController extends GetxController {
       }).toList();
 
       deals.assignAll(liveDeals);
-      activeDealsCount.value = deals.where((d) => d.status != 'Sold - Settled').length;
+      _updateActiveDealsCount();
     }
   }
 
@@ -122,9 +139,11 @@ class FpcDashboardController extends GetxController {
       await Future.wait([
         tradesCtrl.fetchTrades(),
         tradesCtrl.fetchFarmers(),
+        tradesCtrl.fetchBookedTrades(),
       ]);
       _updateDealsFromList(tradesCtrl.allTrades);
       _updateFarmersCount(tradesCtrl.farmersList);
+      _updateActiveDealsCount();
     } catch (e) {
       debugPrint("Error syncing live deals in FpcDashboardController: $e");
     }

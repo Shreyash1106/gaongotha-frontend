@@ -16,9 +16,9 @@ class FarmerModel {
   });
 
   factory FarmerModel.fromJson(Map<String, dynamic> json) {
-    final userMap = json['user'] is Map<String, dynamic>
-        ? json['user'] as Map<String, dynamic>
-        : {};
+    final userMap = json['user'] is Map
+        ? Map<String, dynamic>.from(json['user'])
+        : <String, dynamic>{};
 
     final firstName = userMap['first_name']?.toString() ??
         json['first_name']?.toString() ??

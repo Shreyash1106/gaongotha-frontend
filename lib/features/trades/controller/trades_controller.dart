@@ -94,10 +94,11 @@ class TradesController extends GetxController {
   final RxString attachedMediaPath = ''.obs;
   final RxBool isSubmittingUpdate = false.obs;
 
-  // Buyer My Trades status filter
   final RxString selectedMyTradesTab = 'Active (2)'.obs; // 'Active (2)', 'Completed (1)', 'All'
   final RxList<BuyerContractItem> myContracts = <BuyerContractItem>[].obs;
   final RxSet<String> bookedTradeIds = <String>{}.obs;
+  final RxInt totalFarmersCount = 0.obs;
+  final RxInt totalBookedTradesCount = 0.obs;
 
   // Trade Detail active tab
   final RxString selectedDetailTab = 'Overview'.obs; // 'Overview', 'Timeline', 'Docs'
@@ -132,6 +133,11 @@ class TradesController extends GetxController {
       isLoadingFarmers.value = true;
       final fetched = await repo!.getAllFarmers();
       farmersList.assignAll(fetched);
+      if (repo is TradeRepositoryImpl && (repo as TradeRepositoryImpl).lastFarmersTotalCount > 0) {
+        totalFarmersCount.value = (repo as TradeRepositoryImpl).lastFarmersTotalCount;
+      } else {
+        totalFarmersCount.value = farmersList.length;
+      }
     } catch (e) {
       debugPrint("Error fetching farmers: $e");
     } finally {
@@ -267,6 +273,11 @@ class TradesController extends GetxController {
 
       bookedTradeIds.assignAll(bookedIds);
       myContracts.assignAll(contracts);
+      if (repo is TradeRepositoryImpl && (repo as TradeRepositoryImpl).lastBookedTradesTotalCount > 0) {
+        totalBookedTradesCount.value = (repo as TradeRepositoryImpl).lastBookedTradesTotalCount;
+      } else {
+        totalBookedTradesCount.value = bookedList.length;
+      }
       _filterForBuyerIfApplicable();
     } catch (e) {
       debugPrint("Error fetching booked trades: $e");

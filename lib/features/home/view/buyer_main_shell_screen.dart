@@ -4,6 +4,7 @@ import 'package:get_storage/get_storage.dart';
 import '../../dashboard_fpc/view/fpc_dashboard_screen.dart';
 import '../../dashboard_farmer_partner/view/farmer_partner_dashboard_screen.dart';
 import '../../marketplace/view/marketplace_screen.dart';
+import 'buyer_home_trades_screen.dart';
 import '../../trades/view/my_trades_screen.dart';
 import '../../explore/view/explore_screen.dart';
 import '../../profile/view/profile_screen.dart';
@@ -47,93 +48,50 @@ class _BuyerMainShellScreenState extends State<BuyerMainShellScreen> {
               roleId == '1edb172b-5248-4720-b60c-d39c74ec3b56') {
             return const FarmerPartnerDashboardScreen();
           } else {
-            return const MarketplaceScreen();
+            return const BuyerHomeTradesScreen();
           }
         });
       },
     );
   }
 
-  bool _isFarmerUser() {
-    final storage = GetStorage();
-    final userType = (storage.read(LocalStorageKeyStrings.userType) ?? storage.read('userType') ?? '').toString().toLowerCase();
-    final roleName = (storage.read('role_name') ?? storage.read('roleName') ?? '').toString().toLowerCase();
-    final roleId = (storage.read('role_id') ?? storage.read(LocalStorageKeyStrings.roleId) ?? '').toString().toLowerCase();
-
-    if (userType == 'farmer' ||
-        userType == 'farmer_partner' ||
-        roleName == 'farmer' ||
-        roleName == 'farmer_partner' ||
-        roleId == '3a3e8b9d-a6c7-47ee-922d-9a28268fcc6d' ||
-        roleId == '1edb172b-5248-4720-b60c-d39c74ec3b56') {
-      return true;
-    }
-
-    return false;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final isFarmer = _isFarmerUser();
-    final children = isFarmer
-        ? [
-            _buildHomeTab(),
-            const MyTradesScreen(),
-            const ProfileScreen(),
-          ]
-        : [
-            _buildHomeTab(),
-            const ExploreScreen(),
-            const MarketplaceScreen(),
-            const MyTradesScreen(),
-            const ProfileScreen(),
-          ];
+    final children = [
+      _buildHomeTab(),
+      const ExploreScreen(),
+      const MarketplaceScreen(),
+      const MyTradesScreen(),
+      const ProfileScreen(),
+    ];
 
-    final navItems = isFarmer
-        ? const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined),
-              activeIcon: Icon(Icons.home),
-              label: 'Home',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.assignment_outlined),
-              activeIcon: Icon(Icons.assignment),
-              label: 'My contracts',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline),
-              activeIcon: Icon(Icons.person),
-              label: 'Profile',
-            ),
-          ]
-        : const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined),
-              activeIcon: Icon(Icons.home),
-              label: 'Home',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.explore_outlined),
-              activeIcon: Icon(Icons.explore),
-              label: 'Explore',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.storefront_outlined),
-              activeIcon: Icon(Icons.storefront),
-              label: 'Marketplace',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.assignment_outlined),
-              activeIcon: Icon(Icons.assignment),
-              label: 'My contracts',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline),
-              activeIcon: Icon(Icons.person),
-              label: 'Profile',
-            ),
-          ];
+    final navItems = const [
+      BottomNavigationBarItem(
+        icon: Icon(Icons.home_outlined),
+        activeIcon: Icon(Icons.home),
+        label: 'Home',
+      ),
+      BottomNavigationBarItem(
+        icon: Icon(Icons.explore_outlined),
+        activeIcon: Icon(Icons.explore),
+        label: 'Explore',
+      ),
+      BottomNavigationBarItem(
+        icon: Icon(Icons.storefront_outlined),
+        activeIcon: Icon(Icons.storefront),
+        label: 'Marketplace',
+      ),
+      BottomNavigationBarItem(
+        icon: Icon(Icons.assignment_outlined),
+        activeIcon: Icon(Icons.assignment),
+        label: 'My contracts',
+      ),
+      BottomNavigationBarItem(
+        icon: Icon(Icons.person_outline),
+        activeIcon: Icon(Icons.person),
+        label: 'Profile',
+      ),
+    ];
 
     if (_currentIndex >= children.length) {
       _currentIndex = 0;
