@@ -190,7 +190,14 @@ class BookingClosingSoonScreen extends StatelessWidget {
                     children: [
                       const Icon(Icons.location_on_outlined, color: Color(0xFF6B7280), size: 14),
                       const SizedBox(width: 4),
-                      Text(trade.location, style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13)),
+                      Expanded(
+                        child: Text(
+                          trade.location,
+                          style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 14),
