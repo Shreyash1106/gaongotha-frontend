@@ -7,6 +7,7 @@ import '../../profile/controller/profile_controller.dart';
 import '../../trades/controller/trades_controller.dart';
 import '../../trades/model/category_model.dart';
 import '../../marketplace/controller/marketplace_controller.dart';
+import '../../../../utils/widgets/app_network_image.dart';
 
 class BuyerHomeTradesScreen extends StatelessWidget {
   const BuyerHomeTradesScreen({super.key});
@@ -30,6 +31,7 @@ class BuyerHomeTradesScreen extends StatelessWidget {
                       ? Get.find<TradesController>()
                       : Get.put(TradesController());
                   await tradesCtrl.fetchTrades();
+                  await controller.fetchLiveTrades();
                 },
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -370,20 +372,10 @@ class BuyerHomeTradesScreen extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    if (trade.imageUrl != null && trade.imageUrl!.isNotEmpty)
-                      Image.network(
-                        trade.imageUrl!,
+                    if (trade.imageUrl != null && trade.imageUrl!.isNotEmpty && trade.imageUrl != 'null')
+                      AppNetworkImage(
+                        url: trade.imageUrl!,
                         fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          final fallbackUrl = trade.category == 'Crop fields'
-                              ? 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=600&q=80'
-                              : 'https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?auto=format&fit=crop&w=600&q=80';
-                          return Image.network(
-                            fallbackUrl,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                          );
-                        },
                       ),
                     Container(
                       decoration: BoxDecoration(

@@ -511,13 +511,15 @@ class _CreateTradeScreenState extends State<CreateTradeScreen> {
       ),
       bottomNavigationBar: _currentStep == 8
           ? null
-          : Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
-              ),
-              child: Row(
+          : SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+                ),
+                child: Row(
                 children: [
                   if (_currentStep > 1) ...[
                     Expanded(
@@ -567,6 +569,7 @@ class _CreateTradeScreenState extends State<CreateTradeScreen> {
                 ],
               ),
             ),
+          ),
     );
   }
 

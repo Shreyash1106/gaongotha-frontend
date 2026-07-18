@@ -9,6 +9,7 @@ import '../../../../utils/navigation/route_manager.dart';
 import '../../marketplace/controller/marketplace_controller.dart';
 import '../controller/trades_controller.dart';
 import '../model/trade_model.dart';
+import '../../../../utils/widgets/app_network_image.dart';
 
 class TradeDetailScreen extends StatefulWidget {
   final MarketplaceTradeItem? tradeItem;
@@ -72,11 +73,20 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
   }
 
   MarketplaceTradeItem _getEffectiveTrade(TradesController controller) {
-    final item = tradeItem;
-    if (item != null) return item;
+    final activeTrade = controller.activeDetailTrade.value;
+    final targetId = tradeItem?.id ?? apiTrade?.id ?? contract?.id;
+    final api = (activeTrade != null && activeTrade.id == targetId) ? activeTrade : apiTrade;
 
-    final api = apiTrade;
     if (api != null) {
+      String? imgUrl;
+      if (api.coverImage != null && api.coverImage!.trim().isNotEmpty && api.coverImage != 'null') {
+        imgUrl = api.coverImage!.trim();
+      } else if (api.images.isNotEmpty && api.images.first.trim().isNotEmpty && api.images.first != 'null') {
+        imgUrl = api.images.first.trim();
+      } else if (api.thumbnail != null && api.thumbnail!.trim().isNotEmpty && api.thumbnail != 'null') {
+        imgUrl = api.thumbnail!.trim();
+      }
+
       return MarketplaceTradeItem(
         id: api.id,
         title: api.title,
@@ -93,8 +103,12 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
         category: api.breedOrVariety,
         description: api.description,
         rawTradeModel: api,
+        imageUrl: imgUrl ?? tradeItem?.imageUrl,
       );
     }
+
+    final item = tradeItem;
+    if (item != null) return item;
 
     final c = contract;
     if (c != null) {
@@ -147,6 +161,7 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
     final roleName = (storage.read('role_name') ?? storage.read('roleName') ?? '').toString().toLowerCase();
     final roleId = (storage.read('role_id') ?? storage.read('roleId') ?? '').toString().toLowerCase();
     final isFpc = userType == 'fpc' || roleName == 'fpc' || roleId == '7bbdd707-8b38-45cf-bf9e-4742a92e30f1';
+    final isFarmer = userType == 'farmer' || roleName == 'farmer' || roleName == 'farmer_partner' || roleName.contains('farmer') || roleId == '3871b5fb-c5c0-4ae8-ab40-91300545ac1b' || roleId == 'bd19a3cf-3034-4513-9ec7-c25da259e2ec';
 
     return GetBuilder<TradesController>(
       init: Get.isRegistered<TradesController>() ? Get.find<TradesController>() : TradesController(),
@@ -155,69 +170,75 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
           backgroundColor: const Color(0xFFF6F8FA),
           body: Stack(
             children: [
-              SingleChildScrollView(
-                padding: EdgeInsets.only(bottom: isBooked ? 30 : 100),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildHeroBanner(controller, trade),
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildStatusBadges(trade),
-                          const SizedBox(height: 12),
-                          Text(
-                            '${trade.title} — ${trade.batchNumber}',
-                            style: const TextStyle(color: Color(0xFF111827), fontSize: 22, fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Padding(
-                                padding: EdgeInsets.only(top: 2),
-                                child: Icon(Icons.location_on_outlined, color: Color(0xFF6B7280), size: 16),
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  trade.location,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: Color(0xFF6B7280), fontSize: 14),
+              RefreshIndicator(
+                onRefresh: () async => await controller.fetchTradeDetail(trade.id),
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.only(bottom: (isBooked || isFarmer) ? 30 : 100),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildHeroBanner(controller, trade),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildStatusBadges(trade),
+                            const SizedBox(height: 12),
+                            Text(
+                              '${trade.title} — ${trade.batchNumber}',
+                              style: const TextStyle(color: Color(0xFF111827), fontSize: 22, fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 2),
+                                  child: Icon(Icons.location_on_outlined, color: Color(0xFF6B7280), size: 16),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-                          _buildFinancialBox(trade),
-                          const SizedBox(height: 16),
-                          _buildProgressBox(trade),
-                          const SizedBox(height: 20),
-                          _buildTabsBar(controller),
-                          const SizedBox(height: 16),
-                          _buildTabContent(controller, trade),
-                        ],
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    trade.location,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Color(0xFF6B7280), fontSize: 14),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+                            _buildFinancialBox(trade),
+                            const SizedBox(height: 16),
+                            _buildProgressBox(trade),
+                            const SizedBox(height: 20),
+                            _buildTabsBar(controller),
+                            const SizedBox(height: 16),
+                            _buildTabContent(controller, trade),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-              if (!isBooked)
+              if (!isBooked && !isFarmer)
                 Positioned(
                   left: 0,
                   right: 0,
                   bottom: 0,
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      boxShadow: [
-                        BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, -4)),
-                      ],
-                    ),
+                  child: SafeArea(
+                    top: false,
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        boxShadow: [
+                          BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, -4)),
+                        ],
+                      ),
                     child: Row(
                       children: [
                         Expanded(
@@ -290,6 +311,7 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
                     ),
                   ),
                 ),
+              ),
             ],
           ),
         );
@@ -342,31 +364,9 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
                   });
                 },
                 itemBuilder: (context, index) {
-                  return Image.network(
-                    images[index],
+                  return AppNetworkImage(
+                    url: images[index],
                     fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        decoration: BoxDecoration(
-                          gradient: trade.category == 'Crop fields'
-                              ? const LinearGradient(colors: [Color(0xFF65A30D), Color(0xFF84CC16)])
-                              : const LinearGradient(colors: [Color(0xFFD97706), Color(0xFFF59E0B)]),
-                        ),
-                        child: Center(
-                          child: Icon(
-                            Icons.image_outlined,
-                            size: 48,
-                            color: Colors.white.withOpacity(0.45),
-                          ),
-                        ),
-                      );
-                    },
-                    loadingBuilder: (context, child, loadingProgress) {
-                      if (loadingProgress == null) return child;
-                      return Center(
-                        child: CircularProgressIndicator(color: Colors.white.withOpacity(0.8), strokeWidth: 2.5),
-                      );
-                    },
                   );
                 },
               ),
@@ -870,7 +870,10 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
 
   Future<void> _openDocument(String url) async {
     try {
-      final uri = Uri.parse(url);
+      final fullUrl = url.startsWith('http')
+          ? url
+          : "https://gaongotha-storage.s3.ap-south-1.amazonaws.com/$url";
+      final uri = Uri.parse(fullUrl);
       if (await canLaunchUrl(uri)) {
         if (!await launchUrl(uri, mode: LaunchMode.inAppBrowserView)) {
           if (!await launchUrl(uri, mode: LaunchMode.inAppWebView)) {
@@ -931,34 +934,24 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
           }).toList()
         else
           Container(
-            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xFFE5E7EB)),
             ),
-            child: ListTile(
-              leading: const Icon(Icons.picture_as_pdf, color: Color(0xFFEF4444), size: 28),
-              title: const Text('Forward Purchase Agreement Template', style: TextStyle(color: Color(0xFF111827), fontSize: 14, fontWeight: FontWeight.w600)),
-              subtitle: const Text('PDF • 1.2 MB', style: TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
-              trailing: const Icon(Icons.download_outlined, color: Color(0xFF4B5563)),
-              onTap: () {},
+            alignment: Alignment.center,
+            child: const Column(
+              children: [
+                Icon(Icons.folder_open_outlined, color: Color(0xFF9CA3AF), size: 36),
+                SizedBox(height: 8),
+                Text(
+                  'No compliance documents uploaded yet',
+                  style: TextStyle(color: Color(0xFF4B5563), fontSize: 14, fontWeight: FontWeight.w500),
+                ),
+              ],
             ),
           ),
-        Container(
-          margin: const EdgeInsets.only(top: 4),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-          ),
-          child: ListTile(
-            leading: const Icon(Icons.verified_outlined, color: Color(0xFF10B981), size: 28),
-            title: const Text('FPC Accreditation Certificate', style: TextStyle(color: Color(0xFF111827), fontSize: 14, fontWeight: FontWeight.w600)),
-            subtitle: const Text('Verified by Gaon Gotha', style: TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
-            trailing: const Icon(Icons.check_circle, color: Color(0xFF10B981), size: 20),
-          ),
-        ),
       ],
     );
   }

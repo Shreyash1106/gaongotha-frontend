@@ -47,7 +47,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         centerTitle: false,
         actions: [
           IconButton(
-            tooltip: 'Logout',
+            tooltip: 'Log Out',
             icon: const Icon(Icons.logout, color: GoangotaColors.white),
             onPressed: () {
               _showLogoutDialog(context);
@@ -622,8 +622,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
         ),
-        title: const Text('Confirm Logout'),
-        content: const Text('Are you sure you want to logout from Admin panel?'),
+        title: const Text('Confirm Log Out'),
+        content: const Text('Are you sure you want to log out from Admin panel?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -641,7 +641,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               Navigator.pop(context);
               AppStateService.to().clearLogin();
             },
-            child: const Text('Logout', style: TextStyle(color: GoangotaColors.white)),
+            child: const Text('Log Out', style: TextStyle(color: GoangotaColors.white)),
           ),
         ],
       ),

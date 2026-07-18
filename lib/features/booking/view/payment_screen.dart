@@ -62,38 +62,41 @@ class PaymentScreen extends StatelessWidget {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    boxShadow: [
-                      BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, -4)),
-                    ],
+                child: SafeArea(
+                  top: false,
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      boxShadow: [
+                        BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, -4)),
+                      ],
+                    ),
+                    child: Obx(() {
+                      return ElevatedButton(
+                        onPressed: controller.isProcessingPayment.value
+                            ? null
+                            : () => controller.confirmAndPay(),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF10B981),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: controller.isProcessingPayment.value
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                              )
+                            : Text(
+                                'Pay ₹${controller.inputAdvancePayable.value.toInt()}',
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                              ),
+                      );
+                    }),
                   ),
-                  child: Obx(() {
-                    return ElevatedButton(
-                      onPressed: controller.isProcessingPayment.value
-                          ? null
-                          : () => controller.confirmAndPay(),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF10B981),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      child: controller.isProcessingPayment.value
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                            )
-                          : Text(
-                              'Pay ₹${controller.inputAdvancePayable.value.toInt()}',
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                            ),
-                    );
-                  }),
                 ),
               ),
             ],

@@ -5,6 +5,7 @@ import '../../../../utils/navigation/app_routes.dart';
 import '../../../../utils/navigation/route_manager.dart';
 import '../../../../utils/service/app_state_service.dart';
 import '../../../../utils/widgets/exit_confirmation_wrapper.dart';
+import '../../../../utils/widgets/app_network_image.dart';
 import '../../profile/controller/profile_controller.dart';
 import '../controller/farmer_partner_dashboard_controller.dart';
 
@@ -26,24 +27,33 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
                   _buildMetricsBar(controller),
                   _buildFilterTabs(controller),
                   Expanded(
-                    child: Obx(() {
-                      final batches = controller.filteredBatches;
-                      if (batches.isEmpty) {
-                        return const Center(
-                          child: Text(
-                            'No batches found in this tab.',
-                            style: TextStyle(color: Colors.black54, fontSize: 16),
-                          ),
+                    child: RefreshIndicator(
+                      onRefresh: () async => await controller.refreshData(),
+                      child: Obx(() {
+                        final batches = controller.filteredBatches;
+                        if (batches.isEmpty) {
+                          return SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: Container(
+                              height: 300,
+                              alignment: Alignment.center,
+                              child: const Text(
+                                'No batches found in this tab.',
+                                style: TextStyle(color: Colors.black54, fontSize: 16),
+                              ),
+                            ),
+                          );
+                        }
+                        return ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          itemCount: batches.length,
+                          itemBuilder: (context, index) {
+                            return _buildBatchCard(context, batches[index]);
+                          },
                         );
-                      }
-                      return ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        itemCount: batches.length,
-                        itemBuilder: (context, index) {
-                          return _buildBatchCard(context, batches[index]);
-                        },
-                      );
-                    }),
+                      }),
+                    ),
                   ),
                 ],
               ),
@@ -190,20 +200,42 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
   }
 
   Widget _buildBatchCard(BuildContext context, FarmerPartnerBatch batch) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 4)),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return GestureDetector(
+      onTap: () {
+        if (batch.rawTradeModel != null) {
+          AppRouter.push(AppRoutes.tradeDetail, extra: batch.rawTradeModel);
+        } else {
+          AppRouter.push(AppRoutes.manageTradeDeal, extra: batch);
+        }
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: const [
+            BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 4)),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (batch.coverImage != null && batch.coverImage!.isNotEmpty && batch.coverImage != 'null') ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: AppNetworkImage(
+                  url: batch.coverImage!.startsWith('http')
+                      ? batch.coverImage!
+                      : "https://gaongotha-storage.s3.ap-south-1.amazonaws.com/${batch.coverImage}",
+                  height: 120,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
@@ -275,6 +307,7 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }

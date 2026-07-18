@@ -82,7 +82,7 @@ class MainRoutesModel extends RouteModule {
         GoRoute(
           path: AppRoutes.manageTradeDeal,
           name: AppRoutes.manageTradeDeal,
-          builder: (context, state) => const ManageTradeDealScreen(),
+          builder: (context, state) => ManageTradeDealScreen(extra: state.extra),
         ),
         GoRoute(
           path: AppRoutes.postUpdate,

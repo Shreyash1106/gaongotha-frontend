@@ -149,6 +149,10 @@ class FpcDashboardController extends GetxController {
     }
   }
 
+  Future<void> refreshData() async {
+    await _syncLiveDeals();
+  }
+
   void _loadMockDeals() {
     deals.assignAll([
       FpcBatchDeal(

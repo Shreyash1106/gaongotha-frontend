@@ -72,26 +72,29 @@ class ForwardPurchaseAgreementScreen extends StatelessWidget {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    boxShadow: [
-                      BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, -4)),
-                    ],
-                  ),
-                  child: ElevatedButton(
-                    onPressed: () => controller.proceedToPayment(),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF10B981),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                child: SafeArea(
+                  top: false,
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      boxShadow: [
+                        BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, -4)),
+                      ],
                     ),
-                    child: const Text(
-                      'Confirm & proceed to payment',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    child: ElevatedButton(
+                      onPressed: () => controller.proceedToPayment(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF10B981),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: const Text(
+                        'Confirm & proceed to payment',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ),
                 ),
