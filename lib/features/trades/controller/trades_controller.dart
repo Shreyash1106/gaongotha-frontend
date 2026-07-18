@@ -73,6 +73,8 @@ class TradesController extends GetxController {
   final RxBool isLoadingFarmers = false.obs;
   final RxBool isCreatingTrade = false.obs;
   final RxBool isDeletingTrade = false.obs;
+  final Rx<TradeModel?> activeDetailTrade = Rx<TradeModel?>(null);
+  final RxBool isLoadingDetailTrade = false.obs;
 
   // Deal Status stepper for Manage Trade Deal
   final RxList<String> dealStatuses = <String>[
@@ -134,6 +136,25 @@ class TradesController extends GetxController {
       debugPrint("Error fetching farmers: $e");
     } finally {
       isLoadingFarmers.value = false;
+    }
+  }
+
+  Future<TradeModel?> fetchTradeDetail(String tradeId) async {
+    if (repo == null || tradeId.isEmpty) return null;
+    try {
+      isLoadingDetailTrade.value = true;
+      final t = await repo!.getTradeById(tradeId);
+      activeDetailTrade.value = t;
+      final idx = allTrades.indexWhere((item) => item.id == t.id);
+      if (idx != -1) {
+        allTrades[idx] = t;
+      }
+      return t;
+    } catch (e) {
+      debugPrint("Error fetching trade detail by id: $e");
+      return null;
+    } finally {
+      isLoadingDetailTrade.value = false;
     }
   }
 
