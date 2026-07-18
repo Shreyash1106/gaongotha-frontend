@@ -242,6 +242,26 @@ class FpcDashboardScreen extends StatelessWidget {
         child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (deal.coverImage != null && deal.coverImage!.isNotEmpty) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                deal.coverImage!.startsWith('http')
+                    ? deal.coverImage!
+                    : "https://gaongotha-storage.s3.ap-south-1.amazonaws.com/${deal.coverImage}",
+                height: 120,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  height: 120,
+                  width: double.infinity,
+                  color: const Color(0xFFF3F4F6),
+                  child: const Icon(Icons.image_not_supported_outlined, color: Colors.grey, size: 36),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -270,20 +290,11 @@ class FpcDashboardScreen extends StatelessWidget {
               'Buyer: ${deal.buyerName}  •  Farmer partner: ${deal.farmerPartnerName}',
               style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13),
             )
-          else if (deal.bookingPercentage != null) ...[
+          else
             Text(
-              '${(deal.bookingPercentage! * 100).toInt()}% booked  •  Farmer partner: ${deal.farmerPartnerName}',
+              'Farmer partner: ${deal.farmerPartnerName}',
               style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13),
             ),
-            const SizedBox(height: 8),
-            LinearProgressIndicator(
-              value: deal.bookingPercentage,
-              backgroundColor: const Color(0xFFE5E7EB),
-              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
-              minHeight: 6,
-              borderRadius: BorderRadius.circular(3),
-            ),
-          ],
           const SizedBox(height: 16),
           if (deal.status == 'Sold - Settled')
             SizedBox(

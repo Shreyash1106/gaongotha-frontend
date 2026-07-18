@@ -26,6 +26,7 @@ class EndPoint {
   static String updateProfileInfo(String clientId, String userId) =>
       "/gaongotha/api/users/$userId";
   static const String uploadPhotoUrl = "/gaongotha/api/upload/photo";
+  static const String uploadDocumentUrl = "/gaongotha/api/upload/document";
   static String uploadUserProfileImage(String userId) => uploadPhotoUrl;
   static String getClientDetailsUrl(String clientId) =>
       "/auth/api/clients/$clientId";

@@ -13,6 +13,7 @@ class FpcBatchDeal {
   final String? unitOrLotInfo;
   final double? bookingPercentage;
   final TradeModel? rawTradeModel;
+  final String? coverImage;
 
   FpcBatchDeal({
     required this.id,
@@ -24,6 +25,7 @@ class FpcBatchDeal {
     this.unitOrLotInfo,
     this.bookingPercentage,
     this.rawTradeModel,
+    this.coverImage,
   });
 }
 
@@ -58,6 +60,7 @@ class FpcDashboardController extends GetxController {
             farmerPartnerName: 'Assigned Partner',
             bookingPercentage: t.bookingPercentage,
             rawTradeModel: t,
+            coverImage: t.coverImage,
           )).toList();
 
       deals.assignAll(liveDeals);
