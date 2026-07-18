@@ -32,17 +32,7 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
                       child: Obx(() {
                         final batches = controller.filteredBatches;
                         if (batches.isEmpty) {
-                          return SingleChildScrollView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            child: Container(
-                              height: 300,
-                              alignment: Alignment.center,
-                              child: const Text(
-                                'No batches found in this tab.',
-                                style: TextStyle(color: Colors.black54, fontSize: 16),
-                              ),
-                            ),
-                          );
+                          return _buildProfessionalEmptyState(context, controller.selectedTab.value);
                         }
                         return ListView.builder(
                           physics: const AlwaysScrollableScrollPhysics(),
@@ -308,6 +298,71 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
         ],
       ),
     ),
+    );
+  }
+
+  Widget _buildProfessionalEmptyState(BuildContext context, String currentTab) {
+    String title = 'No Active Batches Assigned';
+    String subtitle = 'You currently don\'t have any active batches assigned to your farm. Once an FPC assigns a lot to you, it will appear right here.';
+    IconData icon = Icons.agriculture_outlined;
+
+    if (currentTab == 'Completed') {
+      title = 'No Completed Batches Yet';
+      subtitle = 'Completed and harvested batches will appear here once finalized.';
+      icon = Icons.check_circle_outline;
+    }
+
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: const [
+              BoxShadow(color: Color(0x0A000000), blurRadius: 15, offset: Offset(0, 6)),
+            ],
+            border: Border.all(color: const Color(0xFFF3F4F6)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFD1FAE5),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 36, color: Color(0xFF10B981)),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFF111827),
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFF6B7280),
+                  fontSize: 13,
+                  height: 1.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

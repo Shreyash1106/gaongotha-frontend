@@ -55,11 +55,7 @@ class FpcDashboardController extends GetxController {
     ever(tradesCtrl.totalBookedTradesCount, (_) => _updateActiveDealsCount());
     ever(tradesCtrl.bookedTradeIds, (_) => _updateActiveDealsCount());
 
-    if (tradesCtrl.allTrades.isNotEmpty) {
-      _updateDealsFromList(tradesCtrl.allTrades);
-    } else {
-      _loadMockDeals();
-    }
+    _updateDealsFromList(tradesCtrl.allTrades);
     if (tradesCtrl.farmersList.isNotEmpty || tradesCtrl.totalFarmersCount.value > 0) {
       _updateFarmersCount(tradesCtrl.farmersList);
     }
@@ -90,45 +86,48 @@ class FpcDashboardController extends GetxController {
   }
 
   void _updateDealsFromList(List<TradeModel> tradesList) {
-    if (tradesList.isNotEmpty) {
-      final tradesCtrl = Get.isRegistered<TradesController>() ? Get.find<TradesController>() : null;
-      final farmers = tradesCtrl?.farmersList ?? [];
-
-      final liveDeals = tradesList.map((t) {
-        String? fName = t.farmerName;
-        if ((fName == null || fName.trim().isEmpty || fName == 'Assigned Partner') && t.farmerId != null && t.farmerId!.isNotEmpty) {
-          final foundFarmer = farmers.firstWhereOrNull((f) => f.id == t.farmerId || f.userId == t.farmerId);
-          if (foundFarmer != null) {
-            fName = foundFarmer.name;
-          }
-        }
-        fName = (fName != null && fName.trim().isNotEmpty) ? fName.trim() : (t.farmerId != null && t.farmerId!.length >= 6 ? 'Partner (${t.farmerId!.substring(0, 6)})' : 'Assigned Partner');
-
-        String? bName = t.buyerName;
-        if (bName != null && bName.trim().isEmpty) bName = null;
-        if (bName == null && t.bookedSlots > 0) {
-          bName = 'Booked Buyer';
-        }
-
-        return FpcBatchDeal(
-          id: t.id,
-          title: t.title,
-          batchNumber: t.lotIdentifier,
-          status: t.tradeStatus == 'OPEN' ? 'Open for booking' : (t.tradeStatus == 'CLOSED' ? 'Sold - Settled' : 'Growing'),
-          buyerName: bName,
-          farmerPartnerName: fName,
-          unitOrLotInfo: '${t.quantity} ${t.unit}',
-          bookingPercentage: t.bookingPercentage,
-          inputAdvance: t.inputAdvance,
-          estimatedMarketPrice: t.estimatedMarketPrice,
-          rawTradeModel: t,
-          coverImage: t.coverImage,
-        );
-      }).toList();
-
-      deals.assignAll(liveDeals);
+    if (tradesList.isEmpty) {
+      deals.clear();
       _updateActiveDealsCount();
+      return;
     }
+    final tradesCtrl = Get.isRegistered<TradesController>() ? Get.find<TradesController>() : null;
+    final farmers = tradesCtrl?.farmersList ?? [];
+
+    final liveDeals = tradesList.map((t) {
+      String? fName = t.farmerName;
+      if ((fName == null || fName.trim().isEmpty || fName == 'Assigned Partner') && t.farmerId != null && t.farmerId!.isNotEmpty) {
+        final foundFarmer = farmers.firstWhereOrNull((f) => f.id == t.farmerId || f.userId == t.farmerId);
+        if (foundFarmer != null) {
+          fName = foundFarmer.name;
+        }
+      }
+      fName = (fName != null && fName.trim().isNotEmpty) ? fName.trim() : (t.farmerId != null && t.farmerId!.length >= 6 ? 'Partner (${t.farmerId!.substring(0, 6)})' : 'Assigned Partner');
+
+      String? bName = t.buyerName;
+      if (bName != null && bName.trim().isEmpty) bName = null;
+      if (bName == null && t.bookedSlots > 0) {
+        bName = 'Booked Buyer';
+      }
+
+      return FpcBatchDeal(
+        id: t.id,
+        title: t.title,
+        batchNumber: t.lotIdentifier,
+        status: t.tradeStatus == 'OPEN' ? 'Open for booking' : (t.tradeStatus == 'CLOSED' ? 'Sold - Settled' : 'Growing'),
+        buyerName: bName,
+        farmerPartnerName: fName,
+        unitOrLotInfo: '${t.quantity} ${t.unit}',
+        bookingPercentage: t.bookingPercentage,
+        inputAdvance: t.inputAdvance,
+        estimatedMarketPrice: t.estimatedMarketPrice,
+        rawTradeModel: t,
+        coverImage: t.coverImage,
+      );
+    }).toList();
+
+    deals.assignAll(liveDeals);
+    _updateActiveDealsCount();
   }
 
   Future<void> _syncLiveDeals() async {
@@ -154,38 +153,7 @@ class FpcDashboardController extends GetxController {
   }
 
   void _loadMockDeals() {
-    deals.assignAll([
-      FpcBatchDeal(
-        id: 'deal_1',
-        title: '100 Broiler Birds',
-        batchNumber: 'Batch #24',
-        status: 'Growing',
-        buyerName: 'Arjun M.',
-        farmerPartnerName: 'Murugan Selvam',
-        inputAdvance: 12500,
-        estimatedMarketPrice: 16500,
-      ),
-      FpcBatchDeal(
-        id: 'deal_2',
-        title: '150 Broiler + Biogas',
-        batchNumber: 'Unit C-7',
-        status: 'Open for booking',
-        bookingPercentage: 0.63,
-        farmerPartnerName: 'Karthik Raja',
-        inputAdvance: 20000,
-        estimatedMarketPrice: 28000,
-      ),
-      FpcBatchDeal(
-        id: 'deal_3',
-        title: '1 Acre Kharif Paddy',
-        batchNumber: 'Plot T-12',
-        status: 'Sold - Settled',
-        buyerName: 'Arjun M.',
-        farmerPartnerName: 'Ramesh Iyer',
-        inputAdvance: 15000,
-        estimatedMarketPrice: 22000,
-      ),
-    ]);
+    deals.clear();
   }
 
   void selectTab(String tab) {
