@@ -345,9 +345,25 @@ class TradesController extends GetxController {
     if (repo == null) return false;
     try {
       isCreatingTrade.value = true;
-      await repo!.updateTrade(tradeId, updateData);
+      final existing = activeDetailTrade.value?.id == tradeId
+          ? activeDetailTrade.value
+          : allTrades.firstWhereOrNull((t) => t.id == tradeId);
+      if (existing != null) {
+        final isBooked = existing.bookedSlots > 0 ||
+            existing.bookingPercentage > 0 ||
+            (existing.buyerName != null && existing.buyerName!.trim().isNotEmpty && existing.buyerName != 'null') ||
+            existing.tradeStatus.toUpperCase() == 'CLOSED';
+        if (isBooked) {
+          ToastServices.error("Cannot Update", "This trade is already booked and cannot be updated.");
+          return false;
+        }
+      }
+      final finalPayload = existing != null ? { ...existing.toJson(), ...updateData } : updateData;
+      final updated = await repo!.updateTrade(tradeId, finalPayload);
+      activeDetailTrade.value = updated;
       ToastServices.success("Success", "Trade updated successfully!");
       await fetchTrades();
+      await fetchTradeDetail(tradeId);
       return true;
     } catch (e) {
       final msg = _extractErrorMessage(e);
@@ -363,7 +379,23 @@ class TradesController extends GetxController {
     if (repo == null) return false;
     try {
       isDeletingTrade.value = true;
+      final existing = activeDetailTrade.value?.id == tradeId
+          ? activeDetailTrade.value
+          : allTrades.firstWhereOrNull((t) => t.id == tradeId);
+      if (existing != null) {
+        final isBooked = existing.bookedSlots > 0 ||
+            existing.bookingPercentage > 0 ||
+            (existing.buyerName != null && existing.buyerName!.trim().isNotEmpty && existing.buyerName != 'null') ||
+            existing.tradeStatus.toUpperCase() == 'CLOSED';
+        if (isBooked) {
+          ToastServices.error("Cannot Delete", "This trade is already booked and cannot be deleted.");
+          return false;
+        }
+      }
       await repo!.deleteTrade(tradeId);
+      if (activeDetailTrade.value?.id == tradeId) {
+        activeDetailTrade.value = null;
+      }
       ToastServices.success("Deleted", "Trade deleted successfully.");
       await fetchTrades();
       return true;
