@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -8,7 +9,7 @@ import '../../marketplace/controller/marketplace_controller.dart';
 import '../controller/trades_controller.dart';
 import '../model/trade_model.dart';
 
-class TradeDetailScreen extends StatelessWidget {
+class TradeDetailScreen extends StatefulWidget {
   final MarketplaceTradeItem? tradeItem;
   final TradeModel? apiTrade;
   final bool isBooked;
@@ -16,8 +17,61 @@ class TradeDetailScreen extends StatelessWidget {
   const TradeDetailScreen({super.key, this.tradeItem, this.apiTrade, this.isBooked = false, this.contract});
 
   @override
-  Widget build(BuildContext context) {
-    final trade = tradeItem ?? (apiTrade != null
+  State<TradeDetailScreen> createState() => _TradeDetailScreenState();
+}
+
+class _TradeDetailScreenState extends State<TradeDetailScreen> {
+  late PageController _pageController;
+  Timer? _sliderTimer;
+  int _currentImageIndex = 0;
+
+  bool get isBooked => widget.isBooked;
+  TradeModel? get apiTrade => widget.apiTrade;
+  MarketplaceTradeItem? get tradeItem => widget.tradeItem;
+  dynamic get contract => widget.contract;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+
+    final controller = Get.isRegistered<TradesController>()
+        ? Get.find<TradesController>()
+        : Get.put(TradesController());
+
+    final initialTradeId = widget.tradeItem?.id ?? widget.apiTrade?.id ?? widget.contract?.id;
+    if (initialTradeId != null && initialTradeId.toString().isNotEmpty && !initialTradeId.toString().startsWith('trade_')) {
+      // Pre-set activeDetailTrade if available locally to avoid flashing
+      if (controller.activeDetailTrade.value?.id != initialTradeId) {
+        controller.activeDetailTrade.value = widget.apiTrade ?? widget.tradeItem?.rawTradeModel;
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        controller.fetchTradeDetail(initialTradeId.toString());
+      });
+    }
+
+    _sliderTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
+      if (!mounted) return;
+      final controller = Get.isRegistered<TradesController>() ? Get.find<TradesController>() : null;
+      if (controller == null) return;
+      final trade = _getEffectiveTrade(controller);
+      final images = _getSliderImages(controller, trade);
+      if (images.length > 1 && _pageController.hasClients) {
+        int nextPage = (_pageController.page?.round() ?? 0) + 1;
+        if (nextPage >= images.length) {
+          nextPage = 0;
+        }
+        _pageController.animateToPage(
+          nextPage,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
+  }
+
+  MarketplaceTradeItem _getEffectiveTrade(TradesController controller) {
+    return tradeItem ?? (apiTrade != null
         ? MarketplaceTradeItem(
             id: apiTrade!.id,
             title: apiTrade!.title,
@@ -66,6 +120,18 @@ class TradeDetailScreen extends StatelessWidget {
                 unitsLeft: 22,
                 category: 'Poultry',
               )));
+  }
+
+  @override
+  void dispose() {
+    _sliderTimer?.cancel();
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final trade = _getEffectiveTrade(Get.isRegistered<TradesController>() ? Get.find<TradesController>() : Get.put(TradesController()));
 
     final isFpc = GetStorage().read(LocalStorageKeyStrings.userType)?.toString().toLowerCase() == 'fpc';
 
@@ -81,7 +147,7 @@ class TradeDetailScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildHeroBanner(trade),
+                    _buildHeroBanner(controller, trade),
                     Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
@@ -210,58 +276,162 @@ class TradeDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeroBanner(MarketplaceTradeItem trade) {
-    return Container(
-      height: 180,
-      decoration: BoxDecoration(
-        gradient: trade.category == 'Crop fields'
-            ? const LinearGradient(colors: [Color(0xFF65A30D), Color(0xFF84CC16)])
-            : const LinearGradient(colors: [Color(0xFFD97706), Color(0xFFF59E0B)]),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              GestureDetector(
-                onTap: () => AppRouter.pop(),
+  List<String> _getSliderImages(TradesController controller, MarketplaceTradeItem trade) {
+    final TradeModel? liveTrade = (controller.activeDetailTrade.value?.id == trade.id)
+        ? controller.activeDetailTrade.value
+        : (apiTrade ?? trade.rawTradeModel);
+
+    final List<String> result = [];
+    if (liveTrade?.coverImage != null && liveTrade!.coverImage!.trim().isNotEmpty) {
+      result.add(liveTrade.coverImage!.trim());
+    }
+    if (liveTrade?.images != null && liveTrade!.images.isNotEmpty) {
+      for (final img in liveTrade.images) {
+        if (img.trim().isNotEmpty && !result.contains(img.trim())) {
+          result.add(img.trim());
+        }
+      }
+    }
+    return result;
+  }
+
+  Widget _buildHeroBanner(TradesController controller, MarketplaceTradeItem trade) {
+    return Obx(() {
+      final images = _getSliderImages(controller, trade);
+      final hasImages = images.isNotEmpty;
+
+      return Container(
+        height: 220,
+        decoration: BoxDecoration(
+          gradient: trade.category == 'Crop fields'
+              ? const LinearGradient(colors: [Color(0xFF65A30D), Color(0xFF84CC16)])
+              : const LinearGradient(colors: [Color(0xFFD97706), Color(0xFFF59E0B)]),
+        ),
+        child: Stack(
+          children: [
+            if (hasImages)
+              PageView.builder(
+                controller: _pageController,
+                itemCount: images.length,
+                onPageChanged: (index) {
+                  setState(() {
+                    _currentImageIndex = index;
+                  });
+                },
+                itemBuilder: (context, index) {
+                  return Image.network(
+                    images[index],
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        decoration: BoxDecoration(
+                          gradient: trade.category == 'Crop fields'
+                              ? const LinearGradient(colors: [Color(0xFF65A30D), Color(0xFF84CC16)])
+                              : const LinearGradient(colors: [Color(0xFFD97706), Color(0xFFF59E0B)]),
+                        ),
+                        child: Center(
+                          child: Icon(
+                            Icons.image_outlined,
+                            size: 48,
+                            color: Colors.white.withOpacity(0.45),
+                          ),
+                        ),
+                      );
+                    },
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return Center(
+                        child: CircularProgressIndicator(color: Colors.white.withOpacity(0.8), strokeWidth: 2.5),
+                      );
+                    },
+                  );
+                },
+              ),
+            if (hasImages)
+              Positioned.fill(
                 child: Container(
-                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.9),
-                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withOpacity(0.45),
+                        Colors.transparent,
+                        Colors.black.withOpacity(0.45),
+                      ],
+                    ),
                   ),
-                  child: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF1F2937), size: 18),
                 ),
               ),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.9),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.bookmark_border, color: Color(0xFF1F2937), size: 18),
-                  ),
-                  const SizedBox(width: 10),
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.9),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.share_outlined, color: Color(0xFF1F2937), size: 18),
-                  ),
-                ],
+            if (hasImages && images.length > 1)
+              Positioned(
+                bottom: 12,
+                left: 0,
+                right: 0,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(images.length, (index) {
+                    final isCurrent = _currentImageIndex == index;
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: isCurrent ? 20 : 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: isCurrent ? Colors.white : Colors.white.withOpacity(0.5),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    );
+                  }),
+                ),
               ),
-            ],
-          ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    GestureDetector(
+                      onTap: () => AppRouter.pop(),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.9),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF1F2937), size: 18),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.9),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.bookmark_border, color: Color(0xFF1F2937), size: 18),
+                        ),
+                        const SizedBox(width: 10),
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.9),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.share_outlined, color: Color(0xFF1F2937), size: 18),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
-      ),
-    );
+      );
+    });
   }
 
   Widget _buildStatusBadges(MarketplaceTradeItem trade) {
