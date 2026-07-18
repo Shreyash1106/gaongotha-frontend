@@ -11,6 +11,7 @@ import '../../../../utils/dependency_locator.dart';
 import '../../../../utils/networks/toast_services/toast_services.dart';
 import '../controller/trades_controller.dart';
 import '../model/trade_model.dart';
+import '../../../../utils/misc/trade_unit_helper.dart';
 
 class GalleryItem {
   final String key;
@@ -366,6 +367,11 @@ class _CreateTradeScreenState extends State<CreateTradeScreen> {
       if (isValid && (_selectedCategoryId == null || _selectedFarmerId == null)) {
         ToastServices.error("Required Fields", "Please select both Category and Farmer.");
         return;
+      }
+      if (isValid) {
+        final controller = Get.isRegistered<TradesController>() ? Get.find<TradesController>() : null;
+        final catObj = controller?.categoriesList.firstWhereOrNull((c) => c.id == _selectedCategoryId);
+        _unit = TradeUnitHelper.getTradeUnitLabel(category: catObj?.name, title: _titleController.text, breedOrVariety: _breedController.text);
       }
     } else if (_currentStep == 2) {
       isValid = _step2Key.currentState?.validate() ?? false;
@@ -1184,7 +1190,7 @@ class _CreateTradeScreenState extends State<CreateTradeScreen> {
                 const SizedBox(height: 12),
                 _buildSummaryRow('Trade Title', _titleController.text),
                 _buildSummaryRow('Category', catName),
-                _buildSummaryRow('Quantity', '${_quantityController.text} Birds'),
+                _buildSummaryRow('Quantity', '${_quantityController.text} $_unit'),
                 _buildSummaryRow('Book Start Date', _bookingStart != null ? DateFormat('dd MMM yyyy').format(_bookingStart!) : ''),
                 _buildSummaryRow('Book End Date', _bookingEnd != null ? DateFormat('dd MMM yyyy').format(_bookingEnd!) : ''),
               ],
@@ -1337,6 +1343,8 @@ class _CreateTradeScreenState extends State<CreateTradeScreen> {
             onChanged: (val) {
               setState(() {
                 _selectedCategoryId = val;
+                final catObj = categories.firstWhereOrNull((c) => c.id == val);
+                _unit = TradeUnitHelper.getTradeUnitLabel(category: catObj?.name, title: _titleController.text, breedOrVariety: _breedController.text);
               });
             },
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../utils/navigation/route_manager.dart';
+import '../../../../utils/misc/trade_unit_helper.dart';
 import '../controller/trades_controller.dart';
 
 class PostUpdateScreen extends StatelessWidget {
@@ -54,7 +55,11 @@ class PostUpdateScreen extends StatelessWidget {
                       controller: controller.captionController,
                       maxLines: 4,
                       decoration: InputDecoration(
-                        hintText: 'Birds crossed 1.4 kg average this week, feed conversion looking healthy...',
+                        hintText: TradeUnitHelper.getUpdateHintText(
+                          category: controller.activeDetailTrade.value?.breedOrVariety,
+                          title: controller.activeDetailTrade.value?.title,
+                          breedOrVariety: controller.activeDetailTrade.value?.breedOrVariety,
+                        ),
                         hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
                         filled: true,
                         fillColor: Colors.white,
