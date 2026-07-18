@@ -8,6 +8,8 @@ import '../../../../utils/widgets/exit_confirmation_wrapper.dart';
 import '../../../../utils/widgets/app_network_image.dart';
 import '../../profile/controller/profile_controller.dart';
 import '../controller/farmer_partner_dashboard_controller.dart';
+import '../../../../utils/widgets/loader/dashboard_card_shimmer.dart';
+import '../../trades/controller/trades_controller.dart';
 
 class FarmerPartnerDashboardScreen extends StatelessWidget {
   const FarmerPartnerDashboardScreen({super.key});
@@ -30,6 +32,12 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
                     child: RefreshIndicator(
                       onRefresh: () async => await controller.refreshData(),
                       child: Obx(() {
+                        final tradesCtrl = Get.isRegistered<TradesController>()
+                            ? Get.find<TradesController>()
+                            : null;
+                        if (tradesCtrl != null && tradesCtrl.isLoadingTrades.value) {
+                          return const DashboardCardShimmer();
+                        }
                         final batches = controller.filteredBatches;
                         if (batches.isEmpty) {
                           return _buildProfessionalEmptyState(context, controller.selectedTab.value);

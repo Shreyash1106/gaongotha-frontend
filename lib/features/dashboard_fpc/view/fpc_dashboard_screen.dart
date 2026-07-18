@@ -8,6 +8,8 @@ import '../../../../utils/widgets/exit_confirmation_wrapper.dart';
 import '../../../../utils/widgets/app_network_image.dart';
 import '../../profile/controller/profile_controller.dart';
 import '../controller/fpc_dashboard_controller.dart';
+import '../../../../utils/widgets/loader/dashboard_card_shimmer.dart';
+import '../../trades/controller/trades_controller.dart';
 
 class FpcDashboardScreen extends StatelessWidget {
   const FpcDashboardScreen({super.key});
@@ -30,6 +32,12 @@ class FpcDashboardScreen extends StatelessWidget {
                   child: RefreshIndicator(
                     onRefresh: () async => await controller.refreshData(),
                     child: Obx(() {
+                      final tradesCtrl = Get.isRegistered<TradesController>()
+                          ? Get.find<TradesController>()
+                          : null;
+                      if (tradesCtrl != null && tradesCtrl.isLoadingTrades.value) {
+                        return const DashboardCardShimmer();
+                      }
                       final deals = controller.filteredDeals;
                       if (deals.isEmpty) {
                         return _buildProfessionalEmptyState(context, controller.selectedTab.value);
