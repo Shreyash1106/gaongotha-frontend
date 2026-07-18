@@ -24,7 +24,7 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
               child: Column(
                 children: [
                   _buildHeader(context),
-                  _buildMetricsBar(controller),
+                  Obx(() => _buildMetricsBar(controller)),
                   _buildFilterTabs(controller),
                   Expanded(
                     child: RefreshIndicator(
@@ -289,18 +289,6 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   child: const Text('Post update', style: TextStyle(fontWeight: FontWeight.w600)),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => AppRouter.push(AppRoutes.manageTradeDeal, extra: batch),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    side: const BorderSide(color: Color(0xFFD1D5DB)),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: const Text('Manage', style: TextStyle(color: Color(0xFF374151), fontWeight: FontWeight.w600)),
                 ),
               ),
             ],
