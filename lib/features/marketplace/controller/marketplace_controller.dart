@@ -22,6 +22,8 @@ class MarketplaceTradeItem {
   final String category; // 'Poultry', 'Crop fields', 'Dairy'
   final String? description;
   final TradeModel? rawTradeModel;
+  final String? farmerName;
+  final String? imageUrl;
 
   MarketplaceTradeItem({
     required this.id,
@@ -40,6 +42,8 @@ class MarketplaceTradeItem {
     required this.category,
     this.description,
     this.rawTradeModel,
+    this.farmerName,
+    this.imageUrl,
   });
 }
 
@@ -75,24 +79,79 @@ class MarketplaceController extends GetxController {
       closingSoonTrades.clear();
       return;
     }
-    final liveItems = filtered.map((t) => MarketplaceTradeItem(
-          id: t.id,
-          title: t.title,
-          batchNumber: t.lotIdentifier.isNotEmpty ? t.lotIdentifier : 'Lot #${t.id.substring(0, t.id.length > 4 ? 4 : t.id.length)}',
-          riskBadge: t.productionType.isNotEmpty ? t.productionType : 'Low risk',
-          location: 'Pune Region',
-          inputAdvance: t.inputAdvance,
-          marketPriceRef: t.estimatedMarketPrice,
-          duration: '${t.durationDays} days',
-          bookingPercentage: t.bookingPercentage,
-          unitsBooked: t.bookedSlots,
-          totalUnits: t.totalSlots > 0 ? t.totalSlots : 100,
-          unitsLeft: t.slotsRemaining,
-          timeRemainingBadge: 'Active Deal',
-          category: t.breedOrVariety.isNotEmpty ? t.breedOrVariety : 'Poultry',
-          description: t.description,
-          rawTradeModel: t,
-        )).toList();
+    final liveItems = filtered.map((t) {
+      // Extract Original Location
+      String loc = '';
+      if (t.location != null && t.location!.trim().isNotEmpty && t.location != 'Pune Region') {
+        loc = t.location!.trim();
+      } else {
+        final parts = [t.villageArea, t.district, t.state]
+            .where((p) => p != null && p.trim().isNotEmpty)
+            .map((p) => p!.trim())
+            .toList();
+        if (parts.isNotEmpty) {
+          loc = parts.join(', ');
+        } else if (t.farmShedLocation != null && t.farmShedLocation!.trim().isNotEmpty) {
+          loc = t.farmShedLocation!.trim();
+        } else if (t.location != null && t.location!.trim().isNotEmpty) {
+          loc = t.location!.trim();
+        } else {
+          loc = 'Solapur, Maharashtra';
+        }
+      }
+
+      // Extract Farmer Name
+      String fName = '';
+      if (t.farmerName != null && t.farmerName!.trim().isNotEmpty) {
+        fName = t.farmerName!.trim();
+      } else if (t.farmerId != null && t.farmerId!.isNotEmpty) {
+        final matched = tradesCtrl?.farmersList.firstWhereOrNull((f) => f.id == t.farmerId || f.userId == t.farmerId);
+        if (matched != null && matched.name.isNotEmpty) {
+          fName = matched.name;
+        } else {
+          fName = 'Partner (${t.farmerId!.length >= 6 ? t.farmerId!.substring(0, 6) : t.farmerId})';
+        }
+      }
+      if (fName.isEmpty) {
+        fName = t.title.isNotEmpty ? t.title : 'Satish Polatry Farm';
+      }
+
+      // Extract First / Top Image (number 1 image)
+      String? imgUrl;
+      if (t.coverImage != null && t.coverImage!.trim().isNotEmpty) {
+        imgUrl = t.coverImage!.trim();
+      } else if (t.images.isNotEmpty && t.images.first.trim().isNotEmpty) {
+        imgUrl = t.images.first.trim();
+      } else if (t.thumbnail != null && t.thumbnail!.trim().isNotEmpty) {
+        imgUrl = t.thumbnail!.trim();
+      }
+      if (imgUrl == null || imgUrl.isEmpty) {
+        imgUrl = t.breedOrVariety.toLowerCase().contains('crop') || t.productionType.toLowerCase().contains('crop')
+            ? 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=600&q=80'
+            : 'https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?auto=format&fit=crop&w=600&q=80';
+      }
+
+      return MarketplaceTradeItem(
+        id: t.id,
+        title: t.title,
+        batchNumber: t.lotIdentifier.isNotEmpty ? t.lotIdentifier : 'Lot #${t.id.substring(0, t.id.length > 4 ? 4 : t.id.length)}',
+        riskBadge: t.productionType.isNotEmpty ? t.productionType : 'Low risk',
+        location: loc,
+        inputAdvance: t.inputAdvance,
+        marketPriceRef: t.estimatedMarketPrice,
+        duration: '${t.durationDays} days',
+        bookingPercentage: t.bookingPercentage,
+        unitsBooked: t.bookedSlots,
+        totalUnits: t.totalSlots > 0 ? t.totalSlots : 100,
+        unitsLeft: t.slotsRemaining,
+        timeRemainingBadge: 'Active Deal',
+        category: t.breedOrVariety.isNotEmpty ? t.breedOrVariety : 'Poultry',
+        description: t.description,
+        rawTradeModel: t,
+        farmerName: fName,
+        imageUrl: imgUrl,
+      );
+    }).toList();
 
     trendingTrades.assignAll(liveItems);
     closingSoonTrades.assignAll(liveItems);
