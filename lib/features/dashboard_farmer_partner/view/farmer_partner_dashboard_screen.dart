@@ -8,6 +8,8 @@ import '../../../../utils/widgets/exit_confirmation_wrapper.dart';
 import '../../../../utils/widgets/app_network_image.dart';
 import '../../profile/controller/profile_controller.dart';
 import '../controller/farmer_partner_dashboard_controller.dart';
+import '../../../../utils/widgets/loader/dashboard_card_shimmer.dart';
+import '../../trades/controller/trades_controller.dart';
 
 class FarmerPartnerDashboardScreen extends StatelessWidget {
   const FarmerPartnerDashboardScreen({super.key});
@@ -24,12 +26,18 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
               child: Column(
                 children: [
                   _buildHeader(context),
-                  _buildMetricsBar(controller),
+                  Obx(() => _buildMetricsBar(controller)),
                   _buildFilterTabs(controller),
                   Expanded(
                     child: RefreshIndicator(
                       onRefresh: () async => await controller.refreshData(),
                       child: Obx(() {
+                        final tradesCtrl = Get.isRegistered<TradesController>()
+                            ? Get.find<TradesController>()
+                            : null;
+                        if (tradesCtrl != null && tradesCtrl.isLoadingTrades.value) {
+                          return const DashboardCardShimmer();
+                        }
                         final batches = controller.filteredBatches;
                         if (batches.isEmpty) {
                           return _buildProfessionalEmptyState(context, controller.selectedTab.value);
@@ -279,18 +287,6 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   child: const Text('Post update', style: TextStyle(fontWeight: FontWeight.w600)),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => AppRouter.push(AppRoutes.manageTradeDeal, extra: batch),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    side: const BorderSide(color: Color(0xFFD1D5DB)),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: const Text('Manage', style: TextStyle(color: Color(0xFF374151), fontWeight: FontWeight.w600)),
                 ),
               ),
             ],
