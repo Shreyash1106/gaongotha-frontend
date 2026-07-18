@@ -284,17 +284,85 @@ class FpcDashboardScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          if (deal.buyerName != null)
-            Text(
-              'Buyer: ${deal.buyerName}  •  Farmer partner: ${deal.farmerPartnerName}',
-              style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13),
-            )
-          else
-            Text(
-              'Farmer partner: ${deal.farmerPartnerName}',
-              style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'INPUT ADVANCE',
+                      style: TextStyle(color: Color(0xFF6B7280), fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.5),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '₹${(deal.inputAdvance ?? deal.rawTradeModel?.inputAdvance ?? 0).toInt()}',
+                      style: const TextStyle(color: Color(0xFF111827), fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'MARKET PRICE (EST.)',
+                      style: TextStyle(color: Color(0xFF6B7280), fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.5),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '₹${(deal.estimatedMarketPrice ?? deal.rawTradeModel?.estimatedMarketPrice ?? 0).toInt()}',
+                      style: const TextStyle(color: Color(0xFF111827), fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF9FAFB),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE5E7EB)),
             ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.person_outline, size: 16, color: Color(0xFF4B5563)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Farmer partner: ${deal.farmerPartnerName ?? deal.rawTradeModel?.farmerName ?? "Assigned Partner"}',
+                        style: const TextStyle(color: Color(0xFF374151), fontSize: 13, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+                if ((deal.buyerName != null && deal.buyerName!.trim().isNotEmpty) ||
+                    (deal.rawTradeModel?.buyerName != null && deal.rawTradeModel!.buyerName!.trim().isNotEmpty)) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Icon(Icons.shopping_bag_outlined, size: 16, color: Color(0xFF059669)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Booked by: ${deal.buyerName ?? deal.rawTradeModel?.buyerName}',
+                          style: const TextStyle(color: Color(0xFF065F46), fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
           const SizedBox(height: 16),
           if (deal.status == 'Sold - Settled')
             SizedBox(

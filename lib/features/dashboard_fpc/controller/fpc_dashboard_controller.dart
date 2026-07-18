@@ -12,6 +12,8 @@ class FpcBatchDeal {
   final String? farmerPartnerName;
   final String? unitOrLotInfo;
   final double? bookingPercentage;
+  final double? inputAdvance;
+  final double? estimatedMarketPrice;
   final TradeModel? rawTradeModel;
   final String? coverImage;
 
@@ -24,6 +26,8 @@ class FpcBatchDeal {
     this.farmerPartnerName,
     this.unitOrLotInfo,
     this.bookingPercentage,
+    this.inputAdvance,
+    this.estimatedMarketPrice,
     this.rawTradeModel,
     this.coverImage,
   });
@@ -32,8 +36,8 @@ class FpcBatchDeal {
 class FpcDashboardController extends GetxController {
   final RxString selectedTab = 'Active'.obs; // 'Active', 'Awaiting action', 'Completed'
 
-  final RxInt activeDealsCount = 6.obs;
-  final RxInt farmerPartnersCount = 12.obs;
+  final RxInt activeDealsCount = 0.obs;
+  final RxInt farmerPartnersCount = 0.obs;
   final RxDouble avgRating = 4.8.obs;
 
   final RxList<FpcBatchDeal> deals = <FpcBatchDeal>[].obs;
@@ -41,27 +45,69 @@ class FpcDashboardController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    _loadMockDeals();
-    _syncLiveDeals();
     final tradesCtrl = Get.isRegistered<TradesController>()
         ? Get.find<TradesController>()
         : Get.put(TradesController());
+
     ever(tradesCtrl.allTrades, (_) => _updateDealsFromList(tradesCtrl.allTrades));
+    ever(tradesCtrl.farmersList, (_) => _updateFarmersCount(tradesCtrl.farmersList));
+
+    if (tradesCtrl.allTrades.isNotEmpty) {
+      _updateDealsFromList(tradesCtrl.allTrades);
+    } else {
+      _loadMockDeals();
+    }
+    if (tradesCtrl.farmersList.isNotEmpty) {
+      _updateFarmersCount(tradesCtrl.farmersList);
+    }
+
+    _syncLiveDeals();
+  }
+
+  void _updateFarmersCount(List<dynamic> farmers) {
+    if (farmers.isNotEmpty) {
+      farmerPartnersCount.value = farmers.length;
+    } else {
+      farmerPartnersCount.value = 0;
+    }
   }
 
   void _updateDealsFromList(List<TradeModel> tradesList) {
     if (tradesList.isNotEmpty) {
-      final liveDeals = tradesList.map((t) => FpcBatchDeal(
-            id: t.id,
-            title: t.title,
-            batchNumber: t.lotIdentifier,
-            status: t.tradeStatus == 'OPEN' ? 'Open for booking' : (t.tradeStatus == 'CLOSED' ? 'Sold - Settled' : 'Growing'),
-            buyerName: t.bookedSlots > 0 ? 'Assigned Buyer' : null,
-            farmerPartnerName: 'Assigned Partner',
-            bookingPercentage: t.bookingPercentage,
-            rawTradeModel: t,
-            coverImage: t.coverImage,
-          )).toList();
+      final tradesCtrl = Get.isRegistered<TradesController>() ? Get.find<TradesController>() : null;
+      final farmers = tradesCtrl?.farmersList ?? [];
+
+      final liveDeals = tradesList.map((t) {
+        String? fName = t.farmerName;
+        if ((fName == null || fName.trim().isEmpty || fName == 'Assigned Partner') && t.farmerId != null && t.farmerId!.isNotEmpty) {
+          final foundFarmer = farmers.firstWhereOrNull((f) => (f['id']?.toString() ?? f['user_id']?.toString()) == t.farmerId);
+          if (foundFarmer != null) {
+            fName = foundFarmer['name']?.toString() ?? foundFarmer['full_name']?.toString() ?? foundFarmer['first_name']?.toString();
+          }
+        }
+        fName = (fName != null && fName.trim().isNotEmpty) ? fName.trim() : (t.farmerId != null && t.farmerId!.length >= 6 ? 'Partner (${t.farmerId!.substring(0, 6)})' : 'Assigned Partner');
+
+        String? bName = t.buyerName;
+        if (bName != null && bName.trim().isEmpty) bName = null;
+        if (bName == null && t.bookedSlots > 0) {
+          bName = 'Booked Buyer';
+        }
+
+        return FpcBatchDeal(
+          id: t.id,
+          title: t.title,
+          batchNumber: t.lotIdentifier,
+          status: t.tradeStatus == 'OPEN' ? 'Open for booking' : (t.tradeStatus == 'CLOSED' ? 'Sold - Settled' : 'Growing'),
+          buyerName: bName,
+          farmerPartnerName: fName,
+          unitOrLotInfo: '${t.quantity} ${t.unit}',
+          bookingPercentage: t.bookingPercentage,
+          inputAdvance: t.inputAdvance,
+          estimatedMarketPrice: t.estimatedMarketPrice,
+          rawTradeModel: t,
+          coverImage: t.coverImage,
+        );
+      }).toList();
 
       deals.assignAll(liveDeals);
       activeDealsCount.value = deals.where((d) => d.status != 'Sold - Settled').length;
@@ -73,8 +119,12 @@ class FpcDashboardController extends GetxController {
       final tradesCtrl = Get.isRegistered<TradesController>()
           ? Get.find<TradesController>()
           : Get.put(TradesController());
-      await tradesCtrl.fetchTrades();
+      await Future.wait([
+        tradesCtrl.fetchTrades(),
+        tradesCtrl.fetchFarmers(),
+      ]);
       _updateDealsFromList(tradesCtrl.allTrades);
+      _updateFarmersCount(tradesCtrl.farmersList);
     } catch (e) {
       debugPrint("Error syncing live deals in FpcDashboardController: $e");
     }
@@ -89,6 +139,8 @@ class FpcDashboardController extends GetxController {
         status: 'Growing',
         buyerName: 'Arjun M.',
         farmerPartnerName: 'Murugan Selvam',
+        inputAdvance: 12500,
+        estimatedMarketPrice: 16500,
       ),
       FpcBatchDeal(
         id: 'deal_2',
@@ -97,6 +149,8 @@ class FpcDashboardController extends GetxController {
         status: 'Open for booking',
         bookingPercentage: 0.63,
         farmerPartnerName: 'Karthik Raja',
+        inputAdvance: 20000,
+        estimatedMarketPrice: 28000,
       ),
       FpcBatchDeal(
         id: 'deal_3',
@@ -105,6 +159,8 @@ class FpcDashboardController extends GetxController {
         status: 'Sold - Settled',
         buyerName: 'Arjun M.',
         farmerPartnerName: 'Ramesh Iyer',
+        inputAdvance: 15000,
+        estimatedMarketPrice: 22000,
       ),
     ]);
   }
