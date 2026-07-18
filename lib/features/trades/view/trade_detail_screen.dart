@@ -461,7 +461,9 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
     Color riskBg = trade.riskBadge == 'Low risk' ? const Color(0xFFD1FAE5) : const Color(0xFFFEF3C7);
     Color riskText = trade.riskBadge == 'Low risk' ? const Color(0xFF065F46) : const Color(0xFFD97706);
 
-    return Row(
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -474,7 +476,6 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
             style: TextStyle(color: Color(0xFF065F46), fontSize: 12, fontWeight: FontWeight.w600),
           ),
         ),
-        const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(

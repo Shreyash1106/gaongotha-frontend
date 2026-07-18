@@ -134,13 +134,14 @@ class PostUpdateScreen extends StatelessWidget {
   Widget _buildUpdateTypePills(TradesController controller) {
     final types = ['Text', 'Photo', 'Video', 'Milestone'];
     return Obx(() {
-      return Row(
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: types.map((type) {
           final isSelected = controller.selectedUpdateType.value == type;
           return GestureDetector(
             onTap: () => controller.selectUpdateType(type),
             child: Container(
-              margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
                 color: isSelected ? const Color(0xFF10B981) : Colors.white,
