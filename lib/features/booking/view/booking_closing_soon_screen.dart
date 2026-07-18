@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../utils/navigation/route_manager.dart';
 import '../../marketplace/controller/marketplace_controller.dart';
+import '../../trades/controller/trades_controller.dart';
 
 class BookingClosingSoonScreen extends StatelessWidget {
   const BookingClosingSoonScreen({super.key});
@@ -163,13 +164,31 @@ class BookingClosingSoonScreen extends StatelessWidget {
                   Positioned(
                     top: 0,
                     right: 0,
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.9),
-                        shape: BoxShape.circle,
+                    child: GestureDetector(
+                      onTap: () {
+                        final tradesCtrl = Get.isRegistered<TradesController>()
+                            ? Get.find<TradesController>()
+                            : Get.put(TradesController());
+                        tradesCtrl.toggleSaveTrade(trade.id);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.9),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Obx(() {
+                          final tradesCtrl = Get.isRegistered<TradesController>()
+                              ? Get.find<TradesController>()
+                              : Get.put(TradesController());
+                          final isSaved = tradesCtrl.savedTradeIds.contains(trade.id);
+                          return Icon(
+                            isSaved ? Icons.bookmark : Icons.bookmark_border,
+                            color: isSaved ? const Color(0xFF10B981) : const Color(0xFF374151),
+                            size: 18,
+                          );
+                        }),
                       ),
-                      child: const Icon(Icons.bookmark_border, color: Color(0xFF374151), size: 18),
                     ),
                   ),
                 ],

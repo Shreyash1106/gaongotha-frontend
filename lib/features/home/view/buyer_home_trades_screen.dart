@@ -427,13 +427,31 @@ class BuyerHomeTradesScreen extends StatelessWidget {
                     Positioned(
                       top: 14,
                       right: 14,
-                      child: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.9),
-                          shape: BoxShape.circle,
+                      child: GestureDetector(
+                        onTap: () {
+                          final tradesCtrl = Get.isRegistered<TradesController>()
+                              ? Get.find<TradesController>()
+                              : Get.put(TradesController());
+                          tradesCtrl.toggleSaveTrade(trade.id);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.9),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Obx(() {
+                            final tradesCtrl = Get.isRegistered<TradesController>()
+                                ? Get.find<TradesController>()
+                                : Get.put(TradesController());
+                            final isSaved = tradesCtrl.savedTradeIds.contains(trade.id);
+                            return Icon(
+                              isSaved ? Icons.bookmark : Icons.bookmark_border,
+                              color: isSaved ? const Color(0xFF10B981) : const Color(0xFF374151),
+                              size: 18,
+                            );
+                          }),
                         ),
-                        child: const Icon(Icons.bookmark_border, color: Color(0xFF374151), size: 18),
                       ),
                     ),
                   ],

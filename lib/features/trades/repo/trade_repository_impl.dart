@@ -280,4 +280,18 @@ class TradeRepositoryImpl implements TradeRepository {
       return [];
     }
   }
+
+  @override
+  Future<void> saveTrade(String tradeId) async {
+    try {
+      await _networkService.postRequest(
+        EndPoint.saveTradeUrl(tradeId),
+        baseUrl: EndPoint.appBaseUrl,
+        body: {},
+      );
+    } catch (e) {
+      LoggerService.log("Error in saveTrade: $e");
+      throw Exception("Failed to save trade: $e");
+    }
+  }
 }

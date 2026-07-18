@@ -76,14 +76,16 @@ class MyTradesScreen extends StatelessWidget {
       child: Obx(() {
         final activeCount = controller.myContracts.where((c) => !c.isCompleted).length;
         final completedCount = controller.myContracts.where((c) => c.isCompleted).length;
-        final tabs = ['Active ($activeCount)', 'Completed ($completedCount)', 'All'];
+        final savedCount = controller.savedTradeIds.length;
+        final tabs = ['Active ($activeCount)', 'Completed ($completedCount)', 'Saved ($savedCount)', 'All'];
         return Row(
           children: tabs.map((tab) {
             final isSelected = controller.selectedMyTradesTab.value == tab ||
                 (controller.selectedMyTradesTab.value.contains('Active') && tab.contains('Active')) ||
                 (controller.selectedMyTradesTab.value.contains('Completed') && tab.contains('Completed')) ||
+                (controller.selectedMyTradesTab.value.contains('Saved') && tab.contains('Saved')) ||
                 (controller.selectedMyTradesTab.value == 'All' && tab == 'All');
-            final flexVal = tab.contains('Completed') ? 4 : (tab.contains('Active') ? 3 : 2);
+            final flexVal = tab.contains('Completed') ? 4 : (tab.contains('Active') ? 3 : (tab.contains('Saved') ? 3 : 2));
             return Expanded(
               flex: flexVal,
               child: GestureDetector(
