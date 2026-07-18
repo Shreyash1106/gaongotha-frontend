@@ -348,6 +348,16 @@ class TradesController extends GetxController {
       final existing = activeDetailTrade.value?.id == tradeId
           ? activeDetailTrade.value
           : allTrades.firstWhereOrNull((t) => t.id == tradeId);
+      if (existing != null) {
+        final isBooked = existing.bookedSlots > 0 ||
+            existing.bookingPercentage > 0 ||
+            (existing.buyerName != null && existing.buyerName!.trim().isNotEmpty && existing.buyerName != 'null') ||
+            existing.tradeStatus.toUpperCase() == 'CLOSED';
+        if (isBooked) {
+          ToastServices.error("Cannot Update", "This trade is already booked and cannot be updated.");
+          return false;
+        }
+      }
       final finalPayload = existing != null ? { ...existing.toJson(), ...updateData } : updateData;
       final updated = await repo!.updateTrade(tradeId, finalPayload);
       activeDetailTrade.value = updated;
@@ -369,6 +379,19 @@ class TradesController extends GetxController {
     if (repo == null) return false;
     try {
       isDeletingTrade.value = true;
+      final existing = activeDetailTrade.value?.id == tradeId
+          ? activeDetailTrade.value
+          : allTrades.firstWhereOrNull((t) => t.id == tradeId);
+      if (existing != null) {
+        final isBooked = existing.bookedSlots > 0 ||
+            existing.bookingPercentage > 0 ||
+            (existing.buyerName != null && existing.buyerName!.trim().isNotEmpty && existing.buyerName != 'null') ||
+            existing.tradeStatus.toUpperCase() == 'CLOSED';
+        if (isBooked) {
+          ToastServices.error("Cannot Delete", "This trade is already booked and cannot be deleted.");
+          return false;
+        }
+      }
       await repo!.deleteTrade(tradeId);
       if (activeDetailTrade.value?.id == tradeId) {
         activeDetailTrade.value = null;

@@ -262,50 +262,91 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
                         Expanded(
                           flex: 6,
                           child: isFpc
-                              ? Row(
-                                  children: [
-                                    Expanded(
-                                      child: OutlinedButton(
-                                        onPressed: () {
-                                          final targetModel = controller.activeDetailTrade.value ?? apiTrade ?? tradeItem?.rawTradeModel;
-                                          if (targetModel != null) {
-                                            _showEditDealModal(context, targetModel);
-                                          } else if (apiTrade != null) {
-                                            AppRouter.push(AppRoutes.createTrade, extra: apiTrade);
-                                          }
-                                        },
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: const Color(0xFF1F2937),
-                                          side: const BorderSide(color: Color(0xFFD1D5DB)),
-                                          padding: const EdgeInsets.symmetric(vertical: 14),
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ? Builder(
+                                  builder: (ctx) {
+                                    bool isBooked = false;
+                                    final targetModel = controller.activeDetailTrade.value ?? apiTrade ?? tradeItem?.rawTradeModel;
+                                    if (targetModel != null) {
+                                      isBooked = targetModel.bookedSlots > 0 ||
+                                          targetModel.bookingPercentage > 0 ||
+                                          (targetModel.buyerName != null && targetModel.buyerName!.trim().isNotEmpty && targetModel.buyerName != 'null') ||
+                                          targetModel.tradeStatus.toUpperCase() == 'CLOSED';
+                                    } else if (tradeItem != null) {
+                                      isBooked = tradeItem!.unitsBooked > 0 || tradeItem!.bookingPercentage > 0;
+                                    }
+                                    if (isBooked) {
+                                      return Container(
+                                        alignment: Alignment.center,
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF3F4F6),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(color: const Color(0xFFD1D5DB)),
                                         ),
-                                        child: const Text('Edit Deal', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: ElevatedButton(
-                                        onPressed: () {
-                                          final targetModel = controller.activeDetailTrade.value ?? apiTrade ?? tradeItem?.rawTradeModel;
-                                          if (targetModel != null) {
-                                            _showDeleteConfirmationModal(context, targetModel);
-                                          } else {
-                                            final id = apiTrade?.id ?? trade.id;
-                                            _showDeleteConfirmationModalForId(context, id, trade.title);
-                                          }
-                                        },
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: const Color(0xFFEF4444),
-                                          foregroundColor: Colors.white,
-                                          padding: const EdgeInsets.symmetric(vertical: 14),
-                                          elevation: 0,
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        child: const Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(Icons.lock_outline, size: 15, color: Color(0xFF6B7280)),
+                                            SizedBox(width: 6),
+                                            Flexible(
+                                              child: Text(
+                                                'Trade Booked (Locked)',
+                                                textAlign: TextAlign.center,
+                                                style: TextStyle(color: Color(0xFF4B5563), fontSize: 12, fontWeight: FontWeight.w600),
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                        child: const Text('Delete', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                                      ),
-                                    ),
-                                  ],
+                                      );
+                                    }
+                                    return Row(
+                                      children: [
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            onPressed: () {
+                                              final targetModel = controller.activeDetailTrade.value ?? apiTrade ?? tradeItem?.rawTradeModel;
+                                              if (targetModel != null) {
+                                                _showEditDealModal(context, targetModel);
+                                              } else if (apiTrade != null) {
+                                                AppRouter.push(AppRoutes.createTrade, extra: apiTrade);
+                                              }
+                                            },
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor: const Color(0xFF1F2937),
+                                              side: const BorderSide(color: Color(0xFFD1D5DB)),
+                                              padding: const EdgeInsets.symmetric(vertical: 14),
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                            ),
+                                            child: const Text('Edit Deal', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: ElevatedButton(
+                                            onPressed: () {
+                                              final targetModel = controller.activeDetailTrade.value ?? apiTrade ?? tradeItem?.rawTradeModel;
+                                              if (targetModel != null) {
+                                                _showDeleteConfirmationModal(context, targetModel);
+                                              } else {
+                                                final id = apiTrade?.id ?? trade.id;
+                                                _showDeleteConfirmationModalForId(context, id, trade.title);
+                                              }
+                                            },
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: const Color(0xFFEF4444),
+                                              foregroundColor: Colors.white,
+                                              padding: const EdgeInsets.symmetric(vertical: 14),
+                                              elevation: 0,
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                            ),
+                                            child: const Text('Delete', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
                                 )
                               : ElevatedButton(
                                   onPressed: () => AppRouter.push(AppRoutes.forwardPurchaseAgreement, extra: trade),
