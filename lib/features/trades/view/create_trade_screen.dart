@@ -405,6 +405,7 @@ class _CreateTradeScreenState extends State<CreateTradeScreen> {
     final currentFpcId = storage.read('fpc_id')?.toString() ?? storage.read('fpcId')?.toString() ?? '029b6557-69de-4fc3-8aab-907857ed71db';
 
     final tradeData = {
+      if (widget.tradeToEdit != null) ...widget.tradeToEdit!.toJson(),
       "title": _titleController.text.trim(),
       "description": _descriptionController.text.trim(),
       "category_id": _selectedCategoryId,
@@ -1163,15 +1164,17 @@ class _CreateTradeScreenState extends State<CreateTradeScreen> {
             ),
           ),
           const SizedBox(height: 24),
-          const Text(
-            'Trade Created Successfully!',
-            style: TextStyle(color: Color(0xFF111827), fontSize: 20, fontWeight: FontWeight.bold),
+          Text(
+            widget.tradeToEdit != null ? 'Trade Updated Successfully!' : 'Trade Created Successfully!',
+            style: const TextStyle(color: Color(0xFF111827), fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Your trade has been created and is now\nvisible to buyers.',
+          Text(
+            widget.tradeToEdit != null
+                ? 'Your trade details have been updated and are now\nvisible to buyers.'
+                : 'Your trade has been created and is now\nvisible to buyers.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFF6B7280), fontSize: 13, height: 1.4),
+            style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13, height: 1.4),
           ),
           const SizedBox(height: 36),
           

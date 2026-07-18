@@ -266,7 +266,14 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
                                   children: [
                                     Expanded(
                                       child: OutlinedButton(
-                                        onPressed: () => AppRouter.push(AppRoutes.createTrade, extra: apiTrade),
+                                        onPressed: () {
+                                          final targetModel = controller.activeDetailTrade.value ?? apiTrade ?? tradeItem?.rawTradeModel;
+                                          if (targetModel != null) {
+                                            _showEditDealModal(context, targetModel);
+                                          } else if (apiTrade != null) {
+                                            AppRouter.push(AppRoutes.createTrade, extra: apiTrade);
+                                          }
+                                        },
                                         style: OutlinedButton.styleFrom(
                                           foregroundColor: const Color(0xFF1F2937),
                                           side: const BorderSide(color: Color(0xFFD1D5DB)),
@@ -279,10 +286,14 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: ElevatedButton(
-                                        onPressed: () async {
-                                          final id = apiTrade?.id ?? trade.id;
-                                          final ok = await controller.deleteExistingTrade(id);
-                                          if (ok) AppRouter.pop();
+                                        onPressed: () {
+                                          final targetModel = controller.activeDetailTrade.value ?? apiTrade ?? tradeItem?.rawTradeModel;
+                                          if (targetModel != null) {
+                                            _showDeleteConfirmationModal(context, targetModel);
+                                          } else {
+                                            final id = apiTrade?.id ?? trade.id;
+                                            _showDeleteConfirmationModalForId(context, id, trade.title);
+                                          }
                                         },
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: const Color(0xFFEF4444),
@@ -967,6 +978,240 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
             ),
           ),
       ],
+    );
+  }
+
+  void _showEditDealModal(BuildContext context, TradeModel tradeToEdit) {
+    final titleCtrl = TextEditingController(text: tradeToEdit.title);
+    final quantityCtrl = TextEditingController(text: tradeToEdit.quantity.toInt().toString());
+    final bookedSlotsCtrl = TextEditingController(text: tradeToEdit.bookedSlots.toString());
+    final priceCtrl = TextEditingController(text: tradeToEdit.estimatedMarketPrice.toInt().toString());
+    String selectedStatus = tradeToEdit.tradeStatus.toUpperCase();
+    if (!['OPEN', 'CLOSED', 'GROWING'].contains(selectedStatus)) {
+      selectedStatus = 'OPEN';
+    }
+    bool isActive = tradeToEdit.isActive;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setStateModal) {
+            return Container(
+              padding: EdgeInsets.only(
+                left: 24,
+                right: 24,
+                top: 24,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+              ),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Edit Trade Deal',
+                          style: TextStyle(color: Color(0xFF111827), fontSize: 20, fontWeight: FontWeight.bold),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, color: Color(0xFF6B7280)),
+                          onPressed: () => Navigator.pop(ctx),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    // Title
+                    const Text('Title', style: TextStyle(color: Color(0xFF374151), fontSize: 13, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: titleCtrl,
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    // Quantity & Booked Slots Row
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Quantity', style: TextStyle(color: Color(0xFF374151), fontSize: 13, fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 6),
+                              TextField(
+                                controller: quantityCtrl,
+                                keyboardType: TextInputType.number,
+                                decoration: InputDecoration(
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Booked Slots', style: TextStyle(color: Color(0xFF374151), fontSize: 13, fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 6),
+                              TextField(
+                                controller: bookedSlotsCtrl,
+                                keyboardType: TextInputType.number,
+                                decoration: InputDecoration(
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    // Estimated Market Price
+                    const Text('Estimated Market Price (₹)', style: TextStyle(color: Color(0xFF374151), fontSize: 13, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: priceCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    // Trade Status
+                    const Text('Trade Status', style: TextStyle(color: Color(0xFF374151), fontSize: 13, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    DropdownButtonFormField<String>(
+                      value: selectedStatus,
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 'OPEN', child: Text('OPEN (Open for booking)')),
+                        DropdownMenuItem(value: 'GROWING', child: Text('GROWING (In progress)')),
+                        DropdownMenuItem(value: 'CLOSED', child: Text('CLOSED (Sold / Settled)')),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) setStateModal(() => selectedStatus = val);
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    // Is Active toggle
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Active Status', style: TextStyle(color: Color(0xFF374151), fontSize: 13, fontWeight: FontWeight.w600)),
+                        Switch(
+                          value: isActive,
+                          activeColor: const Color(0xFF10B981),
+                          onChanged: (val) => setStateModal(() => isActive = val),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: Obx(() {
+                        final controller = Get.find<TradesController>();
+                        return ElevatedButton(
+                          onPressed: controller.isCreatingTrade.value
+                              ? null
+                              : () async {
+                                  final payload = {
+                                    ...tradeToEdit.toJson(),
+                                    "title": titleCtrl.text.trim(),
+                                    "quantity": double.tryParse(quantityCtrl.text.trim()) ?? tradeToEdit.quantity,
+                                    "trade_status": selectedStatus,
+                                    "booked_slots": int.tryParse(bookedSlotsCtrl.text.trim()) ?? tradeToEdit.bookedSlots,
+                                    "estimated_market_price": double.tryParse(priceCtrl.text.trim()) ?? tradeToEdit.estimatedMarketPrice,
+                                    "is_active": isActive,
+                                  };
+                                  final ok = await controller.updateExistingTrade(tradeToEdit.id, payload);
+                                  if (ok && ctx.mounted) {
+                                    Navigator.pop(ctx);
+                                  }
+                                },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF10B981),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            elevation: 0,
+                          ),
+                          child: controller.isCreatingTrade.value
+                              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                              : const Text('Update Deal', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                        );
+                      }),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showDeleteConfirmationModal(BuildContext context, TradeModel tradeToDelete) {
+    _showDeleteConfirmationModalForId(context, tradeToDelete.id, tradeToDelete.title);
+  }
+
+  void _showDeleteConfirmationModalForId(BuildContext context, String tradeId, String tradeTitle) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text('Delete Trade Deal', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF111827))),
+          content: Text('Are you sure you want to permanently delete "$tradeTitle"? This action cannot be undone.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel', style: TextStyle(color: Color(0xFF6B7280), fontWeight: FontWeight.w600)),
+            ),
+            Obx(() {
+              final controller = Get.find<TradesController>();
+              return ElevatedButton(
+                onPressed: controller.isDeletingTrade.value
+                    ? null
+                    : () async {
+                        final ok = await controller.deleteExistingTrade(tradeId);
+                        if (ok && ctx.mounted) {
+                          Navigator.pop(ctx);
+                          AppRouter.pop();
+                        }
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFEF4444),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+                child: controller.isDeletingTrade.value
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                    : const Text('Delete', style: TextStyle(fontWeight: FontWeight.bold)),
+              );
+            }),
+          ],
+        );
+      },
     );
   }
 }

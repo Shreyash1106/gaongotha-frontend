@@ -345,9 +345,15 @@ class TradesController extends GetxController {
     if (repo == null) return false;
     try {
       isCreatingTrade.value = true;
-      await repo!.updateTrade(tradeId, updateData);
+      final existing = activeDetailTrade.value?.id == tradeId
+          ? activeDetailTrade.value
+          : allTrades.firstWhereOrNull((t) => t.id == tradeId);
+      final finalPayload = existing != null ? { ...existing.toJson(), ...updateData } : updateData;
+      final updated = await repo!.updateTrade(tradeId, finalPayload);
+      activeDetailTrade.value = updated;
       ToastServices.success("Success", "Trade updated successfully!");
       await fetchTrades();
+      await fetchTradeDetail(tradeId);
       return true;
     } catch (e) {
       final msg = _extractErrorMessage(e);
@@ -364,6 +370,9 @@ class TradesController extends GetxController {
     try {
       isDeletingTrade.value = true;
       await repo!.deleteTrade(tradeId);
+      if (activeDetailTrade.value?.id == tradeId) {
+        activeDetailTrade.value = null;
+      }
       ToastServices.success("Deleted", "Trade deleted successfully.");
       await fetchTrades();
       return true;
