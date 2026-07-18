@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import '../../../../utils/constants/local_storage_key_strings.dart';
@@ -71,55 +72,64 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
   }
 
   MarketplaceTradeItem _getEffectiveTrade(TradesController controller) {
-    return tradeItem ?? (apiTrade != null
-        ? MarketplaceTradeItem(
-            id: apiTrade!.id,
-            title: apiTrade!.title,
-            batchNumber: apiTrade!.lotIdentifier,
-            riskBadge: apiTrade!.productionType,
-            location: apiTrade!.location ?? 'Pune Region',
-            inputAdvance: apiTrade!.inputAdvance,
-            marketPriceRef: apiTrade!.estimatedMarketPrice,
-            duration: '${apiTrade!.durationDays > 0 ? apiTrade!.durationDays : 90} days',
-            bookingPercentage: apiTrade!.bookingPercentage,
-            unitsBooked: apiTrade!.bookedSlots,
-            totalUnits: apiTrade!.totalSlots,
-            unitsLeft: apiTrade!.slotsRemaining,
-            category: apiTrade!.breedOrVariety,
-            description: apiTrade!.description,
-            rawTradeModel: apiTrade,
-          )
-        : (contract != null
-            ? MarketplaceTradeItem(
-                id: contract.id,
-                title: contract.title,
-                batchNumber: contract.batchOrUnit,
-                riskBadge: contract.statusBadge,
-                location: contract.location,
-                inputAdvance: contract.inputAdvancePaid,
-                marketPriceRef: contract.marketPriceRef,
-                duration: contract.duration,
-                bookingPercentage: 1.0,
-                unitsBooked: 100,
-                totalUnits: 100,
-                unitsLeft: 0,
-                category: 'Contract',
-              )
-            : MarketplaceTradeItem(
-                id: 'trade_batch24',
-                title: '100 Broiler Birds',
-                batchNumber: 'Batch #24',
-                riskBadge: 'Low risk',
-                location: 'Namakkal, Tamil Nadu',
-                inputAdvance: 12500,
-                marketPriceRef: 16500,
-                duration: '4 mo',
-                bookingPercentage: 0.78,
-                unitsBooked: 78,
-                totalUnits: 100,
-                unitsLeft: 22,
-                category: 'Poultry',
-              )));
+    final item = tradeItem;
+    if (item != null) return item;
+
+    final api = apiTrade;
+    if (api != null) {
+      return MarketplaceTradeItem(
+        id: api.id,
+        title: api.title,
+        batchNumber: api.lotIdentifier,
+        riskBadge: api.productionType,
+        location: api.location ?? 'Pune Region',
+        inputAdvance: api.inputAdvance,
+        marketPriceRef: api.estimatedMarketPrice,
+        duration: '${api.durationDays > 0 ? api.durationDays : 90} days',
+        bookingPercentage: api.bookingPercentage,
+        unitsBooked: api.bookedSlots,
+        totalUnits: api.totalSlots,
+        unitsLeft: api.slotsRemaining,
+        category: api.breedOrVariety,
+        description: api.description,
+        rawTradeModel: api,
+      );
+    }
+
+    final c = contract;
+    if (c != null) {
+      return MarketplaceTradeItem(
+        id: c.id,
+        title: c.title,
+        batchNumber: c.batchOrUnit,
+        riskBadge: c.statusBadge,
+        location: c.location,
+        inputAdvance: c.inputAdvancePaid,
+        marketPriceRef: c.marketPriceRef,
+        duration: c.duration,
+        bookingPercentage: 1.0,
+        unitsBooked: 100,
+        totalUnits: 100,
+        unitsLeft: 0,
+        category: 'Contract',
+      );
+    }
+
+    return MarketplaceTradeItem(
+      id: 'trade_batch24',
+      title: '100 Broiler Birds',
+      batchNumber: 'Batch #24',
+      riskBadge: 'Low risk',
+      location: 'Namakkal, Tamil Nadu',
+      inputAdvance: 12500,
+      marketPriceRef: 16500,
+      duration: '4 mo',
+      bookingPercentage: 0.78,
+      unitsBooked: 78,
+      totalUnits: 100,
+      unitsLeft: 22,
+      category: 'Poultry',
+    );
   }
 
   @override
@@ -132,8 +142,11 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final trade = _getEffectiveTrade(Get.isRegistered<TradesController>() ? Get.find<TradesController>() : Get.put(TradesController()));
-
-    final isFpc = GetStorage().read(LocalStorageKeyStrings.userType)?.toString().toLowerCase() == 'fpc';
+    final storage = GetStorage();
+    final userType = (storage.read(LocalStorageKeyStrings.userType) ?? storage.read('userType') ?? '').toString().toLowerCase();
+    final roleName = (storage.read('role_name') ?? storage.read('roleName') ?? '').toString().toLowerCase();
+    final roleId = (storage.read('role_id') ?? storage.read('roleId') ?? '').toString().toLowerCase();
+    final isFpc = userType == 'fpc' || roleName == 'fpc' || roleId == '7bbdd707-8b38-45cf-bf9e-4742a92e30f1';
 
     return GetBuilder<TradesController>(
       init: Get.isRegistered<TradesController>() ? Get.find<TradesController>() : TradesController(),
@@ -161,12 +174,20 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
                           ),
                           const SizedBox(height: 6),
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(Icons.location_on_outlined, color: Color(0xFF6B7280), size: 16),
+                              const Padding(
+                                padding: EdgeInsets.only(top: 2),
+                                child: Icon(Icons.location_on_outlined, color: Color(0xFF6B7280), size: 16),
+                              ),
                               const SizedBox(width: 4),
-                              Text(
-                                trade.location,
-                                style: const TextStyle(color: Color(0xFF6B7280), fontSize: 14),
+                              Expanded(
+                                child: Text(
+                                  trade.location,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Color(0xFF6B7280), fontSize: 14),
+                                ),
                               ),
                             ],
                           ),
@@ -282,11 +303,13 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
         : (apiTrade ?? trade.rawTradeModel);
 
     final List<String> result = [];
-    if (liveTrade?.coverImage != null && liveTrade!.coverImage!.trim().isNotEmpty) {
-      result.add(liveTrade.coverImage!.trim());
+    final cover = liveTrade?.coverImage;
+    if (cover != null && cover.trim().isNotEmpty) {
+      result.add(cover.trim());
     }
-    if (liveTrade?.images != null && liveTrade!.images.isNotEmpty) {
-      for (final img in liveTrade.images) {
+    final imgList = liveTrade?.images;
+    if (imgList != null && imgList.isNotEmpty) {
+      for (final img in imgList) {
         if (img.trim().isNotEmpty && !result.contains(img.trim())) {
           result.add(img.trim());
         }
@@ -611,18 +634,61 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
       if (controller.selectedDetailTab.value == 'Timeline') {
         return _buildTimelineView(controller);
       } else if (controller.selectedDetailTab.value == 'Docs') {
-        return _buildDocsView();
+        return _buildDocsView(controller, trade);
       }
       return _buildOverviewContent(controller, trade);
     });
   }
 
   Widget _buildOverviewContent(TradesController controller, MarketplaceTradeItem trade) {
-    final dynamicDesc = (trade.description?.trim().isNotEmpty == true)
-        ? trade.description!
-        : (trade.rawTradeModel?.description.trim().isNotEmpty == true
-            ? trade.rawTradeModel!.description
-            : 'No description available for this trade.');
+    final TradeModel? liveTrade = (controller.activeDetailTrade.value?.id == trade.id)
+        ? controller.activeDetailTrade.value
+        : (apiTrade ?? trade.rawTradeModel);
+
+    String dynamicDesc = 'No description available for this trade.';
+    final desc = trade.description;
+    final rawDesc = trade.rawTradeModel?.description;
+    if (desc != null && desc.trim().isNotEmpty) {
+      dynamicDesc = desc;
+    } else if (rawDesc != null && rawDesc.trim().isNotEmpty) {
+      dynamicDesc = rawDesc;
+    }
+
+    final breed = liveTrade?.breedOrVariety;
+    final feed = liveTrade?.feedType;
+    final vaccine = liveTrade?.vaccinationPlan;
+    final other = liveTrade?.otherSpecifications;
+    final farm = liveTrade?.farmShedLocation;
+    final village = liveTrade?.villageArea;
+    final dist = liveTrade?.district;
+    final st = liveTrade?.state;
+    final pin = liveTrade?.pincode;
+    final bStart = liveTrade?.bookingStartDate;
+    final bEnd = liveTrade?.bookingEndDate;
+    final saleDate = liveTrade?.expectedSaleDate;
+
+    final specs = <String, String>{
+      if (breed != null && breed.trim().isNotEmpty && breed != 'Standard')
+        'Breed / Variety': breed.trim(),
+      if (feed != null && feed.trim().isNotEmpty && feed != 'Natural')
+        'Feed Type': feed.trim(),
+      if (vaccine != null && vaccine.trim().isNotEmpty)
+        'Vaccination Plan': vaccine.trim(),
+      if (other != null && other.trim().isNotEmpty)
+        'Other Specifications': other.trim(),
+      if (farm != null && farm.trim().isNotEmpty)
+        'Farm / Shed': farm.trim(),
+      if (village != null && village.trim().isNotEmpty)
+        'Village / Area': village.trim(),
+      if (dist != null && dist.trim().isNotEmpty)
+        'District': dist.trim(),
+      if (st != null && st.trim().isNotEmpty)
+        'State': '${st.trim()}${pin != null && pin.trim().isNotEmpty ? ' - ${pin.trim()}' : ''}',
+      if (bStart != null && bStart.trim().isNotEmpty)
+        'Booking Window': '${bStart.trim()} to ${bEnd ?? ''}',
+      if (saleDate != null && saleDate.trim().isNotEmpty)
+        'Expected Sale Date': saleDate.trim(),
+    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -636,6 +702,52 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
           dynamicDesc,
           style: const TextStyle(color: Color(0xFF4B5563), fontSize: 14, height: 1.5),
         ),
+        if (specs.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          const Text(
+            'Specifications & Details',
+            style: TextStyle(color: Color(0xFF111827), fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE5E7EB)),
+              boxShadow: const [
+                BoxShadow(color: Color(0x0A000000), blurRadius: 8, offset: Offset(0, 2)),
+              ],
+            ),
+            child: Column(
+              children: specs.entries.map((entry) {
+                final isLast = specs.entries.last.key == entry.key;
+                return Padding(
+                  padding: EdgeInsets.only(bottom: isLast ? 0 : 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: Text(
+                          entry.key,
+                          style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13, fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 7,
+                        child: Text(
+                          entry.value,
+                          style: const TextStyle(color: Color(0xFF111827), fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
         if (isBooked) ...[
           const SizedBox(height: 24),
           _buildFarmerPostsSection(controller),
@@ -741,7 +853,45 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
     );
   }
 
-  Widget _buildDocsView() {
+  String _getOriginalDocName(String url) {
+    try {
+      final uri = Uri.parse(url);
+      String filename = uri.pathSegments.isNotEmpty ? uri.pathSegments.last : url;
+      if (filename.contains('?')) {
+        filename = filename.split('?').first;
+      }
+      final decoded = Uri.decodeFull(filename);
+      final cleanName = decoded.replaceFirst(RegExp(r'^\d+-'), '');
+      return cleanName.isNotEmpty ? cleanName : decoded;
+    } catch (_) {
+      return 'Document.pdf';
+    }
+  }
+
+  Future<void> _openDocument(String url) async {
+    try {
+      final uri = Uri.parse(url);
+      if (await canLaunchUrl(uri)) {
+        if (!await launchUrl(uri, mode: LaunchMode.inAppBrowserView)) {
+          if (!await launchUrl(uri, mode: LaunchMode.inAppWebView)) {
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+          }
+        }
+      } else {
+        await launchUrl(uri);
+      }
+    } catch (e) {
+      debugPrint("Error opening document: $e");
+    }
+  }
+
+  Widget _buildDocsView(TradesController controller, MarketplaceTradeItem trade) {
+    final TradeModel? liveTrade = (controller.activeDetailTrade.value?.id == trade.id)
+        ? controller.activeDetailTrade.value
+        : (apiTrade ?? trade.rawTradeModel);
+
+    final documents = liveTrade?.documents ?? [];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -750,20 +900,64 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
           style: TextStyle(color: Color(0xFF111827), fontSize: 16, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
-        ListTile(
-          leading: const Icon(Icons.picture_as_pdf, color: Color(0xFFEF4444)),
-          title: const Text('Forward Purchase Agreement Template'),
-          subtitle: const Text('PDF • 1.2 MB'),
-          trailing: const Icon(Icons.download_outlined),
-          onTap: () {},
-          contentPadding: EdgeInsets.zero,
-        ),
-        ListTile(
-          leading: const Icon(Icons.verified_outlined, color: Color(0xFF10B981)),
-          title: const Text('FPC Accreditation Certificate'),
-          subtitle: const Text('Verified by Gaon Gotha'),
-          trailing: const Icon(Icons.check_circle, color: Color(0xFF10B981), size: 20),
-          contentPadding: EdgeInsets.zero,
+        if (documents.isNotEmpty)
+          ...documents.map((docUrl) {
+            final docName = _getOriginalDocName(docUrl);
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE5E7EB)),
+              ),
+              child: ListTile(
+                leading: const Icon(Icons.picture_as_pdf, color: Color(0xFFEF4444), size: 28),
+                title: Text(
+                  docName,
+                  style: const TextStyle(color: Color(0xFF111827), fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Text('PDF Document • Tap to open & view', style: TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
+                trailing: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3F4F6),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(Icons.open_in_new, color: Color(0xFF4B5563), size: 18),
+                ),
+                onTap: () => _openDocument(docUrl),
+              ),
+            );
+          }).toList()
+        else
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE5E7EB)),
+            ),
+            child: ListTile(
+              leading: const Icon(Icons.picture_as_pdf, color: Color(0xFFEF4444), size: 28),
+              title: const Text('Forward Purchase Agreement Template', style: TextStyle(color: Color(0xFF111827), fontSize: 14, fontWeight: FontWeight.w600)),
+              subtitle: const Text('PDF • 1.2 MB', style: TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
+              trailing: const Icon(Icons.download_outlined, color: Color(0xFF4B5563)),
+              onTap: () {},
+            ),
+          ),
+        Container(
+          margin: const EdgeInsets.only(top: 4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFE5E7EB)),
+          ),
+          child: ListTile(
+            leading: const Icon(Icons.verified_outlined, color: Color(0xFF10B981), size: 28),
+            title: const Text('FPC Accreditation Certificate', style: TextStyle(color: Color(0xFF111827), fontSize: 14, fontWeight: FontWeight.w600)),
+            subtitle: const Text('Verified by Gaon Gotha', style: TextStyle(color: Color(0xFF6B7280), fontSize: 12)),
+            trailing: const Icon(Icons.check_circle, color: Color(0xFF10B981), size: 20),
+          ),
         ),
       ],
     );

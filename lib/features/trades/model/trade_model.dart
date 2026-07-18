@@ -5,6 +5,8 @@ class TradeModel {
   final String description;
   final String? categoryId;
   final String? farmerId;
+  final String? farmerName;
+  final String? buyerName;
   final String? fpcId;
   final String? fpcName;
   final String? location;
@@ -36,6 +38,15 @@ class TradeModel {
   final String? coverImage;
   final String? thumbnail;
   final List<String> images;
+  final List<String> documents;
+  final String? farmShedLocation;
+  final String? villageArea;
+  final String? district;
+  final String? state;
+  final String? pincode;
+  final String? currency;
+  final String? vaccinationPlan;
+  final String? otherSpecifications;
 
   TradeModel({
     required this.id,
@@ -44,6 +55,8 @@ class TradeModel {
     required this.description,
     this.categoryId,
     this.farmerId,
+    this.farmerName,
+    this.buyerName,
     this.fpcId,
     this.fpcName,
     this.location,
@@ -75,6 +88,15 @@ class TradeModel {
     this.coverImage,
     this.thumbnail,
     this.images = const [],
+    this.documents = const [],
+    this.farmShedLocation,
+    this.villageArea,
+    this.district,
+    this.state,
+    this.pincode,
+    this.currency,
+    this.vaccinationPlan,
+    this.otherSpecifications,
   });
 
   // Helper numeric getters handling both String ("500.00") and num (500)
@@ -140,6 +162,50 @@ class TradeModel {
       parsedImages = (json['images'] as List).map((e) => e.toString()).toList();
     }
 
+    List<String> parsedDocuments = [];
+    if (json['documents'] is List) {
+      parsedDocuments = (json['documents'] as List).map((e) => e.toString()).toList();
+    }
+
+    String? parsedLocation = json['location']?.toString() ?? json['pickup_location']?.toString() ?? (json['farmer'] is Map ? json['farmer']['address']?.toString() : null);
+    if (parsedLocation == null || parsedLocation.trim().isEmpty) {
+      final locParts = [
+        json['farm_shed_location']?.toString(),
+        json['village_area']?.toString(),
+        json['district']?.toString(),
+        json['state']?.toString(),
+        json['pincode']?.toString(),
+      ].where((e) => e != null && e.trim().isNotEmpty).toList();
+      if (locParts.isNotEmpty) {
+        parsedLocation = locParts.join(', ');
+      }
+    }
+
+    String? parsedFarmerName = json['farmer_name']?.toString() ??
+        json['farmer_partner_name']?.toString() ??
+        (json['farmer'] is Map
+            ? (json['farmer']['name']?.toString() ??
+                json['farmer']['full_name']?.toString() ??
+                json['farmer']['farmer_name']?.toString() ??
+                ((json['farmer']['first_name']?.toString() ?? '') + ' ' + (json['farmer']['last_name']?.toString() ?? '')).trim())
+            : null);
+    if (parsedFarmerName != null && parsedFarmerName.trim().isEmpty) parsedFarmerName = null;
+
+    String? parsedBuyerName = json['buyer_name']?.toString() ??
+        json['booked_by_name']?.toString() ??
+        (json['booking'] is Map
+            ? (json['booking']['buyer_name']?.toString() ??
+                (json['booking']['buyer'] is Map ? json['booking']['buyer']['buyer_name']?.toString() : null) ??
+                (json['booking']['buyer'] is Map ? json['booking']['buyer']['name']?.toString() : null))
+            : null) ??
+        (json['buyer'] is Map
+            ? (json['buyer']['name']?.toString() ??
+                json['buyer']['buyer_name']?.toString() ??
+                json['buyer']['full_name']?.toString() ??
+                ((json['buyer']['first_name']?.toString() ?? '') + ' ' + (json['buyer']['last_name']?.toString() ?? '')).trim())
+            : null);
+    if (parsedBuyerName != null && parsedBuyerName.trim().isEmpty) parsedBuyerName = null;
+
     return TradeModel(
       id: json['id']?.toString() ?? '',
       tradeCode: json['trade_code']?.toString() ?? 'TRD-GEN',
@@ -147,9 +213,11 @@ class TradeModel {
       description: json['description']?.toString() ?? '',
       categoryId: json['category_id']?.toString(),
       farmerId: json['farmer_id']?.toString(),
+      farmerName: parsedFarmerName,
+      buyerName: parsedBuyerName,
       fpcId: json['fpc_id']?.toString(),
       fpcName: json['fpc_name']?.toString() ?? (json['fpc'] is Map ? json['fpc']['name']?.toString() : null),
-      location: json['location']?.toString() ?? json['pickup_location']?.toString() ?? (json['farmer'] is Map ? json['farmer']['address']?.toString() : null),
+      location: parsedLocation,
       lotIdentifier: json['lot_identifier']?.toString() ?? '',
       productionType: json['production_type']?.toString() ?? 'Standard',
       breedOrVariety: json['breed_or_variety']?.toString() ?? 'Standard',
@@ -178,6 +246,15 @@ class TradeModel {
       coverImage: json['cover_image']?.toString(),
       thumbnail: json['thumbnail']?.toString(),
       images: parsedImages,
+      documents: parsedDocuments,
+      farmShedLocation: json['farm_shed_location']?.toString(),
+      villageArea: json['village_area']?.toString(),
+      district: json['district']?.toString(),
+      state: json['state']?.toString(),
+      pincode: json['pincode']?.toString(),
+      currency: json['currency']?.toString(),
+      vaccinationPlan: json['vaccination_plan']?.toString(),
+      otherSpecifications: json['other_specifications']?.toString(),
     );
   }
 
@@ -189,6 +266,8 @@ class TradeModel {
       "description": description,
       if (categoryId != null) "category_id": categoryId,
       if (farmerId != null) "farmer_id": farmerId,
+      if (farmerName != null) "farmer_name": farmerName,
+      if (buyerName != null) "buyer_name": buyerName,
       if (fpcId != null) "fpc_id": fpcId,
       "lot_identifier": lotIdentifier,
       "production_type": productionType,
@@ -211,6 +290,15 @@ class TradeModel {
       if (ownershipDisclaimer != null) "ownership_disclaimer": ownershipDisclaimer,
       if (riskDisclaimer != null) "risk_disclaimer": riskDisclaimer,
       "is_active": isActive,
+      "documents": documents,
+      if (farmShedLocation != null) "farm_shed_location": farmShedLocation,
+      if (villageArea != null) "village_area": villageArea,
+      if (district != null) "district": district,
+      if (state != null) "state": state,
+      if (pincode != null) "pincode": pincode,
+      if (currency != null) "currency": currency,
+      if (vaccinationPlan != null) "vaccination_plan": vaccinationPlan,
+      if (otherSpecifications != null) "other_specifications": otherSpecifications,
     };
   }
 }
