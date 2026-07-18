@@ -8,6 +8,7 @@ import '../../trades/controller/trades_controller.dart';
 import '../../trades/model/category_model.dart';
 import '../../marketplace/controller/marketplace_controller.dart';
 import '../../../../utils/widgets/app_network_image.dart';
+import '../../../../utils/misc/trade_unit_helper.dart';
 
 class BuyerHomeTradesScreen extends StatelessWidget {
   const BuyerHomeTradesScreen({super.key});
@@ -526,10 +527,18 @@ class BuyerHomeTradesScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        '${trade.unitsLeft} units left',
-                        style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12, fontWeight: FontWeight.w500),
-                      ),
+                      Builder(builder: (context) {
+                        final unitLabel = TradeUnitHelper.getTradeUnitLabel(
+                          category: trade.category,
+                          title: trade.title,
+                          breedOrVariety: trade.rawTradeModel?.breedOrVariety,
+                          unitFromModel: trade.rawTradeModel?.unit,
+                        );
+                        return Text(
+                          '${trade.unitsLeft} $unitLabel left',
+                          style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12, fontWeight: FontWeight.w500),
+                        );
+                      }),
                     ],
                   ),
                   const SizedBox(height: 6),

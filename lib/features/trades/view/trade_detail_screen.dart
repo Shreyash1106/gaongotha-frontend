@@ -10,6 +10,7 @@ import '../../marketplace/controller/marketplace_controller.dart';
 import '../controller/trades_controller.dart';
 import '../model/trade_model.dart';
 import '../../../../utils/widgets/app_network_image.dart';
+import '../../../../utils/misc/trade_unit_helper.dart';
 
 class TradeDetailScreen extends StatefulWidget {
   final MarketplaceTradeItem? tradeItem;
@@ -553,6 +554,12 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
   }
 
   Widget _buildProgressBox(MarketplaceTradeItem trade) {
+    final unitLabel = TradeUnitHelper.getTradeUnitLabel(
+      category: trade.category,
+      title: trade.title,
+      breedOrVariety: trade.rawTradeModel?.breedOrVariety,
+      unitFromModel: trade.rawTradeModel?.unit,
+    );
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -569,11 +576,11 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${trade.unitsBooked} of ${trade.totalUnits} birds booked',
+                '${trade.unitsBooked} of ${trade.totalUnits} $unitLabel booked',
                 style: const TextStyle(color: Color(0xFF111827), fontSize: 13, fontWeight: FontWeight.bold),
               ),
               Text(
-                '${trade.unitsLeft} birds left',
+                '${trade.unitsLeft} $unitLabel left',
                 style: const TextStyle(color: Color(0xFF10B981), fontSize: 13, fontWeight: FontWeight.bold),
               ),
             ],
@@ -667,17 +674,24 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
     final bEnd = liveTrade?.bookingEndDate;
     final saleDate = liveTrade?.expectedSaleDate;
 
+    String specKey(String k) => TradeUnitHelper.getSpecificationLabel(
+          k,
+          category: trade.category,
+          title: trade.title,
+          breedOrVariety: breed,
+        );
+
     final specs = <String, String>{
       if (breed != null && breed.trim().isNotEmpty && breed != 'Standard')
-        'Breed / Variety': breed.trim(),
+        specKey('Breed / Variety'): breed.trim(),
       if (feed != null && feed.trim().isNotEmpty && feed != 'Natural')
-        'Feed Type': feed.trim(),
+        specKey('Feed Type'): feed.trim(),
       if (vaccine != null && vaccine.trim().isNotEmpty)
-        'Vaccination Plan': vaccine.trim(),
+        specKey('Vaccination Plan'): vaccine.trim(),
       if (other != null && other.trim().isNotEmpty)
-        'Other Specifications': other.trim(),
+        specKey('Other Specifications'): other.trim(),
       if (farm != null && farm.trim().isNotEmpty)
-        'Farm / Shed': farm.trim(),
+        specKey('Farm / Shed'): farm.trim(),
       if (village != null && village.trim().isNotEmpty)
         'Village / Area': village.trim(),
       if (dist != null && dist.trim().isNotEmpty)

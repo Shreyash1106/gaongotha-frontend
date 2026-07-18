@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../../../utils/navigation/app_routes.dart';
 import '../../../../utils/navigation/route_manager.dart';
 import '../../../../utils/widgets/app_network_image.dart';
+import '../../../../utils/misc/trade_unit_helper.dart';
 import '../../dashboard_fpc/controller/fpc_dashboard_controller.dart';
 import '../../dashboard_farmer_partner/controller/farmer_partner_dashboard_controller.dart';
 import '../controller/trades_controller.dart';
@@ -129,7 +130,7 @@ class _ManageTradeDealScreenState extends State<ManageTradeDealScreen> {
                           ),
                         _buildDetailsSummaryCard(trade),
                         const SizedBox(height: 20),
-                        _buildDealStatusSection(controller),
+                        _buildDealStatusSection(controller, trade),
                         const SizedBox(height: 24),
                         _buildRecentUpdatesSection(controller),
                       ],
@@ -259,20 +260,32 @@ class _ManageTradeDealScreenState extends State<ManageTradeDealScreen> {
   Widget _buildInfoRow(String label, String value) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
           style: const TextStyle(color: Color(0xFF6B7280), fontSize: 14),
         ),
-        Text(
-          value,
-          style: const TextStyle(color: Color(0xFF111827), fontSize: 14, fontWeight: FontWeight.w600),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: const TextStyle(color: Color(0xFF111827), fontSize: 14, fontWeight: FontWeight.w600),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildDealStatusSection(TradesController controller) {
+  Widget _buildDealStatusSection(TradesController controller, TradeModel? trade) {
+    final milestones = TradeUnitHelper.getDealMilestones(
+      category: trade?.breedOrVariety,
+      title: trade?.title ?? _getTitle(trade),
+      breedOrVariety: trade?.breedOrVariety,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -284,8 +297,8 @@ class _ManageTradeDealScreenState extends State<ManageTradeDealScreen> {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
-            children: List.generate(controller.dealStatuses.length, (index) {
-              final status = controller.dealStatuses[index];
+            children: List.generate(milestones.length, (index) {
+              final status = milestones[index];
               final isCompleted = index < controller.currentDealStatusIndex.value;
               final isActive = index == controller.currentDealStatusIndex.value;
 
