@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:intl/intl.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:image_cropper/image_cropper.dart';
 import '../../../../utils/constants/local_storage_key_strings.dart';
 import '../../../../utils/dependency_locator.dart';
 import '../../../../utils/navigation/route_manager.dart';
@@ -13,20 +16,26 @@ import '../repo/trade_repository.dart';
 import '../repo/trade_repository_impl.dart';
 
 class TradeUpdateItem {
+  final String id;
   final String authorInitials;
   final String authorName;
   final String dayLabel;
   final String updateType; // 'Photo update', 'Video update', 'Text update', 'Milestone'
   final String caption;
   final String? imageUrl;
+  final String? videoUrl;
+  final String createdAt;
 
   TradeUpdateItem({
+    required this.id,
     required this.authorInitials,
     required this.authorName,
     required this.dayLabel,
     required this.updateType,
     required this.caption,
     this.imageUrl,
+    this.videoUrl,
+    required this.createdAt,
   });
 }
 
@@ -87,12 +96,15 @@ class TradesController extends GetxController {
 
   // Recent Updates list
   final RxList<TradeUpdateItem> recentUpdates = <TradeUpdateItem>[].obs;
+  final RxBool isLoadingUpdates = false.obs;
 
   // Post Update form
   final RxString selectedUpdateType = 'Photo'.obs; // 'Text', 'Photo', 'Video', 'Milestone'
   late TextEditingController captionController;
   final RxString attachedMediaPath = ''.obs;
   final RxBool isSubmittingUpdate = false.obs;
+  List<int>? pickedFileBytes;
+  String? pickedFileName;
 
   final RxString selectedMyTradesTab = 'Active (2)'.obs; // 'Active (2)', 'Completed (1)', 'All'
   final RxList<BuyerContractItem> myContracts = <BuyerContractItem>[].obs;
@@ -420,22 +432,7 @@ class TradesController extends GetxController {
   }
 
   void _loadInitialData() {
-    recentUpdates.assignAll([
-      TradeUpdateItem(
-        authorInitials: 'MS',
-        authorName: 'You',
-        dayLabel: 'Day 42',
-        updateType: 'Photo update',
-        caption: 'Birds have reached ~1.4 kg average weight, on track for target.',
-      ),
-      TradeUpdateItem(
-        authorInitials: 'MS',
-        authorName: 'You',
-        dayLabel: 'Day 35',
-        updateType: 'Video update',
-        caption: 'Weekly walkthrough — shed conditions and bird activity.',
-      ),
-    ]);
+    recentUpdates.assignAll([]);
 
     myContracts.clear();
   }
@@ -444,40 +441,264 @@ class TradesController extends GetxController {
     selectedUpdateType.value = type;
   }
 
-  void attachMedia() {
-    attachedMediaPath.value = 'photo_batch24_day43.jpg';
-    ToastServices.message("Media Attached", "Attached photo_batch24_day43.jpg successfully");
+  Future<void> attachMedia(BuildContext context, {bool isVideo = false}) async {
+    final picker = ImagePicker();
+    if (isVideo) {
+      final pickedFile = await picker.pickVideo(
+        source: ImageSource.gallery,
+        maxDuration: const Duration(minutes: 5),
+      );
+      if (pickedFile != null) {
+        pickedFileBytes = await pickedFile.readAsBytes();
+        pickedFileName = pickedFile.name;
+        attachedMediaPath.value = pickedFile.path;
+        ToastServices.success("Video Selected", "Video selected successfully.");
+      }
+    } else {
+      final source = await showModalBottomSheet<ImageSource>(
+        context: context,
+        backgroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (BuildContext ctx) {
+          return SafeArea(
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    "Select Photo Source",
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 20),
+                  ListTile(
+                    leading: const Icon(Icons.camera_alt, color: Color(0xFF10B981)),
+                    title: const Text("Camera"),
+                    onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.photo_library, color: Color(0xFF10B981)),
+                    title: const Text("Gallery"),
+                    onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+
+      if (source != null) {
+        final pickedFile = await picker.pickImage(
+          source: source,
+          imageQuality: 85,
+        );
+        if (pickedFile != null) {
+          if (GetPlatform.isWeb) {
+            pickedFileBytes = await pickedFile.readAsBytes();
+            pickedFileName = pickedFile.name;
+            attachedMediaPath.value = pickedFile.path;
+            ToastServices.success("Photo Attached", "Photo attached successfully.");
+            return;
+          }
+          final croppedFile = await ImageCropper().cropImage(
+            sourcePath: pickedFile.path,
+            uiSettings: [
+              AndroidUiSettings(
+                toolbarTitle: 'Crop Image',
+                toolbarColor: Colors.white,
+                toolbarWidgetColor: const Color(0xFF1F2937),
+                activeControlsWidgetColor: const Color(0xFF10B981),
+                initAspectRatio: CropAspectRatioPreset.original,
+                lockAspectRatio: false,
+              ),
+              IOSUiSettings(
+                title: 'Crop Image',
+                aspectRatioLockEnabled: false,
+              ),
+            ],
+          );
+          if (croppedFile != null) {
+            pickedFileBytes = await croppedFile.readAsBytes();
+            pickedFileName = croppedFile.path.split('/').last;
+            attachedMediaPath.value = croppedFile.path;
+            ToastServices.success("Photo Attached", "Photo cropped & attached successfully.");
+          }
+        }
+      }
+    }
+  }
+
+  int getUpdateDay(TradeModel? trade, DateTime updateDate) {
+    if (trade == null) return 1;
+    DateTime? baseDate;
+    if (trade.productionStartDate != null && trade.productionStartDate!.isNotEmpty) {
+      baseDate = DateTime.tryParse(trade.productionStartDate!);
+    }
+    if (baseDate == null && trade.bookingStartDate != null && trade.bookingStartDate!.isNotEmpty) {
+      baseDate = DateTime.tryParse(trade.bookingStartDate!);
+    }
+    if (baseDate == null && trade.createdAt != null && trade.createdAt!.isNotEmpty) {
+      baseDate = DateTime.tryParse(trade.createdAt!);
+    }
+    baseDate ??= DateTime.now();
+
+    final diff = updateDate.difference(baseDate).inDays;
+    return diff < 0 ? 1 : diff + 1;
+  }
+
+  Future<void> fetchTradeUpdates(String tradeId) async {
+    if (repo == null || tradeId.isEmpty) return;
+    try {
+      isLoadingUpdates.value = true;
+      final list = await repo!.getTradeUpdates(tradeId);
+      final parsed = list.map((json) {
+        final creator = json['creator'] ?? {};
+        final firstName = creator['first_name'] ?? '';
+        final lastName = creator['last_name'] ?? '';
+        final authorName = firstName.isNotEmpty ? '$firstName $lastName' : 'Member';
+
+        String initials = 'M';
+        if (firstName.isNotEmpty && lastName.isNotEmpty) {
+          initials = '${firstName[0]}${lastName[0]}'.toUpperCase();
+        } else if (firstName.isNotEmpty) {
+          initials = firstName[0].toUpperCase();
+        }
+
+        final createdAtStr = json['created_at'] ?? '';
+        final createdAt = DateTime.tryParse(createdAtStr) ?? DateTime.now();
+
+        final day = getUpdateDay(activeDetailTrade.value, createdAt);
+
+        final mediaList = json['media'] as List? ?? [];
+        String? imageUrl;
+        String? videoUrl;
+
+        if (mediaList.isNotEmpty) {
+          final firstMedia = mediaList.first;
+          final type = firstMedia['media_type']?.toString().toUpperCase() ?? '';
+          final url = firstMedia['file_url']?.toString() ?? '';
+          if (type == 'PHOTO') {
+            imageUrl = url;
+          } else if (type == 'VIDEO') {
+            videoUrl = url;
+          }
+        }
+
+        final apiUpdateType = json['update_type']?.toString().toUpperCase() ?? 'TEXT';
+        String displayUpdateType = 'Text update';
+        if (apiUpdateType == 'PHOTO') {
+          displayUpdateType = 'Photo update';
+        } else if (apiUpdateType == 'VIDEO') {
+          displayUpdateType = 'Video update';
+        }
+
+        return TradeUpdateItem(
+          id: json['id'] ?? '',
+          authorInitials: initials,
+          authorName: authorName,
+          dayLabel: 'Day $day',
+          updateType: displayUpdateType,
+          caption: json['caption'] ?? '',
+          imageUrl: imageUrl,
+          videoUrl: videoUrl,
+          createdAt: createdAtStr,
+        );
+      }).toList();
+
+      parsed.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      recentUpdates.assignAll(parsed);
+    } catch (e) {
+      debugPrint("Error fetching trade updates: $e");
+    } finally {
+      isLoadingUpdates.value = false;
+    }
   }
 
   Future<void> submitPostUpdate() async {
+    final trade = activeDetailTrade.value;
+    if (trade == null) {
+      ToastServices.error("Error", "No active trade selected.");
+      return;
+    }
+
     if (captionController.text.trim().isEmpty && attachedMediaPath.value.isEmpty) {
       ToastServices.error("Required", "Please enter a caption or attach media.");
       return;
     }
 
-    isSubmittingUpdate.value = true;
-    await Future.delayed(const Duration(milliseconds: 600));
+    try {
+      isSubmittingUpdate.value = true;
 
-    recentUpdates.insert(
-      0,
-      TradeUpdateItem(
-        authorInitials: 'MS',
-        authorName: 'You',
-        dayLabel: 'Day 43',
-        updateType: '${selectedUpdateType.value} update',
-        caption: captionController.text.trim().isEmpty
-            ? 'New ${selectedUpdateType.value} update posted.'
-            : captionController.text.trim(),
-        imageUrl: attachedMediaPath.value.isNotEmpty ? attachedMediaPath.value : null,
-      ),
-    );
+      String? mediaUrl;
+      String? mediaKey;
+      String? mediaType;
 
-    captionController.clear();
-    attachedMediaPath.value = '';
-    isSubmittingUpdate.value = false;
+      if (attachedMediaPath.value.isNotEmpty) {
+        final isVideoPath = attachedMediaPath.value.toLowerCase().endsWith('.mp4') ||
+            attachedMediaPath.value.toLowerCase().endsWith('.mov') ||
+            attachedMediaPath.value.toLowerCase().endsWith('.avi');
 
-    ToastServices.success("Update Posted", "Your farm update has been published.");
-    AppRouter.pop();
+        if (isVideoPath) {
+          final response = await repo!.uploadVideo(
+            attachedMediaPath.value,
+            fileBytes: pickedFileBytes,
+            fileName: pickedFileName,
+          );
+          final data = response['data'] ?? response;
+          mediaKey = data['key'] ?? data['file_key'] ?? response['key'];
+          mediaUrl = data['file_url'] ?? data['url'] ?? response['file_url'] ?? mediaKey;
+          mediaType = 'VIDEO';
+        } else {
+          final response = await repo!.uploadPhoto(
+            attachedMediaPath.value,
+            fileBytes: pickedFileBytes,
+            fileName: pickedFileName,
+          );
+          final data = response['data'] ?? response;
+          mediaKey = data['key'] ?? data['file_key'] ?? response['key'];
+          mediaUrl = data['file_url'] ?? data['url'] ?? response['file_url'] ?? mediaKey;
+          mediaType = 'PHOTO';
+        }
+      }
+
+      final payloadUpdateType = selectedUpdateType.value.toUpperCase();
+
+      final Map<String, dynamic> payload = {
+        "update_type": payloadUpdateType,
+        "title": "${trade.title} Update",
+        "caption": captionController.text.trim(),
+      };
+
+      if (mediaKey != null && mediaType != null) {
+        payload["media"] = [
+          {
+            "media_type": mediaType,
+            "file_url": mediaUrl ?? mediaKey,
+            "file_key": mediaKey,
+          }
+        ];
+      }
+
+      await repo!.postTradeUpdate(trade.id, payload);
+
+      captionController.clear();
+      attachedMediaPath.value = '';
+      pickedFileBytes = null;
+      pickedFileName = null;
+
+      ToastServices.success("Update Posted", "Your farm update has been published.");
+
+      await fetchTradeUpdates(trade.id);
+      AppRouter.pop();
+    } catch (e) {
+      debugPrint("Error posting update: $e");
+      ToastServices.error("Error", _extractErrorMessage(e));
+    } finally {
+      isSubmittingUpdate.value = false;
+    }
   }
 
   void selectMyTradesTab(String tab) {
