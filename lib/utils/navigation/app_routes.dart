@@ -228,6 +228,8 @@ class AppRoutes {
   static const String fpcDashboard = '/fpc-dashboard';
   static const String farmerPartnerDashboard = '/farmer-partner-dashboard';
   static const String createTrade = '/create-trade';
+  static const String fpcProfile = '/fpc-profile';
+  static const String farmerProfile = '/farmer-profile';
   static const String adminDashboard = AuthRoutes.adminDashboard;
 
   static String getRoleBasedHomeRoute() {

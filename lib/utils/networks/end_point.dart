@@ -47,11 +47,15 @@ class EndPoint {
   static const String bookTradesUrl = "/gaongotha/api/book-trades";
   static String tradeUpdatesUrl(String tradeId) => "/gaongotha/api/trades/$tradeId/updates";
   static const String uploadVideoUrl = "/gaongotha/api/upload/video";
+  static const String postUpdate = uploadPhotoUrl;
 
   /// ---------------------- CATEGORIES MODULE ----------------------
   static const String categoriesUrl = "/gaongotha/api/categories";
 
   /// ---------------------- FARMERS MODULE ----------------------
   static const String farmersUrl = "/gaongotha/api/farmers";
+  static String farmerDetailsUrl(String farmerId) => "/gaongotha/api/farmers/$farmerId";
   static const String fpcsUrl = "/gaongotha/api/fpc";
+  static String fpcDetailsUrl(String fpcId) => "/gaongotha/api/fpc/$fpcId";
+  static String fpcRatingsUrl(String fpcId) => "/gaongotha/api/fpcs/$fpcId/ratings";
 }

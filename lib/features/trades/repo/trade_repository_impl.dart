@@ -419,4 +419,57 @@ class TradeRepositoryImpl implements TradeRepository {
       throw Exception("Failed to post trade update: $e");
     }
   }
+
+  @override
+  Future<Map<String, dynamic>> getFpcRatings(String fpcId) async {
+    try {
+      final response = await _networkService.getRequest(
+        EndPoint.fpcRatingsUrl(fpcId),
+        baseUrl: EndPoint.appBaseUrl,
+      );
+      if (response is Map<String, dynamic>) return response;
+      return {};
+    } catch (e) {
+      LoggerService.log("Error in getFpcRatings: $e");
+      return {};
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> getFarmerDetails(String farmerId) async {
+    try {
+      final response = await _networkService.getRequest(
+        EndPoint.farmerDetailsUrl(farmerId),
+        baseUrl: EndPoint.appBaseUrl,
+      );
+      if (response is Map<String, dynamic>) {
+        return response['data'] is Map<String, dynamic>
+            ? response['data'] as Map<String, dynamic>
+            : response;
+      }
+      return {};
+    } catch (e) {
+      LoggerService.log("Error in getFarmerDetails: $e");
+      return {};
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> getFpcDetails(String fpcId) async {
+    try {
+      final response = await _networkService.getRequest(
+        EndPoint.fpcDetailsUrl(fpcId),
+        baseUrl: EndPoint.appBaseUrl,
+      );
+      if (response is Map<String, dynamic>) {
+        return response['data'] is Map<String, dynamic>
+            ? response['data'] as Map<String, dynamic>
+            : response;
+      }
+      return {};
+    } catch (e) {
+      LoggerService.log("Error in getFpcDetails: $e");
+      return {};
+    }
+  }
 }

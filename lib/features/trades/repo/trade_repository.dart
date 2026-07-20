@@ -30,4 +30,7 @@ abstract class TradeRepository {
     String? fileName,
   });
   Future<void> postTradeUpdate(String tradeId, Map<String, dynamic> payload);
+  Future<Map<String, dynamic>> getFpcRatings(String fpcId);
+  Future<Map<String, dynamic>> getFarmerDetails(String farmerId);
+  Future<Map<String, dynamic>> getFpcDetails(String fpcId);
 }

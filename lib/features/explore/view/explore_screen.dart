@@ -358,7 +358,7 @@ class _ExploreScreenState extends State<ExploreScreen>
               )
             else if (fpcs.isEmpty)
               SliverFillRemaining(
-                child: _buildEmptyState('FPC list coming soon!', Icons.business_outlined),
+                child: _buildEmptyState('No FPC partners found', Icons.business_outlined),
               )
             else
               SliverPadding(

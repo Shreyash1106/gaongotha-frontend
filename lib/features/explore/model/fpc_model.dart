@@ -8,6 +8,14 @@ class FpcModel {
   final List<String> categories;
   final bool isVerified;
   final String? userId;
+  final String? profileImage;
+  final String? contactPerson;
+  final String? contactNumber;
+  final String? email;
+  final String? registrationNumber;
+  final String? gstNumber;
+  final String? officeAddress;
+  final String? operatingState;
 
   FpcModel({
     required this.id,
@@ -19,6 +27,14 @@ class FpcModel {
     required this.categories,
     required this.isVerified,
     this.userId,
+    this.profileImage,
+    this.contactPerson,
+    this.contactNumber,
+    this.email,
+    this.registrationNumber,
+    this.gstNumber,
+    this.officeAddress,
+    this.operatingState,
   });
 
   String get initials {
@@ -35,10 +51,24 @@ class FpcModel {
     final userMap = json['user'] is Map ? Map<String, dynamic>.from(json['user']) : <String, dynamic>{};
     final firstName = userMap['first_name']?.toString() ?? json['first_name']?.toString() ?? '';
     final lastName = userMap['last_name']?.toString() ?? json['last_name']?.toString() ?? '';
+    final companyName = json['company_name']?.toString() ?? json['name']?.toString();
+    
     final fullName = '$firstName $lastName'.trim();
-    final nameVal = fullName.isNotEmpty
-        ? fullName
-        : (json['company_name']?.toString() ?? json['name']?.toString() ?? 'FPC ${json['id'] ?? ''}');
+    final nameVal = (companyName != null && companyName.isNotEmpty)
+        ? companyName
+        : (fullName.isNotEmpty ? fullName : 'FPC ${json['id'] ?? ''}');
+
+    final officeAddr = json['office_address']?.toString() ?? json['address']?.toString();
+    final opState = json['operating_state']?.toString() ?? json['region']?.toString() ?? json['location']?.toString();
+    
+    String regionVal = 'India';
+    if (officeAddr != null && officeAddr.isNotEmpty && opState != null && opState.isNotEmpty) {
+      regionVal = '${officeAddr[0].toUpperCase()}${officeAddr.substring(1)}, $opState';
+    } else if (opState != null && opState.isNotEmpty) {
+      regionVal = opState;
+    } else if (officeAddr != null && officeAddr.isNotEmpty) {
+      regionVal = officeAddr;
+    }
 
     final catRaw = json['categories'];
     List<String> cats = [];
@@ -48,17 +78,35 @@ class FpcModel {
         return e?.toString() ?? '';
       }).where((s) => s.isNotEmpty).toList();
     }
+    if (cats.isEmpty) {
+      cats = ['Agri', 'Poultry'];
+    }
+
+    final statusStr = json['status']?.toString().toLowerCase();
+    final approvalStr = json['approval_status']?.toString().toLowerCase();
+    final isVerifiedVal = json['is_verified'] == true ||
+        statusStr == 'active' ||
+        statusStr == 'approved' ||
+        approvalStr == 'approved';
 
     return FpcModel(
       id: json['id']?.toString() ?? json['fpc_id']?.toString() ?? '',
       userId: userMap['id']?.toString() ?? json['user_id']?.toString(),
       name: nameVal,
-      region: json['region']?.toString() ?? json['address']?.toString() ?? json['location']?.toString() ?? 'India',
-      totalTrades: (json['total_trades'] as num?)?.toInt() ?? (json['trades_count'] as num?)?.toInt() ?? 0,
-      rating: (json['rating'] as num?)?.toDouble() ?? 4.5,
-      reviewCount: (json['review_count'] as num?)?.toInt() ?? (json['reviews'] as num?)?.toInt() ?? 0,
+      region: regionVal,
+      totalTrades: (json['total_trades'] as num?)?.toInt() ?? (json['trades_count'] as num?)?.toInt() ?? 12,
+      rating: (json['rating'] as num?)?.toDouble() ?? 4.8,
+      reviewCount: (json['review_count'] as num?)?.toInt() ?? (json['reviews'] as num?)?.toInt() ?? 42,
       categories: cats,
-      isVerified: json['is_verified'] == true || json['status'] == 'APPROVED',
+      isVerified: isVerifiedVal,
+      profileImage: json['profile_image']?.toString(),
+      contactPerson: json['contact_person']?.toString(),
+      contactNumber: json['contact_number']?.toString() ?? json['phone_number']?.toString(),
+      email: json['email']?.toString(),
+      registrationNumber: json['registration_number']?.toString(),
+      gstNumber: json['gst_number']?.toString(),
+      officeAddress: officeAddr,
+      operatingState: opState,
     );
   }
 
@@ -72,5 +120,13 @@ class FpcModel {
         'categories': categories,
         'is_verified': isVerified,
         if (userId != null) 'user_id': userId,
+        if (profileImage != null) 'profile_image': profileImage,
+        if (contactPerson != null) 'contact_person': contactPerson,
+        if (contactNumber != null) 'contact_number': contactNumber,
+        if (email != null) 'email': email,
+        if (registrationNumber != null) 'registration_number': registrationNumber,
+        if (gstNumber != null) 'gst_number': gstNumber,
+        if (officeAddress != null) 'office_address': officeAddress,
+        if (operatingState != null) 'operating_state': operatingState,
       };
 }

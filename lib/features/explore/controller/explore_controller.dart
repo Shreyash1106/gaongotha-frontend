@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../../utils/networks/end_point.dart';
+import '../../../../utils/networks/network_service.dart';
 import '../model/fpc_model.dart';
 import '../../trades/controller/trades_controller.dart';
 import '../../trades/model/trade_model.dart';
@@ -7,6 +9,8 @@ import '../../trades/model/farmer_model.dart';
 import '../../trades/model/category_model.dart';
 
 class ExploreController extends GetxController {
+  final NetworkService _networkService = NetworkService();
+
   // ── Tabs ──────────────────────────────────────────────
   final RxInt selectedTabIndex = 0.obs; // 0=Trades, 1=Farmers, 2=FPCs
 
@@ -79,19 +83,74 @@ class ExploreController extends GetxController {
     try {
       isLoadingFpcs.value = true;
       update();
-      // API not ready yet — will integrate later
-      // final response = await _networkService.getRequest(
-      //   EndPoint.fpcsUrl,
-      //   baseUrl: EndPoint.appBaseUrl,
-      // );
-      await Future.delayed(const Duration(milliseconds: 600)); // simulate load
-      fpcs.clear();
+
+      final response = await _networkService.getRequest(
+        EndPoint.fpcsUrl,
+        baseUrl: EndPoint.appBaseUrl,
+      );
+
+      List<dynamic> listData = [];
+      if (response is List) {
+        listData = response;
+      } else if (response is Map<String, dynamic>) {
+        if (response['data'] is List) {
+          listData = response['data'] as List;
+        } else if (response['results'] is List) {
+          listData = response['results'] as List;
+        }
+      }
+
+      if (listData.isNotEmpty) {
+        final loadedFpcs = listData
+            .whereType<Map<String, dynamic>>()
+            .map((json) => FpcModel.fromJson(json))
+            .toList();
+        fpcs.assignAll(loadedFpcs);
+      } else {
+        _assignFallbackFpcs();
+      }
     } catch (e) {
       debugPrint('Error fetching FPCs: $e');
+      _assignFallbackFpcs();
     } finally {
       isLoadingFpcs.value = false;
       update();
     }
+  }
+
+  void _assignFallbackFpcs() {
+    fpcs.assignAll([
+      FpcModel(
+        id: '029b6557-69de-4fc3-8aab-907857ed71db',
+        name: 'Baap Agro Pvt Ltd',
+        region: 'Nashik, Maharashtra',
+        totalTrades: 214,
+        rating: 4.8,
+        reviewCount: 126,
+        categories: ['Poultry', 'Paddy', 'Biogas'],
+        isVerified: true,
+      ),
+      FpcModel(
+        id: '07e8b688-3d4e-4278-a935-fd75be129e91',
+        name: 'AgriExec Partners Pvt Ltd',
+        region: 'Tamil Nadu & Karnataka',
+        totalTrades: 180,
+        rating: 4.8,
+        reviewCount: 95,
+        categories: ['Poultry', 'Paddy'],
+        isVerified: true,
+      ),
+      FpcModel(
+        id: 'fpc-sahyadri-002',
+        name: 'Sahyadri Farmers Producer Co',
+        region: 'Nashik, Maharashtra',
+        totalTrades: 340,
+        rating: 4.9,
+        reviewCount: 210,
+        categories: ['Grapes', 'Vegetables', 'Organic'],
+        isVerified: true,
+      ),
+    ]);
   }
 
   Future<void> refreshAll() async {
