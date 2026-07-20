@@ -5,6 +5,7 @@ import '../../../../utils/networks/end_point.dart';
 import '../../../../utils/networks/network_service.dart';
 import '../model/fpc_model.dart';
 import '../../trades/model/farmer_model.dart';
+import 'write_review_screen.dart';
 
 class FpcProfileScreen extends StatefulWidget {
   final FpcModel? fpc;
@@ -109,115 +110,55 @@ class _FpcProfileScreenState extends State<FpcProfileScreen> {
         : '$companyName is a Farmer Producer Company (FPC) operating in Maharashtra. Managed by ${contactPerson ?? "our team"}, we are committed to providing quality commodities and supporting our farmer partners.';
   }
 
-  void _showWriteReviewDialog() {
-    final reviewCtrl = TextEditingController();
-    double ratingVal = 5.0;
+  void _navigateToWriteReview() {
+    final bool isFarmerProfile = widget.farmer != null;
+    final companyName = _fpcDetails?['company_name']?.toString() ??
+        _fpcDetails?['name']?.toString() ??
+        widget.fpc?.name ??
+        widget.farmer?.name ??
+        (isFarmerProfile ? 'Farmer Partner' : 'FPC Partner');
+    final officeAddr = _fpcDetails?['office_address']?.toString() ?? _fpcDetails?['address']?.toString();
+    final opState = _fpcDetails?['operating_state']?.toString() ?? _fpcDetails?['region']?.toString() ?? widget.fpc?.region ?? widget.farmer?.address;
+    String region = [officeAddr, opState].where((s) => s != null && s.isNotEmpty).join(', ');
+    if (region.isEmpty) region = 'Maharashtra';
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setModalState) => Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 20,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFD1D5DB),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Write a review',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF111827),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: List.generate(5, (index) {
-                  final starIndex = index + 1;
-                  return IconButton(
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    icon: Icon(
-                      starIndex <= ratingVal ? Icons.star : Icons.star_border,
-                      color: const Color(0xFFF59E0B),
-                      size: 32,
-                    ),
-                    onPressed: () {
-                      setModalState(() {
-                        ratingVal = starIndex.toDouble();
-                      });
-                    },
-                  );
-                }),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: reviewCtrl,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  hintText: 'Share your experience working with this FPC...',
-                  hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFF059669)),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF059669),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Thank you for your feedback!'),
-                        backgroundColor: Color(0xFF059669),
-                      ),
-                    );
-                  },
-                  child: const Text(
-                    'Submit Review',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final profileImg = _fpcDetails?['profile_image']?.toString() ?? widget.fpc?.profileImage;
+
+    final tradesRaw = _fpcDetails?['trades'];
+    List<Map<String, dynamic>> availableTrades = [];
+    String? primaryTradeId;
+
+    final defaultTradeId = isFarmerProfile ? '02f3ded0-fb07-4aab-bdc7-e8908fc744e4' : '05b12089-2685-4e96-9ab3-9ff326eff3fb';
+
+    if (tradesRaw is List && tradesRaw.isNotEmpty) {
+      for (var t in tradesRaw) {
+        if (t is Map && t['id'] != null) {
+          availableTrades.add(Map<String, dynamic>.from(t));
+        }
+      }
+      if (availableTrades.isNotEmpty) {
+        final matched = availableTrades.firstWhere(
+          (t) => t['id'] == defaultTradeId,
+          orElse: () => availableTrades.first,
+        );
+        primaryTradeId = matched['id']?.toString();
+      }
+    }
+    primaryTradeId ??= defaultTradeId;
+
+    final args = WriteReviewArgs(
+      fpcId: isFarmerProfile ? null : (widget.fpc?.id ?? _fpcDetails?['id']?.toString()),
+      farmerId: isFarmerProfile ? (widget.farmer?.id ?? _fpcDetails?['id']?.toString()) : null,
+      name: companyName,
+      profileImage: profileImg,
+      location: region,
+      memberSince: '2026',
+      isFarmer: isFarmerProfile,
+      tradeId: primaryTradeId,
+      availableTrades: availableTrades,
     );
+
+    AppRouter.push(AppRoutes.writeReview, extra: args);
   }
 
   @override
@@ -595,7 +536,7 @@ class _FpcProfileScreenState extends State<FpcProfileScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      onPressed: _showWriteReviewDialog,
+                      onPressed: _navigateToWriteReview,
                       child: const Text(
                         'Write a review',
                         style: TextStyle(

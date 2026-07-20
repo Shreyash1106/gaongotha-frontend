@@ -25,7 +25,7 @@ class ExploreTradeCard extends StatelessWidget {
     final durationMonths = trade.durationDays > 0
         ? (trade.durationDays / 30).round()
         : 0;
-    final durationText = durationMonths > 0 ? '${durationMonths} mo' : '';
+    final durationText = durationMonths > 0 ? '$durationMonths mo' : '';
 
     return GestureDetector(
       onTap: () => AppRouter.push(AppRoutes.tradeDetail, extra: trade),
@@ -125,7 +125,7 @@ class ExploreTradeCard extends StatelessWidget {
       return ClipRRect(
         borderRadius: BorderRadius.circular(12),
         child: AppNetworkImage(
-          url: coverUrl!,
+          url: coverUrl,
           width: 52,
           height: 52,
           fit: BoxFit.cover,
@@ -143,7 +143,7 @@ class ExploreTradeCard extends StatelessWidget {
       width: 52,
       height: 52,
       decoration: BoxDecoration(
-        color: riskColor.withOpacity(0.12),
+        color: riskColor.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Center(

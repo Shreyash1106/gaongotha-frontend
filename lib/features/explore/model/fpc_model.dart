@@ -78,9 +78,6 @@ class FpcModel {
         return e?.toString() ?? '';
       }).where((s) => s.isNotEmpty).toList();
     }
-    if (cats.isEmpty) {
-      cats = ['Agri', 'Poultry'];
-    }
 
     final statusStr = json['status']?.toString().toLowerCase();
     final approvalStr = json['approval_status']?.toString().toLowerCase();
@@ -89,14 +86,18 @@ class FpcModel {
         statusStr == 'approved' ||
         approvalStr == 'approved';
 
+    final num? ratingNum = json['rating'] ?? json['average_rating'] ?? userMap['rating'];
+    final num? reviewsNum = json['review_count'] ?? json['total_ratings'] ?? json['reviews'];
+    final num? tradesNum = json['total_trades'] ?? json['trades_count'];
+
     return FpcModel(
       id: json['id']?.toString() ?? json['fpc_id']?.toString() ?? '',
       userId: userMap['id']?.toString() ?? json['user_id']?.toString(),
       name: nameVal,
       region: regionVal,
-      totalTrades: (json['total_trades'] as num?)?.toInt() ?? (json['trades_count'] as num?)?.toInt() ?? 12,
-      rating: (json['rating'] as num?)?.toDouble() ?? 4.8,
-      reviewCount: (json['review_count'] as num?)?.toInt() ?? (json['reviews'] as num?)?.toInt() ?? 42,
+      totalTrades: tradesNum != null ? tradesNum.toInt() : 0,
+      rating: ratingNum != null ? ratingNum.toDouble() : 0.0,
+      reviewCount: reviewsNum != null ? reviewsNum.toInt() : 0,
       categories: cats,
       isVerified: isVerifiedVal,
       profileImage: json['profile_image']?.toString(),
