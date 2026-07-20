@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../utils/navigation/app_routes.dart';
+import '../../../../utils/navigation/route_manager.dart';
 import '../model/fpc_model.dart';
 
 class ExploreFpcCard extends StatelessWidget {
@@ -23,17 +25,19 @@ class ExploreFpcCard extends StatelessWidget {
     final reviewStr = fpc.reviewCount > 0 ? '(${fpc.reviewCount} reviews)' : '(reviews)';
     final tradeStr = fpc.totalTrades > 0 ? '${fpc.totalTrades} trades executed' : 'Active FPC';
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(color: Color(0x07000000), blurRadius: 8, offset: Offset(0, 2)),
-        ],
-        border: Border.all(color: const Color(0xFFF3F4F6)),
-      ),
+    return GestureDetector(
+      onTap: () => AppRouter.push(AppRoutes.fpcProfile, extra: fpc),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: const [
+            BoxShadow(color: Color(0x07000000), blurRadius: 8, offset: Offset(0, 2)),
+          ],
+          border: Border.all(color: const Color(0xFFF3F4F6)),
+        ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -125,6 +129,7 @@ class ExploreFpcCard extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 

@@ -16,6 +16,10 @@ import '../../../features/trades/view/create_trade_screen.dart';
 import '../../../features/trades/model/trade_model.dart';
 import '../../../features/trades/controller/trades_controller.dart';
 import '../../../features/admin_dashboard/view/admin_dashboard_screen.dart';
+import '../../../features/explore/view/fpc_profile_screen.dart';
+import '../../../features/explore/view/farmer_profile_screen.dart';
+import '../../../features/explore/model/fpc_model.dart';
+import '../../../features/trades/model/farmer_model.dart';
 
 class MainRoutesModel extends RouteModule {
   @override
@@ -118,6 +122,30 @@ class MainRoutesModel extends RouteModule {
           path: AppRoutes.tradeBookedSuccess,
           name: AppRoutes.tradeBookedSuccess,
           builder: (context, state) => const TradeBookedSuccessScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.fpcProfile,
+          name: AppRoutes.fpcProfile,
+          builder: (context, state) {
+            final extra = state.extra;
+            if (extra is FpcModel) {
+              return FpcProfileScreen(fpc: extra);
+            } else if (extra is FarmerModel) {
+              return FpcProfileScreen(farmer: extra);
+            }
+            return const FpcProfileScreen();
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.farmerProfile,
+          name: AppRoutes.farmerProfile,
+          builder: (context, state) {
+            final extra = state.extra;
+            if (extra is FarmerModel) {
+              return FarmerProfileScreen(farmer: extra);
+            }
+            return const FarmerProfileScreen();
+          },
         ),
       ];
 }

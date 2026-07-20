@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../utils/navigation/app_routes.dart';
+import '../../../../utils/navigation/route_manager.dart';
 import '../../trades/model/farmer_model.dart';
 
 class ExploreFarmerCard extends StatelessWidget {
@@ -33,7 +35,9 @@ class ExploreFarmerCard extends StatelessWidget {
     final farmType = farmer.farmType ?? '';
     final tagColor = _avatarColor();
 
-    return Container(
+    return GestureDetector(
+      onTap: () => AppRouter.push(AppRoutes.farmerProfile, extra: farmer),
+      child: Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
       decoration: BoxDecoration(
@@ -133,6 +137,7 @@ class ExploreFarmerCard extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 
