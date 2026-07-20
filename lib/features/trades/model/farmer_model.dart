@@ -5,6 +5,10 @@ class FarmerModel {
   final String? phone;
   final String? address;
   final String? farmType;
+  final double rating;
+  final int reviewCount;
+  final bool isVerified;
+  final String? profileImage;
 
   FarmerModel({
     required this.id,
@@ -13,6 +17,10 @@ class FarmerModel {
     this.phone,
     this.address,
     this.farmType,
+    this.rating = 0.0,
+    this.reviewCount = 0,
+    this.isVerified = false,
+    this.profileImage,
   });
 
   factory FarmerModel.fromJson(Map<String, dynamic> json) {
@@ -40,6 +48,15 @@ class FarmerModel {
         '';
     final pId = json['id']?.toString() ?? uId;
 
+    final num? rNum = json['rating'] ?? json['average_rating'] ?? userMap['rating'];
+    final num? revNum = json['review_count'] ?? json['total_ratings'] ?? userMap['review_count'];
+
+    final statusStr = json['status']?.toString().toLowerCase();
+    final isVer = json['is_verified'] == true ||
+        userMap['is_verified'] == true ||
+        statusStr == 'active' ||
+        statusStr == 'approved';
+
     return FarmerModel(
       id: pId,
       userId: uId,
@@ -47,8 +64,12 @@ class FarmerModel {
       phone: userMap['mobile']?.toString() ??
           userMap['phone']?.toString() ??
           json['phone_number']?.toString(),
-      address: json['address']?.toString(),
+      address: json['address']?.toString() ?? userMap['address']?.toString(),
       farmType: json['farm_type']?.toString(),
+      rating: (rNum as num?)?.toDouble() ?? 0.0,
+      reviewCount: (revNum as num?)?.toInt() ?? 0,
+      isVerified: isVer,
+      profileImage: userMap['profile_image']?.toString() ?? json['profile_image']?.toString(),
     );
   }
 
@@ -56,8 +77,12 @@ class FarmerModel {
         'id': id,
         'user_id': userId,
         'name': name,
+        'rating': rating,
+        'review_count': reviewCount,
+        'is_verified': isVerified,
         if (phone != null) 'phone': phone,
         if (address != null) 'address': address,
         if (farmType != null) 'farm_type': farmType,
+        if (profileImage != null) 'profile_image': profileImage,
       };
 }
