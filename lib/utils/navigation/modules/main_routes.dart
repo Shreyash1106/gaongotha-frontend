@@ -18,6 +18,7 @@ import '../../../features/trades/controller/trades_controller.dart';
 import '../../../features/admin_dashboard/view/admin_dashboard_screen.dart';
 import '../../../features/explore/view/fpc_profile_screen.dart';
 import '../../../features/explore/view/farmer_profile_screen.dart';
+import '../../../features/explore/view/write_review_screen.dart';
 import '../../../features/explore/model/fpc_model.dart';
 import '../../../features/trades/model/farmer_model.dart';
 
@@ -75,6 +76,7 @@ class MainRoutesModel extends RouteModule {
             } else if (state.extra is TradeModel) {
               apiTrade = state.extra as TradeModel;
             }
+
             return TradeDetailScreen(
               tradeItem: tradeItem,
               apiTrade: apiTrade,
@@ -106,12 +108,7 @@ class MainRoutesModel extends RouteModule {
         GoRoute(
           path: AppRoutes.forwardPurchaseAgreement,
           name: AppRoutes.forwardPurchaseAgreement,
-          builder: (context, state) {
-            final tradeItem = state.extra is MarketplaceTradeItem
-                ? state.extra as MarketplaceTradeItem
-                : null;
-            return ForwardPurchaseAgreementScreen(tradeItem: tradeItem);
-          },
+          builder: (context, state) => const ForwardPurchaseAgreementScreen(),
         ),
         GoRoute(
           path: AppRoutes.paymentScreen,
@@ -145,6 +142,14 @@ class MainRoutesModel extends RouteModule {
               return FarmerProfileScreen(farmer: extra);
             }
             return const FarmerProfileScreen();
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.writeReview,
+          name: AppRoutes.writeReview,
+          builder: (context, state) {
+            final extra = state.extra as WriteReviewArgs?;
+            return WriteReviewScreen(args: extra);
           },
         ),
       ];

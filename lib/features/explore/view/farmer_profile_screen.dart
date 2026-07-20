@@ -6,6 +6,8 @@ import '../../../../utils/networks/network_service.dart';
 import '../../trades/model/farmer_model.dart';
 import '../model/fpc_model.dart';
 
+import 'write_review_screen.dart';
+
 class FarmerProfileScreen extends StatefulWidget {
   final FarmerModel? farmer;
 
@@ -53,115 +55,48 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     }
   }
 
-  void _showWriteReviewDialog() {
-    final reviewCtrl = TextEditingController();
-    double ratingVal = 5.0;
+  void _navigateToWriteReview() {
+    final firstName = _farmerDetails?['first_name']?.toString() ?? '';
+    final lastName = _farmerDetails?['last_name']?.toString() ?? '';
+    final name = (firstName.isNotEmpty || lastName.isNotEmpty)
+        ? '$firstName $lastName'.trim()
+        : (widget.farmer?.name ?? 'Farmer Partner');
+    final region = _farmerDetails?['address']?.toString() ?? widget.farmer?.address ?? 'Sangli, Maharashtra';
+    final userObj = _farmerDetails?['user'] is Map ? _farmerDetails!['user'] as Map : null;
+    final String? profileImg = userObj?['profile_image']?.toString() ?? _farmerDetails?['profile_image']?.toString();
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setModalState) => Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 20,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFD1D5DB),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Write a review for Farmer',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF111827),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: List.generate(5, (index) {
-                  final starIndex = index + 1;
-                  return IconButton(
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    icon: Icon(
-                      starIndex <= ratingVal ? Icons.star : Icons.star_border,
-                      color: const Color(0xFFF59E0B),
-                      size: 32,
-                    ),
-                    onPressed: () {
-                      setModalState(() {
-                        ratingVal = starIndex.toDouble();
-                      });
-                    },
-                  );
-                }),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: reviewCtrl,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  hintText: 'Share your feedback about this farmer partner...',
-                  hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFF059669)),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF059669),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Thank you for your feedback!'),
-                        backgroundColor: Color(0xFF059669),
-                      ),
-                    );
-                  },
-                  child: const Text(
-                    'Submit Review',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final tradesRaw = _farmerDetails?['trades'];
+    List<Map<String, dynamic>> availableTrades = [];
+    String? primaryTradeId;
+
+    if (tradesRaw is List && tradesRaw.isNotEmpty) {
+      for (var t in tradesRaw) {
+        if (t is Map && t['id'] != null) {
+          availableTrades.add(Map<String, dynamic>.from(t));
+        }
+      }
+      if (availableTrades.isNotEmpty) {
+        final matched = availableTrades.firstWhere(
+          (t) => t['id'] == '02f3ded0-fb07-4aab-bdc7-e8908fc744e4',
+          orElse: () => availableTrades.first,
+        );
+        primaryTradeId = matched['id']?.toString();
+      }
+    }
+    primaryTradeId ??= '02f3ded0-fb07-4aab-bdc7-e8908fc744e4';
+
+    final args = WriteReviewArgs(
+      farmerId: widget.farmer?.id ?? _farmerDetails?['id']?.toString(),
+      name: name,
+      profileImage: profileImg,
+      location: region,
+      memberSince: _farmerDetails?['partnered_since']?.toString() ?? 'Aug 2022',
+      isFarmer: true,
+      tradeId: primaryTradeId,
+      availableTrades: availableTrades,
     );
+
+    AppRouter.push(AppRoutes.writeReview, extra: args);
   }
 
   @override
@@ -545,7 +480,7 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      onPressed: _showWriteReviewDialog,
+                      onPressed: _navigateToWriteReview,
                       child: const Text(
                         'Write a review',
                         style: TextStyle(
