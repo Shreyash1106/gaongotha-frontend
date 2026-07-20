@@ -17,4 +17,8 @@ abstract class TradeRepository {
   Future<List<CategoryModel>> getAllCategories();
   Future<List<FarmerModel>> getAllFarmers();
   Future<void> saveTrade(String tradeId);
+  Future<List<Map<String, dynamic>>> getTradeUpdates(String tradeId);
+  Future<Map<String, dynamic>> postTradeUpdate(String tradeId, Map<String, dynamic> updateData);
+  Future<Map<String, dynamic>> uploadPhoto(String filePath, {List<int>? fileBytes, String? fileName});
+  Future<Map<String, dynamic>> uploadVideo(String filePath, {List<int>? fileBytes, String? fileName});
 }

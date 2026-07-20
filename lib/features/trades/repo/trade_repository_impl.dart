@@ -294,4 +294,76 @@ class TradeRepositoryImpl implements TradeRepository {
       throw Exception("Failed to save trade: $e");
     }
   }
+
+  @override
+  Future<List<Map<String, dynamic>>> getTradeUpdates(String tradeId) async {
+    try {
+      final response = await _networkService.getRequest(
+        EndPoint.tradeUpdatesUrl(tradeId),
+        baseUrl: EndPoint.appBaseUrl,
+      );
+      if (response != null) {
+        List dynamicList = [];
+        if (response is List) {
+          dynamicList = response;
+        } else if (response is Map<String, dynamic> && response['data'] is List) {
+          dynamicList = response['data'] as List;
+        }
+        return dynamicList.whereType<Map<String, dynamic>>().toList();
+      }
+      return [];
+    } catch (e) {
+      LoggerService.log("Error in getTradeUpdates: $e");
+      return [];
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> postTradeUpdate(String tradeId, Map<String, dynamic> updateData) async {
+    final response = await _networkService.postRequest(
+      EndPoint.tradeUpdatesUrl(tradeId),
+      baseUrl: EndPoint.appBaseUrl,
+      body: updateData,
+    );
+    if (response is Map<String, dynamic>) {
+      return response;
+    }
+    throw Exception("Failed to post trade update");
+  }
+
+  @override
+  Future<Map<String, dynamic>> uploadPhoto(String filePath, {List<int>? fileBytes, String? fileName}) async {
+    final response = await _networkService.postFileRequest(
+      EndPoint.uploadPhotoUrl,
+      filePath: fileBytes == null ? filePath : null,
+      fileBytes: fileBytes,
+      fileName: fileName,
+    );
+    if (response is Map<String, dynamic>) {
+      final data = response['data'] ?? response;
+      if (data is Map<String, dynamic>) {
+        return data;
+      }
+      return response;
+    }
+    throw Exception("Invalid upload photo response");
+  }
+
+  @override
+  Future<Map<String, dynamic>> uploadVideo(String filePath, {List<int>? fileBytes, String? fileName}) async {
+    final response = await _networkService.postFileRequest(
+      EndPoint.uploadVideoUrl,
+      filePath: fileBytes == null ? filePath : null,
+      fileBytes: fileBytes,
+      fileName: fileName,
+    );
+    if (response is Map<String, dynamic>) {
+      final data = response['data'] ?? response;
+      if (data is Map<String, dynamic>) {
+        return data;
+      }
+      return response;
+    }
+    throw Exception("Invalid upload video response");
+  }
 }

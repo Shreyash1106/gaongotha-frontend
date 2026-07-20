@@ -87,7 +87,7 @@ class MainRoutesModel extends RouteModule {
         GoRoute(
           path: AppRoutes.postUpdate,
           name: AppRoutes.postUpdate,
-          builder: (context, state) => const PostUpdateScreen(),
+          builder: (context, state) => PostUpdateScreen(extra: state.extra),
         ),
         GoRoute(
           path: AppRoutes.myTrades,
