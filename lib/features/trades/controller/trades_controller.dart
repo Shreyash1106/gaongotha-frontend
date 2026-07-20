@@ -519,89 +519,63 @@ class TradesController extends GetxController {
 
   Future<void> attachMedia(BuildContext context, {bool isVideo = false}) async {
     final picker = ImagePicker();
-    if (isVideo) {
-      final pickedFile = await picker.pickVideo(
-        source: ImageSource.gallery,
-        maxDuration: const Duration(minutes: 5),
-      );
-      if (pickedFile != null) {
-        pickedFileBytes = await pickedFile.readAsBytes();
-        pickedFileName = pickedFile.name;
-        attachedMediaPath.value = pickedFile.path;
-        ToastServices.success("Video Selected", "Video selected successfully.");
-      }
-    } else {
-      final source = await showModalBottomSheet<ImageSource>(
-        context: context,
-        backgroundColor: Colors.white,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        builder: (BuildContext ctx) {
-          return SafeArea(
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    "Select Photo Source",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 20),
-                  ListTile(
-                    leading: const Icon(Icons.camera_alt, color: Color(0xFF10B981)),
-                    title: const Text("Camera"),
-                    onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.photo_library, color: Color(0xFF10B981)),
-                    title: const Text("Gallery"),
-                    onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
-                  ),
-                ],
-              ),
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (BuildContext ctx) {
+        return SafeArea(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  isVideo ? "Select Video Source" : "Select Photo Source",
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 20),
+                ListTile(
+                  leading: const Icon(Icons.camera_alt, color: Color(0xFF10B981)),
+                  title: Text(isVideo ? "Record Video" : "Camera"),
+                  onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo_library, color: Color(0xFF10B981)),
+                  title: const Text("Gallery"),
+                  onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+                ),
+              ],
             ),
-          );
-        },
-      );
+          ),
+        );
+      },
+    );
 
-      if (source != null) {
+    if (source != null) {
+      if (isVideo) {
+        final pickedFile = await picker.pickVideo(
+          source: source,
+          maxDuration: const Duration(minutes: 5),
+        );
+        if (pickedFile != null) {
+          pickedFileBytes = await pickedFile.readAsBytes();
+          pickedFileName = pickedFile.name;
+          attachedMediaPath.value = pickedFile.path;
+          ToastServices.success("Video Selected", "Video selected successfully.");
+        }
+      } else {
         final pickedFile = await picker.pickImage(
           source: source,
           imageQuality: 85,
         );
         if (pickedFile != null) {
-          if (GetPlatform.isWeb) {
-            pickedFileBytes = await pickedFile.readAsBytes();
-            pickedFileName = pickedFile.name;
-            attachedMediaPath.value = pickedFile.path;
-            ToastServices.success("Photo Attached", "Photo attached successfully.");
-            return;
-          }
-          final croppedFile = await ImageCropper().cropImage(
-            sourcePath: pickedFile.path,
-            uiSettings: [
-              AndroidUiSettings(
-                toolbarTitle: 'Crop Image',
-                toolbarColor: Colors.white,
-                toolbarWidgetColor: const Color(0xFF1F2937),
-                activeControlsWidgetColor: const Color(0xFF10B981),
-                initAspectRatio: CropAspectRatioPreset.original,
-                lockAspectRatio: false,
-              ),
-              IOSUiSettings(
-                title: 'Crop Image',
-                aspectRatioLockEnabled: false,
-              ),
-            ],
-          );
-          if (croppedFile != null) {
-            pickedFileBytes = await croppedFile.readAsBytes();
-            pickedFileName = croppedFile.path.split('/').last;
-            attachedMediaPath.value = croppedFile.path;
-            ToastServices.success("Photo Attached", "Photo cropped & attached successfully.");
-          }
+          pickedFileBytes = await pickedFile.readAsBytes();
+          pickedFileName = pickedFile.name;
+          attachedMediaPath.value = pickedFile.path;
+          ToastServices.success("Photo Attached", "Photo attached successfully.");
         }
       }
     }

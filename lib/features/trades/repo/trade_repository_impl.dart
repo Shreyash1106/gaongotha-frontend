@@ -378,7 +378,19 @@ class TradeRepositoryImpl implements TradeRepository {
       return {};
     } catch (e) {
       LoggerService.log("Error in uploadVideo: $e");
-      throw Exception("Failed to upload video: $e");
+      String errMsg = e.toString();
+      if (e is DioException) {
+        final resData = e.response?.data;
+        final serverMessage = resData is Map ? (resData['message'] ?? resData['error']) : null;
+        if (serverMessage != null) {
+          errMsg = "$serverMessage (Status: ${e.response?.statusCode})";
+        } else if (e.response?.statusCode == 413) {
+          errMsg = "Video size is too large. Please upload a smaller video (Status 413).";
+        } else {
+          errMsg = "Server error ${e.response?.statusCode}: ${e.message}";
+        }
+      }
+      throw Exception(errMsg);
     }
   }
 
@@ -402,7 +414,19 @@ class TradeRepositoryImpl implements TradeRepository {
       return {};
     } catch (e) {
       LoggerService.log("Error in uploadPhoto: $e");
-      throw Exception("Failed to upload photo: $e");
+      String errMsg = e.toString();
+      if (e is DioException) {
+        final resData = e.response?.data;
+        final serverMessage = resData is Map ? (resData['message'] ?? resData['error']) : null;
+        if (serverMessage != null) {
+          errMsg = "$serverMessage (Status: ${e.response?.statusCode})";
+        } else if (e.response?.statusCode == 413) {
+          errMsg = "Photo size is too large. Please upload a smaller image (Status 413).";
+        } else {
+          errMsg = "Server error ${e.response?.statusCode}: ${e.message}";
+        }
+      }
+      throw Exception(errMsg);
     }
   }
 
