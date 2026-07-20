@@ -18,4 +18,16 @@ abstract class TradeRepository {
   Future<List<FarmerModel>> getAllFarmers();
   Future<void> saveTrade(String tradeId);
   Future<List<TradeModel>> getSavedTrades();
+  Future<List<Map<String, dynamic>>> getTradeUpdates(String tradeId);
+  Future<Map<String, dynamic>> uploadVideo(
+    String filePath, {
+    List<int>? fileBytes,
+    String? fileName,
+  });
+  Future<Map<String, dynamic>> uploadPhoto(
+    String filePath, {
+    List<int>? fileBytes,
+    String? fileName,
+  });
+  Future<void> postTradeUpdate(String tradeId, Map<String, dynamic> payload);
 }

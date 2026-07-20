@@ -829,10 +829,6 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
             ),
           ),
         ],
-        if (isBooked) ...[
-          const SizedBox(height: 24),
-          _buildFarmerPostsSection(controller),
-        ],
       ],
     );
   }
