@@ -50,4 +50,5 @@ class EndPoint {
 
   /// ---------------------- FARMERS MODULE ----------------------
   static const String farmersUrl = "/gaongotha/api/farmers";
+  static const String fpcsUrl = "/gaongotha/api/fpc";
 }
