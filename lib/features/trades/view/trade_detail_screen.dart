@@ -50,6 +50,7 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
       }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         controller.fetchTradeDetail(initialTradeId.toString());
+        controller.fetchTradeUpdates(initialTradeId.toString());
       });
     }
 
@@ -172,7 +173,10 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
           body: Stack(
             children: [
               RefreshIndicator(
-                onRefresh: () async => await controller.fetchTradeDetail(trade.id),
+                onRefresh: () async {
+                  await controller.fetchTradeDetail(trade.id);
+                  await controller.fetchTradeUpdates(trade.id);
+                },
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: EdgeInsets.only(bottom: (isBooked || isFarmer) ? 30 : 100),
@@ -864,6 +868,14 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
         ),
         const SizedBox(height: 12),
         Obx(() {
+          if (controller.isLoadingUpdates.value) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: CircularProgressIndicator(color: Color(0xFF10B981)),
+              ),
+            );
+          }
           if (controller.recentUpdates.isEmpty) {
             return Container(
               width: double.infinity,
@@ -909,9 +921,13 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          '${update.authorName} - ${update.dayLabel} • ${update.updateType}',
-                          style: const TextStyle(color: Color(0xFF111827), fontSize: 13, fontWeight: FontWeight.w600),
+                        Expanded(
+                          child: Text(
+                            '${update.authorName} - ${update.dayLabel} • ${update.updateType}',
+                            style: const TextStyle(color: Color(0xFF111827), fontSize: 13, fontWeight: FontWeight.w600),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                     ),
@@ -920,6 +936,70 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
                       update.caption,
                       style: const TextStyle(color: Color(0xFF4B5563), fontSize: 13, height: 1.4),
                     ),
+                    if (update.imageUrl != null && update.imageUrl!.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: AppNetworkImage(
+                          url: update.imageUrl!,
+                          height: 160,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ] else if (update.videoUrl != null && update.videoUrl!.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          height: 160,
+                          width: double.infinity,
+                          color: Colors.black87,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Positioned.fill(
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [Colors.black.withOpacity(0.6), Colors.black.withOpacity(0.8)],
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const Icon(
+                                Icons.play_circle_fill,
+                                color: Colors.white,
+                                size: 54,
+                              ),
+                              Positioned(
+                                bottom: 10,
+                                left: 10,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withOpacity(0.6),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: const Row(
+                                    children: [
+                                      Icon(Icons.videocam, color: Colors.white, size: 12),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        "Video Update",
+                                        style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               );

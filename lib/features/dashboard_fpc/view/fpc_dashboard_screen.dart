@@ -380,24 +380,41 @@ class FpcDashboardScreen extends StatelessWidget {
               ),
             )
           else if (deal.status == 'Open for booking')
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: () => AppRouter.push(AppRoutes.manageTradeDeal, extra: deal),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  side: const BorderSide(color: Color(0xFFD1D5DB)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => AppRouter.push(AppRoutes.manageTradeDeal, extra: deal),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      side: const BorderSide(color: Color(0xFFD1D5DB)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: const Text('Manage', style: TextStyle(color: Color(0xFF374151), fontWeight: FontWeight.w600)),
+                  ),
                 ),
-                child: const Text('Manage', style: TextStyle(color: Color(0xFF374151), fontWeight: FontWeight.w600)),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => AppRouter.push(AppRoutes.postUpdate, extra: deal.rawTradeModel),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF10B981),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: const Text('Post update', style: TextStyle(fontWeight: FontWeight.w600)),
+                  ),
+                ),
+              ],
             )
           else
             Row(
               children: [
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: () => AppRouter.push(AppRoutes.postUpdate),
+                    onPressed: () => AppRouter.push(AppRoutes.postUpdate, extra: deal.rawTradeModel),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF10B981),
                       foregroundColor: Colors.white,

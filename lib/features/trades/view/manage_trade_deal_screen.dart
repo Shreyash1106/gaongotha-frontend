@@ -54,6 +54,7 @@ class _ManageTradeDealScreenState extends State<ManageTradeDealScreen> {
     if (initialTradeId != null && initialTradeId!.isNotEmpty && !initialTradeId!.startsWith('trade_')) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         controller.fetchTradeDetail(initialTradeId!);
+        controller.fetchTradeUpdates(initialTradeId!);
       });
     }
   }
@@ -112,7 +113,13 @@ class _ManageTradeDealScreenState extends State<ManageTradeDealScreen> {
             body: Stack(
               children: [
                 RefreshIndicator(
-                  onRefresh: () async => await controller.fetchTradeDetail(trade?.id ?? initialTradeId ?? ''),
+                  onRefresh: () async {
+                    final tId = trade?.id ?? initialTradeId ?? '';
+                    if (tId.isNotEmpty) {
+                      await controller.fetchTradeDetail(tId);
+                      await controller.fetchTradeUpdates(tId);
+                    }
+                  },
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
@@ -152,7 +159,7 @@ class _ManageTradeDealScreenState extends State<ManageTradeDealScreen> {
                         ],
                       ),
                       child: ElevatedButton(
-                        onPressed: () => AppRouter.push(AppRoutes.postUpdate),
+                        onPressed: () => AppRouter.push(AppRoutes.postUpdate, extra: trade),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF10B981),
                           foregroundColor: Colors.white,
@@ -357,6 +364,29 @@ class _ManageTradeDealScreenState extends State<ManageTradeDealScreen> {
         ),
         const SizedBox(height: 12),
         Obx(() {
+          if (controller.isLoadingUpdates.value) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: CircularProgressIndicator(color: Color(0xFF10B981)),
+              ),
+            );
+          }
+          if (controller.recentUpdates.isEmpty) {
+            return Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE5E7EB)),
+              ),
+              child: const Text(
+                'No updates posted yet for this cycle.',
+                style: TextStyle(color: Color(0xFF6B7280), fontSize: 13),
+              ),
+            );
+          }
           return ListView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -387,9 +417,13 @@ class _ManageTradeDealScreenState extends State<ManageTradeDealScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          '${update.authorName} - ${update.dayLabel} • ${update.updateType}',
-                          style: const TextStyle(color: Color(0xFF111827), fontSize: 13, fontWeight: FontWeight.w600),
+                        Expanded(
+                          child: Text(
+                            '${update.authorName} - ${update.dayLabel} • ${update.updateType}',
+                            style: const TextStyle(color: Color(0xFF111827), fontSize: 13, fontWeight: FontWeight.w600),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                     ),
@@ -398,6 +432,70 @@ class _ManageTradeDealScreenState extends State<ManageTradeDealScreen> {
                       update.caption,
                       style: const TextStyle(color: Color(0xFF4B5563), fontSize: 13, height: 1.4),
                     ),
+                    if (update.imageUrl != null && update.imageUrl!.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: AppNetworkImage(
+                          url: update.imageUrl!,
+                          height: 160,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ] else if (update.videoUrl != null && update.videoUrl!.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          height: 160,
+                          width: double.infinity,
+                          color: Colors.black87,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Positioned.fill(
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [Colors.black.withOpacity(0.6), Colors.black.withOpacity(0.8)],
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const Icon(
+                                Icons.play_circle_fill,
+                                color: Colors.white,
+                                size: 54,
+                              ),
+                              Positioned(
+                                bottom: 10,
+                                left: 10,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withOpacity(0.6),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: const Row(
+                                    children: [
+                                      Icon(Icons.videocam, color: Colors.white, size: 12),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        "Video Update",
+                                        style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               );

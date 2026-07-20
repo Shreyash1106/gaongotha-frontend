@@ -277,8 +277,20 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
           Row(
             children: [
               Expanded(
+                child: OutlinedButton(
+                  onPressed: () => AppRouter.push(AppRoutes.manageTradeDeal, extra: batch),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    side: const BorderSide(color: Color(0xFFD1D5DB)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: const Text('Manage', style: TextStyle(color: Color(0xFF374151), fontWeight: FontWeight.w600)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
                 child: ElevatedButton(
-                  onPressed: () => AppRouter.push(AppRoutes.postUpdate),
+                  onPressed: () => AppRouter.push(AppRoutes.postUpdate, extra: batch.rawTradeModel),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF10B981),
                     foregroundColor: Colors.white,
