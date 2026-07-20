@@ -20,7 +20,12 @@ class ExploreTradeCard extends StatelessWidget {
     final risk = ctrl.riskLabel(trade);
     final riskColor = _riskColor(risk);
     final location = trade.location ?? trade.district ?? trade.state ?? '';
-    final category = trade.productionType.isNotEmpty ? trade.productionType : '';
+
+    // Duration: durationDays → months (round off)
+    final durationMonths = trade.durationDays > 0
+        ? (trade.durationDays / 30).round()
+        : 0;
+    final durationText = durationMonths > 0 ? '${durationMonths} mo' : '';
 
     return GestureDetector(
       onTap: () => AppRouter.push(AppRoutes.tradeDetail, extra: trade),
@@ -37,10 +42,11 @@ class ExploreTradeCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            // ── Left: Cover image (rounded square) or fallback icon ──
+            // ── Left: Cover image (rounded square) ──
             _buildLeadingImage(riskColor),
             const SizedBox(width: 14),
-            // ── Center: name + meta ──
+
+            // ── Center: name + location ──
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -55,49 +61,53 @@ class ExploreTradeCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 4),
                   if (location.isNotEmpty)
                     Row(
                       children: [
-                        const Icon(Icons.location_on_outlined, size: 12, color: Color(0xFF9CA3AF)),
+                        const Icon(Icons.location_on_outlined, size: 13, color: Color(0xFF9CA3AF)),
                         const SizedBox(width: 2),
                         Flexible(
                           child: Text(
                             location,
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF6B7280),
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
                     ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    children: [
-                      _chip(risk, riskColor.withOpacity(0.1), riskColor),
-                      if (category.isNotEmpty)
-                        _chip(category, const Color(0xFFF3F4F6), const Color(0xFF6B7280)),
-                    ],
-                  ),
                 ],
               ),
             ),
-            // ── Right: price + chevron ──
+
+            // ── Right: price + duration ──
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 if (trade.estimatedMarketPrice > 0)
                   Text(
-                    '₹${trade.estimatedMarketPrice.toStringAsFixed(0)}',
+                    '₹${_formatPrice(trade.estimatedMarketPrice)}',
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
                       color: Color(0xFF10B981),
                     ),
                   ),
-                const SizedBox(height: 4),
-                const Icon(Icons.chevron_right, size: 18, color: Color(0xFF9CA3AF)),
+                if (durationText.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    durationText,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF9CA3AF),
+                    ),
+                  ),
+                ],
               ],
             ),
           ],
@@ -107,20 +117,18 @@ class ExploreTradeCard extends StatelessWidget {
   }
 
   /// Shows cover_image (rounded square) if available; else shows icon placeholder.
-  /// Same for ALL roles — no hardcoding.
   Widget _buildLeadingImage(Color riskColor) {
     final coverUrl = trade.coverImage;
     final hasImage = coverUrl != null && coverUrl.trim().isNotEmpty && coverUrl != 'null';
 
     if (hasImage) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         child: AppNetworkImage(
           url: coverUrl!,
-          width: 44,
-          height: 44,
+          width: 52,
+          height: 52,
           fit: BoxFit.cover,
-          // If image fails to load, show icon fallback
           errorBuilder: (_, __, ___) => _iconPlaceholder(riskColor),
         ),
       );
@@ -129,30 +137,32 @@ class ExploreTradeCard extends StatelessWidget {
     return _iconPlaceholder(riskColor);
   }
 
-  /// Colored rounded square with trade-type icon — fallback for all roles
+  /// Colored rounded square with trade-type icon — fallback
   Widget _iconPlaceholder(Color riskColor) {
     return Container(
-      width: 44,
-      height: 44,
+      width: 52,
+      height: 52,
       decoration: BoxDecoration(
         color: riskColor.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Center(
-        child: Icon(_tradeTypeIcon(), size: 22, color: riskColor),
+        child: Icon(_tradeTypeIcon(), size: 26, color: riskColor),
       ),
     );
   }
 
-  Widget _chip(String label, Color bg, Color textColor) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
-      child: Text(
-        label,
-        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: textColor),
-      ),
-    );
+  /// Format price: e.g. 27000 → "27,000"
+  String _formatPrice(double price) {
+    if (price >= 100000) {
+      return '${(price / 100000).toStringAsFixed(1)}L';
+    }
+    final p = price.toInt();
+    final s = p.toString();
+    if (s.length <= 3) return s;
+    final last3 = s.substring(s.length - 3);
+    final rest = s.substring(0, s.length - 3);
+    return '$rest,$last3';
   }
 
   Color _riskColor(String risk) {
@@ -161,7 +171,7 @@ class ExploreTradeCard extends StatelessWidget {
     return const Color(0xFF10B981);
   }
 
-  /// Auto-detect icon from trade type and title — same for all roles
+  /// Auto-detect icon from trade type and title
   IconData _tradeTypeIcon() {
     final type = trade.productionType.toLowerCase();
     final title = trade.title.toLowerCase();
