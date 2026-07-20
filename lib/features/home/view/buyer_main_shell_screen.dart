@@ -72,18 +72,18 @@ class _BuyerMainShellScreenState extends State<BuyerMainShellScreen> {
         label: 'Home',
       ),
       BottomNavigationBarItem(
-        icon: Icon(Icons.explore_outlined),
-        activeIcon: Icon(Icons.explore),
+        icon: Icon(Icons.search),
+        activeIcon: Icon(Icons.search),
         label: 'Explore',
       ),
       BottomNavigationBarItem(
-        icon: Icon(Icons.storefront_outlined),
-        activeIcon: Icon(Icons.storefront),
+        icon: Icon(Icons.shopping_bag_outlined),
+        activeIcon: Icon(Icons.shopping_bag),
         label: 'Marketplace',
       ),
       BottomNavigationBarItem(
-        icon: Icon(Icons.assignment_outlined),
-        activeIcon: Icon(Icons.assignment),
+        icon: Icon(Icons.receipt_long_outlined),
+        activeIcon: Icon(Icons.receipt_long),
         label: 'My contracts',
       ),
       BottomNavigationBarItem(
