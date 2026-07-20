@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../../../../utils/dependency_locator.dart';
 import '../../../../utils/misc/logger_service.dart';
 import '../../../../utils/networks/end_point.dart';
@@ -329,6 +330,93 @@ class TradeRepositoryImpl implements TradeRepository {
     } catch (e) {
       LoggerService.log("Error in getSavedTrades: $e");
       return [];
+    }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getTradeUpdates(String tradeId) async {
+    try {
+      final response = await _networkService.getRequest(
+        EndPoint.tradeUpdatesUrl(tradeId),
+        baseUrl: EndPoint.appBaseUrl,
+      );
+      if (response != null) {
+        List dynamicList = [];
+        if (response is List) {
+          dynamicList = response;
+        } else if (response is Map<String, dynamic> && response['data'] is List) {
+          dynamicList = response['data'] as List;
+        } else if (response is Map<String, dynamic> && response['updates'] is List) {
+          dynamicList = response['updates'] as List;
+        }
+        return dynamicList.whereType<Map<String, dynamic>>().toList();
+      }
+      return [];
+    } catch (e) {
+      LoggerService.log("Error in getTradeUpdates: $e");
+      return [];
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> uploadVideo(
+    String filePath, {
+    List<int>? fileBytes,
+    String? fileName,
+  }) async {
+    try {
+      final isWebBlob = kIsWeb || filePath.startsWith('blob:');
+      final response = await _networkService.postFileRequest(
+        EndPoint.uploadVideoUrl,
+        filePath: isWebBlob ? null : filePath,
+        fileBytes: fileBytes,
+        fileName: fileName ?? (isWebBlob ? "video.mp4" : filePath.split('/').last),
+      );
+      if (response is Map<String, dynamic>) {
+        return response;
+      }
+      return {};
+    } catch (e) {
+      LoggerService.log("Error in uploadVideo: $e");
+      throw Exception("Failed to upload video: $e");
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> uploadPhoto(
+    String filePath, {
+    List<int>? fileBytes,
+    String? fileName,
+  }) async {
+    try {
+      final isWebBlob = kIsWeb || filePath.startsWith('blob:');
+      final response = await _networkService.postFileRequest(
+        EndPoint.uploadPhotoUrl,
+        filePath: isWebBlob ? null : filePath,
+        fileBytes: fileBytes,
+        fileName: fileName ?? (isWebBlob ? "photo.png" : filePath.split('/').last),
+      );
+      if (response is Map<String, dynamic>) {
+        return response;
+      }
+      return {};
+    } catch (e) {
+      LoggerService.log("Error in uploadPhoto: $e");
+      throw Exception("Failed to upload photo: $e");
+    }
+  }
+
+  @override
+  Future<void> postTradeUpdate(String tradeId, Map<String, dynamic> payload) async {
+    try {
+      await _networkService.postRequest(
+        EndPoint.tradeUpdatesUrl(tradeId),
+        baseUrl: EndPoint.appBaseUrl,
+        body: payload,
+      );
+    } catch (e) {
+      LoggerService.log("Error in postTradeUpdate: $e");
+      throw Exception("Failed to post trade update: $e");
     }
   }
 }

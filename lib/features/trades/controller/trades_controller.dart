@@ -41,6 +41,7 @@ class TradeUpdateItem {
 
 class BuyerContractItem {
   final String id;
+  final String? bookingId;
   final String title;
   final String batchOrUnit;
   final String statusBadge; // 'Growing - Day 42/120', 'Active - Day 150/365', 'Sold - Proceeds credited'
@@ -53,6 +54,7 @@ class BuyerContractItem {
 
   BuyerContractItem({
     required this.id,
+    this.bookingId,
     required this.title,
     required this.batchOrUnit,
     required this.statusBadge,
@@ -351,7 +353,8 @@ class TradesController extends GetxController {
 
           contracts.add(
             BuyerContractItem(
-              id: b['id']?.toString() ?? matched.id,
+              id: matched.id,
+              bookingId: b['id']?.toString(),
               title: title,
               batchOrUnit: batchOrUnit,
               statusBadge: statusBadge,

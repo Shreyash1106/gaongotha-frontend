@@ -9,6 +9,7 @@ import '../../trades/model/category_model.dart';
 import '../../marketplace/controller/marketplace_controller.dart';
 import '../../../../utils/widgets/app_network_image.dart';
 import '../../../../utils/misc/trade_unit_helper.dart';
+import '../../explore/widget/explore_skeleton.dart';
 
 class BuyerHomeTradesScreen extends StatelessWidget {
   const BuyerHomeTradesScreen({super.key});
@@ -252,6 +253,10 @@ class BuyerHomeTradesScreen extends StatelessWidget {
   }
 
   Widget _buildTrendingSection(MarketplaceController controller) {
+    final tradesCtrl = Get.isRegistered<TradesController>()
+        ? Get.find<TradesController>()
+        : Get.put(TradesController());
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -273,6 +278,9 @@ class BuyerHomeTradesScreen extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Obx(() {
+          if (tradesCtrl.isLoadingTrades.value) {
+            return _buildSkeletonList();
+          }
           if (controller.trendingTrades.isEmpty) {
             return Container(
               padding: const EdgeInsets.all(24),
@@ -297,6 +305,10 @@ class BuyerHomeTradesScreen extends StatelessWidget {
   }
 
   Widget _buildClosingSoonSection(MarketplaceController controller) {
+    final tradesCtrl = Get.isRegistered<TradesController>()
+        ? Get.find<TradesController>()
+        : Get.put(TradesController());
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -318,6 +330,9 @@ class BuyerHomeTradesScreen extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Obx(() {
+          if (tradesCtrl.isLoadingTrades.value) {
+            return const SizedBox.shrink();
+          }
           if (controller.closingSoonTrades.isEmpty) {
             return const SizedBox.shrink();
           }
@@ -331,6 +346,102 @@ class BuyerHomeTradesScreen extends StatelessWidget {
           );
         }),
       ],
+    );
+  }
+
+  Widget _buildSkeletonList() {
+    return ListView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: 2,
+      itemBuilder: (context, index) {
+        return Container(
+          margin: const EdgeInsets.only(bottom: 16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: const [
+              BoxShadow(color: Color(0x0A000000), blurRadius: 12, offset: Offset(0, 6)),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const ClipRRect(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                child: SkeletonBox(height: 140, radius: 0),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SkeletonBox(height: 18, width: 220),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: const [
+                        SkeletonBox(height: 14, width: 14, radius: 7),
+                        SizedBox(width: 6),
+                        SkeletonBox(height: 14, width: 150),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: const [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SkeletonBox(height: 10, width: 80),
+                              SizedBox(height: 4),
+                              SkeletonBox(height: 16, width: 60),
+                            ],
+                          ),
+                        ),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SkeletonBox(height: 10, width: 100),
+                              SizedBox(height: 4),
+                              SkeletonBox(height: 16, width: 70),
+                            ],
+                          ),
+                        ),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SkeletonBox(height: 10, width: 60),
+                              SizedBox(height: 4),
+                              SkeletonBox(height: 16, width: 50),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: const [
+                        SkeletonBox(height: 14, width: 120),
+                        SkeletonBox(height: 14, width: 80),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    const SkeletonBox(height: 6, width: double.infinity),
+                    const SizedBox(height: 16),
+                    const SkeletonBox(height: 40, width: double.infinity, radius: 12),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
