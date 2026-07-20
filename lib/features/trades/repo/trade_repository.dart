@@ -17,4 +17,5 @@ abstract class TradeRepository {
   Future<List<CategoryModel>> getAllCategories();
   Future<List<FarmerModel>> getAllFarmers();
   Future<void> saveTrade(String tradeId);
+  Future<List<TradeModel>> getSavedTrades();
 }

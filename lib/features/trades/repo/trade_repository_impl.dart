@@ -294,4 +294,41 @@ class TradeRepositoryImpl implements TradeRepository {
       throw Exception("Failed to save trade: $e");
     }
   }
+
+  @override
+  Future<List<TradeModel>> getSavedTrades() async {
+    try {
+      final response = await _networkService.getRequest(
+        EndPoint.savedTradesUrl,
+        baseUrl: EndPoint.appBaseUrl,
+      );
+
+      if (response != null) {
+        List dynamicList = [];
+        if (response is List) {
+          dynamicList = response;
+        } else if (response is Map<String, dynamic> && response['data'] is List) {
+          dynamicList = response['data'] as List;
+        } else if (response is Map<String, dynamic> && response['saved_trades'] is List) {
+          dynamicList = response['saved_trades'] as List;
+        } else if (response is Map<String, dynamic> && response['trades'] is List) {
+          dynamicList = response['trades'] as List;
+        }
+
+        return dynamicList.map((item) {
+          if (item is Map<String, dynamic>) {
+            if (item['trade'] is Map<String, dynamic>) {
+              return TradeModel.fromJson(item['trade'] as Map<String, dynamic>);
+            }
+            return TradeModel.fromJson(item);
+          }
+          return null;
+        }).whereType<TradeModel>().toList();
+      }
+      return [];
+    } catch (e) {
+      LoggerService.log("Error in getSavedTrades: $e");
+      return [];
+    }
+  }
 }

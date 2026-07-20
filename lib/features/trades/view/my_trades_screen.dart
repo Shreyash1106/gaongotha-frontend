@@ -3,6 +3,9 @@ import 'package:get/get.dart';
 import '../../../../utils/navigation/app_routes.dart';
 import '../../../../utils/navigation/route_manager.dart';
 import '../controller/trades_controller.dart';
+import '../../../../utils/widgets/app_network_image.dart';
+
+import 'package:get_storage/get_storage.dart';
 
 class MyTradesScreen extends StatelessWidget {
   const MyTradesScreen({super.key});
@@ -27,9 +30,31 @@ class MyTradesScreen extends StatelessWidget {
                 }
               },
             ),
-            title: const Text(
-              'My contracts',
-              style: TextStyle(color: Color(0xFF111827), fontSize: 18, fontWeight: FontWeight.bold),
+            title: GestureDetector(
+              onDoubleTap: () {
+                final storage = GetStorage();
+                final diag = storage.read('debug_diagnostics') ?? 'No diagnostics yet.';
+                final errs = storage.read('debug_load_errors') ?? 'No errors logged.';
+                showDialog(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: const Text("Debug Diagnostics"),
+                    content: SingleChildScrollView(
+                      child: SelectableText("DIAGNOSTICS:\n$diag\n\nERRORS:\n$errs"),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: const Text("Close"),
+                      ),
+                    ],
+                  ),
+                );
+              },
+              child: const Text(
+                'My contracts',
+                style: TextStyle(color: Color(0xFF111827), fontSize: 18, fontWeight: FontWeight.bold),
+              ),
             ),
             centerTitle: true,
           ),
@@ -38,7 +63,10 @@ class MyTradesScreen extends StatelessWidget {
               _buildFilterTabs(controller),
               Expanded(
                 child: RefreshIndicator(
-                  onRefresh: () async => await controller.fetchBookedTrades(),
+                  onRefresh: () async {
+                    await controller.fetchBookedTrades();
+                    await controller.fetchSavedTrades();
+                  },
                   child: Obx(() {
                     final contracts = controller.filteredMyContracts;
                     if (contracts.isEmpty) {
@@ -188,6 +216,18 @@ class MyTradesScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (contract.coverImage != null && contract.coverImage!.isNotEmpty && contract.coverImage != 'null') ...[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: AppNetworkImage(
+                        url: contract.coverImage!,
+                        height: 120,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   Text(
                     '${contract.title} — ${contract.batchOrUnit}',
                     style: const TextStyle(color: Color(0xFF111827), fontSize: 16, fontWeight: FontWeight.bold),
