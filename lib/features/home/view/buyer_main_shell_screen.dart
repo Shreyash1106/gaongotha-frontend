@@ -79,12 +79,12 @@ class _BuyerMainShellScreenState extends State<BuyerMainShellScreen> {
       BottomNavigationBarItem(
         icon: Icon(Icons.shopping_bag_outlined),
         activeIcon: Icon(Icons.shopping_bag),
-        label: 'Marketplace',
+        label: 'Market',
       ),
       BottomNavigationBarItem(
         icon: Icon(Icons.receipt_long_outlined),
         activeIcon: Icon(Icons.receipt_long),
-        label: 'My contracts',
+        label: 'Contracts',
       ),
       BottomNavigationBarItem(
         icon: Icon(Icons.person_outline),
