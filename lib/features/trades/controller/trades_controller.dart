@@ -49,6 +49,7 @@ class BuyerContractItem {
   final double marketPriceRef;
   final String duration;
   final bool isCompleted;
+  final String? coverImage;
 
   BuyerContractItem({
     required this.id,
@@ -60,6 +61,7 @@ class BuyerContractItem {
     required this.marketPriceRef,
     required this.duration,
     required this.isCompleted,
+    this.coverImage,
   });
 }
 
@@ -112,6 +114,7 @@ class TradesController extends GetxController {
   final RxSet<String> savedTradeIds = <String>{}.obs;
   final RxInt totalFarmersCount = 0.obs;
   final RxInt totalBookedTradesCount = 0.obs;
+  final RxMap<String, TradeModel> savedTradesCache = <String, TradeModel>{}.obs;
 
   // Trade Detail active tab
   final RxString selectedDetailTab = 'Overview'.obs; // 'Overview', 'Timeline', 'Docs'
@@ -122,8 +125,20 @@ class TradesController extends GetxController {
     captionController = TextEditingController();
     _loadSavedTrades();
     _loadInitialData();
+
+    // Listen to changes in savedTradeIds to load details
+    ever(savedTradeIds, (_) {
+      loadSavedTradesDetails();
+    });
+
+    // Also listen to allTrades to sync cache when allTrades is loaded
+    ever(allTrades, (_) {
+      loadSavedTradesDetails();
+    });
+
     fetchTrades();
     fetchBookedTrades();
+    fetchSavedTrades();
     fetchCategories();
     fetchFarmers();
   }
@@ -133,6 +148,63 @@ class TradesController extends GetxController {
     final List<dynamic>? saved = storage.read('saved_trade_ids');
     if (saved != null) {
       savedTradeIds.addAll(saved.cast<String>());
+    }
+  }
+
+  Future<void> loadSavedTradesDetails() async {
+    if (repo == null) return;
+    final storage = GetStorage();
+    final List<String> errors = [];
+    final List<String> staleIds = [];
+
+    for (final tId in savedTradeIds) {
+      if (!savedTradesCache.containsKey(tId)) {
+        final local = allTrades.firstWhereOrNull((item) => item.id == tId);
+        if (local != null) {
+          savedTradesCache[tId] = local;
+        } else {
+          try {
+            final fetched = await repo!.getTradeById(tId);
+            savedTradesCache[tId] = fetched;
+          } catch (e) {
+            final errStr = "Error loading saved trade $tId: $e";
+            debugPrint(errStr);
+            errors.add(errStr);
+            if (e.toString().contains('404')) {
+              staleIds.add(tId);
+            }
+          }
+        }
+      }
+    }
+
+    if (staleIds.isNotEmpty) {
+      savedTradeIds.removeAll(staleIds);
+      storage.write('saved_trade_ids', savedTradeIds.toList());
+    }
+
+    if (errors.isNotEmpty) {
+      storage.write('debug_load_errors', errors.join('\n'));
+    } else {
+      storage.write('debug_load_errors', 'No errors');
+    }
+  }
+
+  Future<void> fetchSavedTrades() async {
+    if (repo == null) return;
+    try {
+      final savedList = await repo!.getSavedTrades();
+      final ids = <String>{};
+      for (final t in savedList) {
+        ids.add(t.id);
+        savedTradesCache[t.id] = t;
+      }
+      savedTradeIds.assignAll(ids);
+      final storage = GetStorage();
+      storage.write('saved_trade_ids', savedTradeIds.toList());
+      update();
+    } catch (e) {
+      debugPrint("Error fetching saved trades: $e");
     }
   }
 
@@ -288,6 +360,7 @@ class TradesController extends GetxController {
               marketPriceRef: matched.estimatedMarketPrice,
               duration: '$durationDaysVal Days',
               isCompleted: !isActive,
+              coverImage: matched.coverImage,
             ),
           );
         }
@@ -711,9 +784,24 @@ class TradesController extends GetxController {
     } else if (selectedMyTradesTab.value.contains('Completed')) {
       return myContracts.where((c) => c.isCompleted).toList();
     } else if (selectedMyTradesTab.value.contains('Saved')) {
+      try {
+        final storage = GetStorage();
+        final buffer = StringBuffer();
+        buffer.writeln("=== SAVED TRADES DIAGNOSTIC ===");
+        buffer.writeln("Timestamp: ${DateTime.now()}");
+        buffer.writeln("savedTradeIds: ${savedTradeIds.toList()}");
+        buffer.writeln("allTrades count: ${allTrades.length}");
+        buffer.writeln("allTrades IDs: ${allTrades.map((t) => t.id).toList()}");
+        buffer.writeln("savedTradesCache keys: ${savedTradesCache.keys.toList()}");
+        buffer.writeln("myContracts count: ${myContracts.length}");
+        buffer.writeln("myContracts IDs: ${myContracts.map((c) => c.id).toList()}");
+        storage.write('debug_diagnostics', buffer.toString());
+      } catch (e) {
+        debugPrint("Failed to write diagnostics: $e");
+      }
       final list = <BuyerContractItem>[];
       for (final tId in savedTradeIds) {
-        final t = allTrades.firstWhereOrNull((item) => item.id == tId);
+        final t = savedTradesCache[tId] ?? allTrades.firstWhereOrNull((item) => item.id == tId);
         if (t != null) {
           final durationDaysVal = t.durationDays > 0 ? t.durationDays : 120;
           final batchOrUnit = '${t.quantity.toInt()} ${t.unit} • ${t.breedOrVariety}';
@@ -729,6 +817,7 @@ class TradesController extends GetxController {
               marketPriceRef: t.estimatedMarketPrice,
               duration: '$durationDaysVal Days',
               isCompleted: false,
+              coverImage: t.coverImage,
             ),
           );
         }
@@ -755,10 +844,12 @@ class TradesController extends GetxController {
 
       // Call API
       await repo!.saveTrade(tradeId);
-      
+      await fetchSavedTrades();
+
       // Update UI
       myContracts.refresh();
       savedTradeIds.refresh();
+      update();
     } catch (e) {
       debugPrint("Error toggling save trade: $e");
     }

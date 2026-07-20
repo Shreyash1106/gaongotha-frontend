@@ -19,9 +19,12 @@ class AppNetworkImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cleanUrl = url.trim();
+    String cleanUrl = url.trim();
     if (cleanUrl.isEmpty || cleanUrl == 'null') {
       return _defaultError(context);
+    }
+    if (!cleanUrl.startsWith('http') && !cleanUrl.startsWith('assets/') && !cleanUrl.startsWith('blob:')) {
+      cleanUrl = "https://gaongotha-storage.s3.ap-south-1.amazonaws.com/$cleanUrl";
     }
     return impl.buildNetworkImage(
       url: cleanUrl,
