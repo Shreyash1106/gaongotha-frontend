@@ -184,16 +184,22 @@ class _FpcProfileScreenState extends State<FpcProfileScreen> {
       region = officeAddr;
     }
 
-    final num? rawRating = _ratingsData?['average_rating'] ?? _fpcDetails?['rating'] ?? fpc?.rating;
+    num? parseNum(dynamic val) {
+      if (val == null) return null;
+      if (val is num) return val;
+      return num.tryParse(val.toString());
+    }
+
+    final num? rawRating = parseNum(_ratingsData?['average_rating'] ?? _fpcDetails?['rating']) ?? (fpc?.rating != null ? parseNum(fpc!.rating) : null);
     final String avgRating = rawRating != null ? rawRating.toString() : '0';
     
-    final num? rawReviews = _ratingsData?['total_ratings'] ?? _fpcDetails?['review_count'] ?? fpc?.reviewCount;
+    final num? rawReviews = parseNum(_ratingsData?['total_ratings'] ?? _fpcDetails?['review_count']) ?? (fpc?.reviewCount != null ? parseNum(fpc!.reviewCount) : null);
     final String totalRatings = rawReviews != null ? rawReviews.toString() : '0';
 
-    final num? totalTradesNum = _fpcDetails?['total_trades'] ?? _fpcDetails?['trades_count'] ?? fpc?.totalTrades;
+    final num? totalTradesNum = parseNum(_fpcDetails?['total_trades'] ?? _fpcDetails?['trades_count']) ?? (fpc?.totalTrades != null ? parseNum(fpc!.totalTrades) : null);
     final String tradesExecuted = totalTradesNum != null ? '$totalTradesNum' : '0';
 
-    final num? buyersServedNum = _fpcDetails?['buyers_served'] ?? _fpcDetails?['total_buyers'];
+    final num? buyersServedNum = parseNum(_fpcDetails?['buyers_served'] ?? _fpcDetails?['total_buyers']);
     final String buyersServed = buyersServedNum != null ? '$buyersServedNum' : '-';
 
     String activeSince = '-';
@@ -438,7 +444,7 @@ class _FpcProfileScreenState extends State<FpcProfileScreen> {
                       final fName = fMap['name']?.toString() ?? fMap['first_name']?.toString() ?? 'Farmer';
                       final fInitials = fName.isNotEmpty ? fName.substring(0, fName.length >= 2 ? 2 : 1).toUpperCase() : 'FP';
                       final fRegion = fMap['address']?.toString() ?? fMap['region']?.toString() ?? 'India';
-                      final fRating = (fMap['rating'] as num?)?.toDouble() ?? 0;
+                      final fRating = parseNum(fMap['rating'])?.toDouble() ?? 0;
 
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 10),
@@ -469,10 +475,11 @@ class _FpcProfileScreenState extends State<FpcProfileScreen> {
                               final tradeItem = entry.value as Map<String, dynamic>;
                               final title = tradeItem['title']?.toString() ?? 'Batch';
                               final status = tradeItem['trade_status']?.toString() ?? tradeItem['status']?.toString() ?? 'Closed';
+                              final num? tRating = parseNum(tradeItem['rating'] ?? tradeItem['average_rating']);
 
                               return Column(
                                 children: [
-                                  _pastWorkTile(title, status),
+                                  _pastWorkTile(title, status, rating: tRating?.toDouble()),
                                   if (idx < apiTrades.length - 1)
                                     const Divider(height: 1, color: Color(0xFFF3F4F6)),
                                 ],
@@ -660,16 +667,28 @@ class _FpcProfileScreenState extends State<FpcProfileScreen> {
     );
   }
 
-  Widget _pastWorkTile(String title, String status) {
+  Widget _pastWorkTile(String title, String status, {double? rating}) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF111827)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF111827)),
+                ),
+                if (rating != null && rating > 0) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    '★ ${rating.toStringAsFixed(1)}',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFD97706)),
+                  ),
+                ],
+              ],
             ),
           ),
           const SizedBox(width: 8),

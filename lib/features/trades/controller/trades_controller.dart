@@ -245,7 +245,38 @@ class TradesController extends GetxController {
     try {
       isLoadingFarmers.value = true;
       final fetched = await repo!.getAllFarmers();
-      farmersList.assignAll(fetched);
+
+      final updatedFarmers = fetched.map((farmer) {
+        if (farmer.rating > 0 && farmer.reviewCount > 0) {
+          return farmer;
+        }
+
+        final matchingTrades = allTrades.where((t) =>
+          (t.farmerId != null && (t.farmerId == farmer.id || t.farmerId == farmer.userId)) ||
+          (t.farmerName != null && farmer.name.isNotEmpty && t.farmerName!.toLowerCase().contains(farmer.name.toLowerCase()))
+        ).toList();
+
+        final ratedTrades = matchingTrades.where((t) => t.rating > 0).toList();
+        if (ratedTrades.isNotEmpty) {
+          final sum = ratedTrades.fold<double>(0.0, (acc, t) => acc + t.rating);
+          final avg = double.parse((sum / ratedTrades.length).toStringAsFixed(1));
+          return FarmerModel(
+            id: farmer.id,
+            userId: farmer.userId,
+            name: farmer.name,
+            phone: farmer.phone,
+            address: farmer.address,
+            farmType: farmer.farmType,
+            rating: avg,
+            reviewCount: ratedTrades.length,
+            isVerified: farmer.isVerified,
+            profileImage: farmer.profileImage,
+          );
+        }
+        return farmer;
+      }).toList();
+
+      farmersList.assignAll(updatedFarmers);
       if (repo is TradeRepositoryImpl && (repo as TradeRepositoryImpl).lastFarmersTotalCount > 0) {
         totalFarmersCount.value = (repo as TradeRepositoryImpl).lastFarmersTotalCount;
       } else {
