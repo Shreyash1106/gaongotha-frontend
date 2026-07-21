@@ -190,9 +190,11 @@ class TradeRepositoryImpl implements TradeRepository {
       if (response != null) {
         if (response is Map) {
           if (response['pagination'] is Map && response['pagination']['total'] != null) {
-            lastBookedTradesTotalCount = (response['pagination']['total'] as num).toInt();
+            final tot = response['pagination']['total'];
+            lastBookedTradesTotalCount = tot is num ? tot.toInt() : (int.tryParse(tot.toString()) ?? 0);
           } else if (response['total'] != null) {
-            lastBookedTradesTotalCount = (response['total'] as num).toInt();
+            final tot = response['total'];
+            lastBookedTradesTotalCount = tot is num ? tot.toInt() : (int.tryParse(tot.toString()) ?? 0);
           }
         }
 
@@ -255,9 +257,11 @@ class TradeRepositoryImpl implements TradeRepository {
       if (response != null) {
         if (response is Map) {
           if (response['total'] != null) {
-            lastFarmersTotalCount = (response['total'] as num).toInt();
+            final tot = response['total'];
+            lastFarmersTotalCount = tot is num ? tot.toInt() : (int.tryParse(tot.toString()) ?? 0);
           } else if (response['pagination'] is Map && response['pagination']['total'] != null) {
-            lastFarmersTotalCount = (response['pagination']['total'] as num).toInt();
+            final tot = response['pagination']['total'];
+            lastFarmersTotalCount = tot is num ? tot.toInt() : (int.tryParse(tot.toString()) ?? 0);
           }
         }
 

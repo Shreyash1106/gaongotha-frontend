@@ -47,6 +47,7 @@ class TradeModel {
   final String? currency;
   final String? vaccinationPlan;
   final String? otherSpecifications;
+  final double rating;
 
   TradeModel({
     required this.id,
@@ -97,6 +98,7 @@ class TradeModel {
     this.currency,
     this.vaccinationPlan,
     this.otherSpecifications,
+    this.rating = 0.0,
   });
 
   // Helper numeric getters handling both String ("500.00") and num (500)
@@ -206,6 +208,12 @@ class TradeModel {
             : null);
     if (parsedBuyerName != null && parsedBuyerName.trim().isEmpty) parsedBuyerName = null;
 
+    final num? rRaw = json['rating'] is num
+        ? json['rating']
+        : (json['average_rating'] is num
+            ? json['average_rating']
+            : (double.tryParse(json['rating']?.toString() ?? json['average_rating']?.toString() ?? '')));
+
     return TradeModel(
       id: json['id']?.toString() ?? '',
       tradeCode: json['trade_code']?.toString() ?? 'TRD-GEN',
@@ -243,6 +251,7 @@ class TradeModel {
       createdBy: json['created_by']?.toString(),
       createdAt: json['created_at']?.toString(),
       updatedAt: json['updated_at']?.toString(),
+      rating: rRaw?.toDouble() ?? 0.0,
       coverImage: json['cover_image']?.toString(),
       thumbnail: json['thumbnail']?.toString(),
       images: parsedImages,

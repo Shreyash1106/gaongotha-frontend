@@ -86,9 +86,15 @@ class FpcModel {
         statusStr == 'approved' ||
         approvalStr == 'approved';
 
-    final num? ratingNum = json['rating'] ?? json['average_rating'] ?? userMap['rating'];
-    final num? reviewsNum = json['review_count'] ?? json['total_ratings'] ?? json['reviews'];
-    final num? tradesNum = json['total_trades'] ?? json['trades_count'];
+    num? parseNum(dynamic val) {
+      if (val == null) return null;
+      if (val is num) return val;
+      return num.tryParse(val.toString());
+    }
+
+    final num? ratingNum = parseNum(json['rating'] ?? json['average_rating'] ?? userMap['rating']);
+    final num? reviewsNum = parseNum(json['review_count'] ?? json['total_ratings'] ?? json['reviews']);
+    final num? tradesNum = parseNum(json['total_trades'] ?? json['trades_count']);
 
     return FpcModel(
       id: json['id']?.toString() ?? json['fpc_id']?.toString() ?? '',

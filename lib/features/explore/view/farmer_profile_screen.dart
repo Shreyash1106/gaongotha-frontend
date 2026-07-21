@@ -114,11 +114,11 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     final userObj = _farmerDetails?['user'] is Map ? _farmerDetails!['user'] as Map : null;
     final String? profileImg = userObj?['profile_image']?.toString() ?? _farmerDetails?['profile_image']?.toString();
 
-    // Rating & reviews from API
-    final num? rawRating = _farmerDetails?['rating'] ?? _farmerDetails?['average_rating'];
-    final String ratingStr = rawRating != null ? rawRating.toString() : '0';
-    final num? rawReviews = _farmerDetails?['review_count'] ?? _farmerDetails?['total_ratings'];
-    final String reviewStr = rawReviews != null ? rawReviews.toString() : '0';
+    num? parseNum(dynamic val) {
+      if (val == null) return null;
+      if (val is num) return val;
+      return num.tryParse(val.toString());
+    }
 
     // Metrics from API
     final tradesRaw = _farmerDetails?['trades'];
@@ -127,10 +127,39 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
       apiTrades = tradesRaw;
     }
 
-    final num? totalBatchesNum = _farmerDetails?['total_batches'] ?? apiTrades.length;
+    // Rating & reviews from API
+    final num? rawRating = parseNum(_farmerDetails?['rating'] ?? _farmerDetails?['average_rating']) ?? (farmer?.rating != null ? parseNum(farmer!.rating) : null);
+    final num? rawReviews = parseNum(_farmerDetails?['review_count'] ?? _farmerDetails?['total_ratings'] ?? _farmerDetails?['reviews']) ?? (farmer?.reviewCount != null ? parseNum(farmer!.reviewCount) : null);
+
+    double computedRating = rawRating?.toDouble() ?? 0.0;
+    int computedReviews = rawReviews?.toInt() ?? 0;
+
+    if (computedRating == 0.0 && apiTrades.isNotEmpty) {
+      List<double> foundRatings = [];
+      for (var t in apiTrades) {
+        if (t is Map) {
+          final num? trRating = parseNum(t['rating'] ?? t['average_rating'] ?? (t['fpc'] is Map ? t['fpc']['rating'] : null));
+          if (trRating != null && trRating > 0) {
+            foundRatings.add(trRating.toDouble());
+          }
+        }
+      }
+      if (foundRatings.isNotEmpty) {
+        final sum = foundRatings.reduce((a, b) => a + b);
+        computedRating = double.parse((sum / foundRatings.length).toStringAsFixed(1));
+        if (computedReviews == 0) {
+          computedReviews = foundRatings.length;
+        }
+      }
+    }
+
+    final String ratingStr = computedRating > 0 ? computedRating.toStringAsFixed(1) : '0';
+    final String reviewStr = computedReviews > 0 ? computedReviews.toString() : '0';
+
+    final num? totalBatchesNum = parseNum(_farmerDetails?['total_batches']) ?? apiTrades.length;
     final String totalBatches = totalBatchesNum != null ? '$totalBatchesNum' : '0';
 
-    final num? expNum = _farmerDetails?['experience_years'];
+    final num? expNum = parseNum(_farmerDetails?['experience_years']);
     final String expYears = expNum != null ? '$expNum yrs' : '-';
 
     String partneredSince = '-';
@@ -267,16 +296,20 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                             const SizedBox(height: 6),
                             Row(
                               children: [
-                                ...List.generate(5, (i) => const Icon(
-                                  Icons.star_rounded,
-                                  size: 16,
-                                  color: Color(0xFFF59E0B),
-                                )),
-                                const SizedBox(width: 6),
-                                Text(
-                                  '$ratingStr ($reviewStr reviews)',
-                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF374151)),
-                                ),
+                                 ...List.generate(5, (i) {
+                                   final double r = computedRating;
+                                   if (i < r.floor()) {
+                                     return const Icon(Icons.star_rounded, size: 16, color: Color(0xFFF59E0B));
+                                   } else if (i < r) {
+                                     return const Icon(Icons.star_half_rounded, size: 16, color: Color(0xFFF59E0B));
+                                   }
+                                   return const Icon(Icons.star_outline_rounded, size: 16, color: Color(0xFFD1D5DB));
+                                 }),
+                                 const SizedBox(width: 6),
+                                 Text(
+                                   '$ratingStr ($reviewStr reviews)',
+                                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF374151)),
+                                 ),
                               ],
                             ),
                           ],
