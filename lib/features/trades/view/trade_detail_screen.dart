@@ -527,6 +527,7 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
   Widget _buildStatusBadges(MarketplaceTradeItem trade) {
     Color riskBg = trade.riskBadge == 'Low risk' ? const Color(0xFFD1FAE5) : const Color(0xFFFEF3C7);
     Color riskText = trade.riskBadge == 'Low risk' ? const Color(0xFF065F46) : const Color(0xFFD97706);
+    final tradeRating = trade.rawTradeModel?.rating ?? 0.0;
 
     return Wrap(
       spacing: 8,
@@ -554,6 +555,26 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
             style: TextStyle(color: riskText, fontSize: 12, fontWeight: FontWeight.w600),
           ),
         ),
+        if (tradeRating > 0)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFFBEB),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFFDE68A)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.star_rounded, color: Color(0xFFF59E0B), size: 14),
+                const SizedBox(width: 4),
+                Text(
+                  '${tradeRating.toStringAsFixed(1)} Rating',
+                  style: const TextStyle(color: Color(0xFFB45309), fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

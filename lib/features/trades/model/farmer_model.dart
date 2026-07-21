@@ -48,8 +48,14 @@ class FarmerModel {
         '';
     final pId = json['id']?.toString() ?? uId;
 
-    final num? rNum = json['rating'] ?? json['average_rating'] ?? userMap['rating'];
-    final num? revNum = json['review_count'] ?? json['total_ratings'] ?? userMap['review_count'];
+    num? parseNum(dynamic val) {
+      if (val == null) return null;
+      if (val is num) return val;
+      return num.tryParse(val.toString());
+    }
+
+    final num? rNum = parseNum(json['rating'] ?? json['average_rating'] ?? userMap['rating']);
+    final num? revNum = parseNum(json['review_count'] ?? json['total_ratings'] ?? json['reviews'] ?? json['reviews_count'] ?? userMap['review_count'] ?? userMap['total_ratings']);
 
     final statusStr = json['status']?.toString().toLowerCase();
     final isVer = json['is_verified'] == true ||
@@ -66,8 +72,8 @@ class FarmerModel {
           json['phone_number']?.toString(),
       address: json['address']?.toString() ?? userMap['address']?.toString(),
       farmType: json['farm_type']?.toString(),
-      rating: (rNum as num?)?.toDouble() ?? 0.0,
-      reviewCount: (revNum as num?)?.toInt() ?? 0,
+      rating: rNum?.toDouble() ?? 0.0,
+      reviewCount: revNum?.toInt() ?? 0,
       isVerified: isVer,
       profileImage: userMap['profile_image']?.toString() ?? json['profile_image']?.toString(),
     );
