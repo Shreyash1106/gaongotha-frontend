@@ -84,6 +84,8 @@ class TradesController extends GetxController {
   final RxBool isLoadingTrades = false.obs;
   final RxBool isLoadingCategories = false.obs;
   final RxBool isLoadingFarmers = false.obs;
+  final RxBool isLoadingBookedTrades = false.obs;
+  final RxBool isLoadingSavedTrades = false.obs;
   final RxBool isCreatingTrade = false.obs;
   final RxBool isDeletingTrade = false.obs;
   final Rx<TradeModel?> activeDetailTrade = Rx<TradeModel?>(null);
@@ -138,11 +140,23 @@ class TradesController extends GetxController {
       loadSavedTradesDetails();
     });
 
-    fetchTrades();
-    fetchBookedTrades();
-    fetchSavedTrades();
-    fetchCategories();
-    fetchFarmers();
+    _initializeData();
+  }
+
+  Future<void> _initializeData() async {
+    // Fetch categories and saved trades in parallel
+    await Future.wait([
+      fetchCategories(),
+      fetchSavedTrades(),
+    ]);
+
+    // Fetch trades (which also fetches booked trades, and farmers if user is farmer)
+    await fetchTrades();
+
+    // Make sure farmers are fetched if not already fetched
+    if (farmersList.isEmpty) {
+      await fetchFarmers();
+    }
   }
 
   void _loadSavedTrades() {
@@ -193,8 +207,9 @@ class TradesController extends GetxController {
   }
 
   Future<void> fetchSavedTrades() async {
-    if (repo == null) return;
+    if (repo == null || isLoadingSavedTrades.value) return;
     try {
+      isLoadingSavedTrades.value = true;
       final savedList = await repo!.getSavedTrades();
       final ids = <String>{};
       for (final t in savedList) {
@@ -207,11 +222,13 @@ class TradesController extends GetxController {
       update();
     } catch (e) {
       debugPrint("Error fetching saved trades: $e");
+    } finally {
+      isLoadingSavedTrades.value = false;
     }
   }
 
   Future<void> fetchCategories() async {
-    if (repo == null) return;
+    if (repo == null || isLoadingCategories.value) return;
     try {
       isLoadingCategories.value = true;
       final fetched = await repo!.getAllCategories();
@@ -224,7 +241,7 @@ class TradesController extends GetxController {
   }
 
   Future<void> fetchFarmers() async {
-    if (repo == null) return;
+    if (repo == null || isLoadingFarmers.value) return;
     try {
       isLoadingFarmers.value = true;
       final fetched = await repo!.getAllFarmers();
@@ -261,7 +278,7 @@ class TradesController extends GetxController {
   }
 
   Future<void> fetchTrades({Map<String, dynamic>? queryParameters}) async {
-    if (repo == null) return;
+    if (repo == null || isLoadingTrades.value) return;
     try {
       isLoadingTrades.value = true;
       final fetched = await repo!.getAllTrades(queryParameters: queryParameters);
@@ -323,8 +340,9 @@ class TradesController extends GetxController {
   }
 
   Future<void> fetchBookedTrades() async {
-    if (repo == null) return;
+    if (repo == null || isLoadingBookedTrades.value) return;
     try {
+      isLoadingBookedTrades.value = true;
       final bookedList = await repo!.getAllBookedTrades();
       final contracts = <BuyerContractItem>[];
       final bookedIds = <String>{};
@@ -379,6 +397,8 @@ class TradesController extends GetxController {
       _filterForBuyerIfApplicable();
     } catch (e) {
       debugPrint("Error fetching booked trades: $e");
+    } finally {
+      isLoadingBookedTrades.value = false;
     }
   }
 
