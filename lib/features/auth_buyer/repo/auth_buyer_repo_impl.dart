@@ -66,9 +66,16 @@ class AuthBuyerRepoImpl implements AuthBuyerRepo {
             ? userMap['role_id'].toString()
             : 'afa045f8-0252-4c01-b7b5-b1421831f1aa';
         final effectiveRoleName = roleName.isNotEmpty ? roleName : 'buyer';
+        final roleLower = effectiveRoleName.toLowerCase();
 
-        storage.write(LocalStorageKeyStrings.userType, 'buyer');
-        storage.write('userType', 'buyer');
+        final isAdminRole = roleLower == 'admin' || roleLower == 'superadmin' || roleLower == 'super_admin' || roleId == '52b976a1-9833-4bfb-8f0b-d4a79a09d494';
+        final isFpcRole = roleLower == 'fpc' || roleId == '7bbdd707-8b38-45cf-bf9e-4742a92e30f1';
+        final isFarmerRole = roleLower == 'farmer' || roleLower == 'farmer_partner' || roleId == '3a3e8b9d-a6c7-47ee-922d-9a28268fcc6d' || roleId == '1edb172b-5248-4720-b60c-d39c74ec3b56';
+
+        final userTypeStr = isAdminRole ? 'admin' : (isFpcRole ? 'fpc' : (isFarmerRole ? 'farmer' : 'buyer'));
+
+        storage.write(LocalStorageKeyStrings.userType, userTypeStr);
+        storage.write('userType', userTypeStr);
         storage.write('roleName', effectiveRoleName);
         storage.write('role_name', effectiveRoleName);
         storage.write('role_id', roleId);

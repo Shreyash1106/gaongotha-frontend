@@ -58,4 +58,5 @@ class EndPoint {
   static String fpcRatingsUrl(String fpcId) => "/gaongotha/api/fpcs/$fpcId/ratings";
   static const String postFarmerRatingUrl = "/gaongotha/api/farmer-ratings";
   static const String postFpcRatingUrl = "/gaongotha/api/fpc-ratings";
+  static const String adminDashboardStatsUrl = "/gaongotha/api/users/stats/dashboard";
 }

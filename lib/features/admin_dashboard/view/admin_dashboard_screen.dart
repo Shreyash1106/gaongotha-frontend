@@ -1,10 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../../../shared/theme/app_colors.dart';
-import '../../../../utils/dependency_locator.dart';
-import '../../../../utils/service/app_state_service.dart';
-import '../controller/admin_dashboard_controller.dart';
-import '../model/admin_user_model.dart';
+import 'package:mw_clothing_app/shared/theme/app_colors.dart';
+import 'package:mw_clothing_app/utils/dependency_locator.dart';
+import 'package:mw_clothing_app/utils/service/app_state_service.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/controller/admin_dashboard_controller.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/admin_home_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/pending_requests_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/farmer_management_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/fpc_management_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/trade_management_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/marketplace_products_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/orders_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/wallet_management_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/reports_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/send_notification_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/settings_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/audit_logs_tab.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -13,9 +24,8 @@ class AdminDashboardScreen extends StatefulWidget {
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
 
-class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+class _AdminDashboardScreenState extends State<AdminDashboardScreen> with SingleTickerProviderStateMixin {
   late final AdminDashboardController controller;
-  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -24,31 +34,32 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: GoangotaColors.background,
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text(
-          'Admin Dashboard',
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: GoangotaColors.white,
-            fontSize: 20,
-          ),
-        ),
         backgroundColor: GoangotaColors.primary,
         elevation: 0,
         centerTitle: false,
+        title: Obx(() => Text(
+          _getAppBarTitle(controller.selectedTabIndex.value),
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+            fontSize: 18,
+          ),
+        )),
         actions: [
           IconButton(
-            tooltip: 'Log Out',
-            icon: const Icon(Icons.logout, color: GoangotaColors.white),
+            tooltip: 'Audit Logs',
+            icon: const Icon(Icons.history, color: Colors.white),
+            onPressed: () {
+              controller.selectedTabIndex.value = 11; // Audit Logs
+            },
+          ),
+          IconButton(
+            tooltip: 'Logout',
+            icon: const Icon(Icons.logout, color: Colors.white),
             onPressed: () {
               _showLogoutDialog(context);
             },
@@ -57,71 +68,40 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       ),
       body: SafeArea(
         child: Obx(() {
-          if (controller.isLoading.value && controller.allUsers.isEmpty) {
-            return const Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(GoangotaColors.primary),
+          final index = controller.selectedTabIndex.value;
+          return IndexedStack(
+            index: index,
+            children: [
+              // Index 0: Dashboard Overview (Screen 2)
+              AdminHomeTab(
+                controller: controller,
+                onNavigateTab: (targetIndex) {
+                  controller.selectedTabIndex.value = targetIndex;
+                },
               ),
-            );
-          }
-
-          return RefreshIndicator(
-            onRefresh: () => controller.fetchUsers(),
-            color: GoangotaColors.primary,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Stats Summary
-                _buildStatsSection(),
-
-                // Search Bar
-                _buildSearchBar(),
-
-                // Category Chips
-                _buildFilterChips(),
-
-                // User Count & Refresh Info
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Total Users: ${controller.filteredUsers.length}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: GoangotaColors.text,
-                        ),
-                      ),
-                      if (controller.isLoading.value)
-                        const SizedBox(
-                          height: 14,
-                          width: 14,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(GoangotaColors.primary),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-
-                // Main List of Users
-                Expanded(
-                  child: controller.filteredUsers.isEmpty
-                      ? _buildEmptyState()
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-                          itemCount: controller.filteredUsers.length,
-                          itemBuilder: (context, index) {
-                            final user = controller.filteredUsers[index];
-                            return _buildUserCard(user);
-                          },
-                        ),
-                ),
-              ],
-            ),
+              // Index 1: Pending Requests (Screens 3 & 6)
+              PendingRequestsTab(controller: controller),
+              // Index 2: Farmer Management (Screen 8)
+              FarmerManagementTab(controller: controller),
+              // Index 3: FPC Management (Screen 9)
+              FpcManagementTab(controller: controller),
+              // Index 4: Trade Management (Screen 10)
+              TradeManagementTab(controller: controller),
+              // Index 5: Marketplace Products (Screen 12)
+              MarketplaceProductsTab(controller: controller),
+              // Index 6: Orders (Screen 13)
+              OrdersTab(controller: controller),
+              // Index 7: Wallet Management (Screen 14)
+              WalletManagementTab(controller: controller),
+              // Index 8: Reports (Screen 15)
+              const ReportsTab(),
+              // Index 9: Send Notification (Screen 16)
+              SendNotificationTab(controller: controller),
+              // Index 10: Settings (Screen 17)
+              const SettingsTab(),
+              // Index 11: Audit Logs (Screen 18)
+              AuditLogsTab(controller: controller),
+            ],
           );
         }),
       ),
@@ -619,29 +599,25 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         title: const Text('Confirm Log Out'),
         content: const Text('Are you sure you want to log out from Admin panel?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel', style: TextStyle(color: GoangotaColors.textSecondary)),
+            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: GoangotaColors.redSoftText,
+              backgroundColor: Colors.red,
               elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
             onPressed: () {
               Navigator.pop(context);
               AppStateService.to().clearLogin();
             },
-            child: const Text('Log Out', style: TextStyle(color: GoangotaColors.white)),
+            child: const Text('Log Out', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
