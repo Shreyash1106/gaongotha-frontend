@@ -28,16 +28,18 @@ class BookingController extends GetxController {
   final RxString tradeId = ''.obs;
   final RxString fpcId = ''.obs;
   final RxString farmerId = ''.obs;
+  MarketplaceTradeItem? currentTradeItem;
 
   void selectPaymentMethod(String method) {
     selectedPaymentMethod.value = method;
   }
 
   void proceedToPayment() {
-    AppRouter.push(AppRoutes.paymentScreen);
+    AppRouter.push(AppRoutes.paymentScreen, extra: currentTradeItem);
   }
 
   Future<void> initTradeDetails(MarketplaceTradeItem tradeItem) async {
+    currentTradeItem = tradeItem;
     tradeTitle.value = tradeItem.title;
     batchNumber.value = tradeItem.batchNumber;
     inputAdvancePayable.value = tradeItem.inputAdvance;

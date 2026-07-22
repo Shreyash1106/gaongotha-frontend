@@ -156,8 +156,8 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     final String ratingStr = computedRating > 0 ? computedRating.toStringAsFixed(1) : '0';
     final String reviewStr = computedReviews > 0 ? computedReviews.toString() : '0';
 
-    final num? totalBatchesNum = parseNum(_farmerDetails?['total_batches']) ?? apiTrades.length;
-    final String totalBatches = totalBatchesNum != null ? '$totalBatchesNum' : '0';
+    final num totalBatchesNum = parseNum(_farmerDetails?['total_batches']) ?? apiTrades.length;
+    final String totalBatches = '$totalBatchesNum';
 
     final num? expNum = parseNum(_farmerDetails?['experience_years']);
     final String expYears = expNum != null ? '$expNum yrs' : '-';

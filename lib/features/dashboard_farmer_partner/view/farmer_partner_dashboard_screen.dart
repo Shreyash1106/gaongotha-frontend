@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import '../../../../utils/navigation/app_routes.dart';
 import '../../../../utils/navigation/route_manager.dart';
-import '../../../../utils/service/app_state_service.dart';
 import '../../../../utils/widgets/exit_confirmation_wrapper.dart';
 import '../../../../utils/widgets/app_network_image.dart';
 import '../../profile/controller/profile_controller.dart';

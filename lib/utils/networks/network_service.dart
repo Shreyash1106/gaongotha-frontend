@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:dio/dio.dart';
 import '../../core/annotations/verified.dart';
 import '../dependency_locator.dart';
@@ -29,9 +28,6 @@ class NetworkService {
   }
   AppInterceptor appInterceptor = getIt();
   late Dio _dio;
-  final String _platform = kIsWeb
-      ? "web"
-      : (Platform.isAndroid ? 'Android' : 'IOS');
   String get _baseUrl => EndPoint.appBaseUrl;
 
   Uri _buildUri(String url, {String? baseUrl, Map<String, dynamic>? queryParameters}) {
@@ -99,13 +95,9 @@ class NetworkService {
   );
 
   Map<String, String?> _getHeaders() {
-    String? apiKey = '';
-
     Map<String, String?> headers = {
       HttpHeaders.contentTypeHeader: 'application/json',
       HttpHeaders.userAgentHeader: 'dio',
-      // 'api-key': apiKey,
-      // 'platform': _platform,
     };
 
     /*  UserLogin? userLogin = _secureStorageNotifier.secureStorage.userLogin;

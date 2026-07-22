@@ -152,10 +152,6 @@ class FpcDashboardController extends GetxController {
     await _syncLiveDeals();
   }
 
-  void _loadMockDeals() {
-    deals.clear();
-  }
-
   void selectTab(String tab) {
     selectedTab.value = tab;
   }

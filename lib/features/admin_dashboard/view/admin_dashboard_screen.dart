@@ -365,7 +365,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _buildUserCard(AdminUserModel user) {
     final status = user.status?.toLowerCase() ?? 'pending';
-    final role = user.role?.name?.toUpperCase() ?? 'FARMER';
+    final role = user.role?.name.toUpperCase() ?? 'FARMER';
     final isFarmer = role == 'FARMER';
 
     Color statusColor;

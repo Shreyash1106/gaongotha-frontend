@@ -175,7 +175,6 @@ class ProfileController extends GetxController {
         companyName = storage.read('company_name') ?? 'Gaon Gotha Member';
       }
 
-      String? orgAddress;
       email = userProfile.email ?? storage.read('user_email') ?? storage.read(LocalStorageKeyStrings.savedEmail) ?? '--';
       
       final phoneVal = userProfile.phone ?? storage.read(LocalStorageKeyStrings.phoneNo) ?? storage.read('user_phone') ?? storage.read('phone') ?? storage.read('mobile');
@@ -211,15 +210,13 @@ class ProfileController extends GetxController {
         }
       }
       if (computedAddress == null || computedAddress.isEmpty) {
-        if (orgAddress != null && orgAddress.isNotEmpty) {
-          computedAddress = orgAddress;
-        } else if (mapping?.client?.orgnDetails?.isNotEmpty ?? false) {
+        if (mapping?.client?.orgnDetails?.isNotEmpty ?? false) {
           computedAddress = mapping?.client?.orgnDetails?.first.address;
         }
       }
       if (computedAddress == null || computedAddress.isEmpty) {
         if (mapping?.location != null) {
-          computedAddress = mapping!.location!.address ?? mapping!.location!.name;
+          computedAddress = mapping?.location?.address ?? mapping?.location?.name;
         }
       }
       if (computedAddress == null || computedAddress.isEmpty) {
