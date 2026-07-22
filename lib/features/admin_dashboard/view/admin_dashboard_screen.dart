@@ -1,10 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../../../shared/theme/app_colors.dart';
-import '../../../../utils/dependency_locator.dart';
-import '../../../../utils/service/app_state_service.dart';
-import '../controller/admin_dashboard_controller.dart';
-import '../model/admin_user_model.dart';
+import 'package:mw_clothing_app/shared/theme/app_colors.dart';
+import 'package:mw_clothing_app/utils/dependency_locator.dart';
+import 'package:mw_clothing_app/utils/service/app_state_service.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/controller/admin_dashboard_controller.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/admin_home_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/pending_requests_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/farmer_management_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/fpc_management_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/trade_management_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/marketplace_products_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/orders_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/wallet_management_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/reports_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/send_notification_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/settings_tab.dart';
+import 'package:mw_clothing_app/features/admin_dashboard/view/tabs/audit_logs_tab.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -13,9 +24,8 @@ class AdminDashboardScreen extends StatefulWidget {
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
 
-class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+class _AdminDashboardScreenState extends State<AdminDashboardScreen> with SingleTickerProviderStateMixin {
   late final AdminDashboardController controller;
-  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -24,31 +34,32 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: GoangotaColors.background,
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text(
-          'Admin Dashboard',
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: GoangotaColors.white,
-            fontSize: 20,
-          ),
-        ),
         backgroundColor: GoangotaColors.primary,
         elevation: 0,
         centerTitle: false,
+        title: Obx(() => Text(
+          _getAppBarTitle(controller.selectedTabIndex.value),
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+            fontSize: 18,
+          ),
+        )),
         actions: [
           IconButton(
-            tooltip: 'Log Out',
-            icon: const Icon(Icons.logout, color: GoangotaColors.white),
+            tooltip: 'Audit Logs',
+            icon: const Icon(Icons.history, color: Colors.white),
+            onPressed: () {
+              controller.selectedTabIndex.value = 11; // Audit Logs
+            },
+          ),
+          IconButton(
+            tooltip: 'Logout',
+            icon: const Icon(Icons.logout, color: Colors.white),
             onPressed: () {
               _showLogoutDialog(context);
             },
@@ -57,190 +68,92 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       ),
       body: SafeArea(
         child: Obx(() {
-          if (controller.isLoading.value && controller.allUsers.isEmpty) {
-            return const Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(GoangotaColors.primary),
+          final index = controller.selectedTabIndex.value;
+          return IndexedStack(
+            index: index,
+            children: [
+              // Index 0: Dashboard Overview (Screen 2)
+              AdminHomeTab(
+                controller: controller,
+                onNavigateTab: (targetIndex) {
+                  controller.selectedTabIndex.value = targetIndex;
+                },
               ),
-            );
-          }
-
-          return RefreshIndicator(
-            onRefresh: () => controller.fetchUsers(),
-            color: GoangotaColors.primary,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Stats Summary
-                _buildStatsSection(),
-
-                // Search Bar
-                _buildSearchBar(),
-
-                // Category Chips
-                _buildFilterChips(),
-
-                // User Count & Refresh Info
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Total Users: ${controller.filteredUsers.length}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: GoangotaColors.text,
-                        ),
-                      ),
-                      if (controller.isLoading.value)
-                        const SizedBox(
-                          height: 14,
-                          width: 14,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(GoangotaColors.primary),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-
-                // Main List of Users
-                Expanded(
-                  child: controller.filteredUsers.isEmpty
-                      ? _buildEmptyState()
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-                          itemCount: controller.filteredUsers.length,
-                          itemBuilder: (context, index) {
-                            final user = controller.filteredUsers[index];
-                            return _buildUserCard(user);
-                          },
-                        ),
-                ),
-              ],
-            ),
+              // Index 1: Pending Requests (Screens 3 & 6)
+              PendingRequestsTab(controller: controller),
+              // Index 2: Farmer Management (Screen 8)
+              FarmerManagementTab(controller: controller),
+              // Index 3: FPC Management (Screen 9)
+              FpcManagementTab(controller: controller),
+              // Index 4: Trade Management (Screen 10)
+              TradeManagementTab(controller: controller),
+              // Index 5: Marketplace Products (Screen 12)
+              MarketplaceProductsTab(controller: controller),
+              // Index 6: Orders (Screen 13)
+              OrdersTab(controller: controller),
+              // Index 7: Wallet Management (Screen 14)
+              WalletManagementTab(controller: controller),
+              // Index 8: Reports (Screen 15)
+              const ReportsTab(),
+              // Index 9: Send Notification (Screen 16)
+              SendNotificationTab(controller: controller),
+              // Index 10: Settings (Screen 17)
+              const SettingsTab(),
+              // Index 11: Audit Logs (Screen 18)
+              AuditLogsTab(controller: controller),
+            ],
           );
         }),
       ),
-    );
-  }
-
-  Widget _buildStatsSection() {
-    return Container(
-      padding: const EdgeInsets.all(18.0),
-      decoration: const BoxDecoration(
-        color: GoangotaColors.primary,
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(20),
-          bottomRight: Radius.circular(20),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'System Approvals Overview',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
+      bottomNavigationBar: Obx(() {
+        final currentIdx = controller.selectedTabIndex.value;
+        return BottomNavigationBar(
+          currentIndex: _getBottomNavIndex(currentIdx),
+          onTap: (idx) {
+            if (idx == 0) controller.selectedTabIndex.value = 0; // Dashboard
+            if (idx == 1) controller.selectedTabIndex.value = 2; // Users / Farmer Mgmt
+            if (idx == 2) controller.selectedTabIndex.value = 4; // Trades Mgmt
+            if (idx == 3) controller.selectedTabIndex.value = 8; // Reports
+            if (idx == 4) controller.selectedTabIndex.value = 10; // Settings / More
+          },
+          type: BottomNavigationBarType.fixed,
+          selectedItemColor: GoangotaColors.primary,
+          unselectedItemColor: Colors.grey.shade600,
+          selectedFontSize: 11,
+          unselectedFontSize: 11,
+          items: const [
+            BottomNavigationBarItem(
+              icon: Icon(Icons.dashboard_outlined),
+              activeIcon: Icon(Icons.dashboard),
+              label: 'Dashboard',
             ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: _buildStatCard(
-                  title: 'Pending',
-                  count: controller.pendingCount.value,
-                  color: GoangotaColors.amberSoftText,
-                  bgColor: GoangotaColors.amberSoftBg,
-                  filterType: 'pending',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildStatCard(
-                  title: 'Approved',
-                  count: controller.approvedCount.value,
-                  color: GoangotaColors.primarySoftText,
-                  bgColor: GoangotaColors.primarySoftBg,
-                  filterType: 'approved',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildStatCard(
-                  title: 'Rejected',
-                  count: controller.rejectedCount.value,
-                  color: GoangotaColors.redSoftText,
-                  bgColor: GoangotaColors.redSoftBg,
-                  filterType: 'rejected',
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatCard({
-    required String title,
-    required int count,
-    required Color color,
-    required Color bgColor,
-    required String filterType,
-  }) {
-    final isSelected = controller.selectedFilter.value == filterType;
-    return GestureDetector(
-      onTap: () {
-        controller.setFilter(isSelected ? 'all' : filterType);
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14.0, horizontal: 8.0),
-        decoration: BoxDecoration(
-          color: isSelected ? color : bgColor,
-          borderRadius: BorderRadius.circular(14),
-          border: isSelected
-              ? Border.all(color: GoangotaColors.white, width: 2)
-              : Border.all(color: Colors.transparent),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.people_outline),
+              activeIcon: Icon(Icons.people),
+              label: 'Users',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.storefront_outlined),
+              activeIcon: Icon(Icons.storefront),
+              label: 'Trades',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.assessment_outlined),
+              activeIcon: Icon(Icons.assessment),
+              label: 'Reports',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.more_horiz_outlined),
+              activeIcon: Icon(Icons.more_horiz),
+              label: 'More',
             ),
           ],
-        ),
-        child: Column(
-          children: [
-            Text(
-              count.toString(),
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: isSelected ? GoangotaColors.white : color,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: isSelected ? GoangotaColors.white.withOpacity(0.9) : GoangotaColors.text,
-              ),
-            ),
-          ],
-        ),
-      ),
+        );
+      }),
     );
   }
 
+<<<<<<< HEAD
   Widget _buildSearchBar() {
     return Padding(
       padding: const EdgeInsets.only(left: 20.0, right: 20.0, top: 18.0, bottom: 8.0),
@@ -380,268 +293,70 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     } else {
       statusColor = GoangotaColors.amberSoftText;
       statusBg = GoangotaColors.amberSoftBg;
+=======
+  String _getAppBarTitle(int index) {
+    switch (index) {
+      case 0:
+        return 'Admin Panel';
+      case 1:
+        return 'Pending Requests';
+      case 2:
+        return 'Farmer Management';
+      case 3:
+        return 'FPC Management';
+      case 4:
+        return 'Trade Management';
+      case 5:
+        return 'Marketplace Products';
+      case 6:
+        return 'Orders';
+      case 7:
+        return 'Wallet Management';
+      case 8:
+        return 'Reports';
+      case 9:
+        return 'Send Notification';
+      case 10:
+        return 'Settings';
+      case 11:
+        return 'Audit Logs';
+      default:
+        return 'Admin Panel';
+>>>>>>> c8918aeadac40fa982e5ed4db4210e1b968ca8b3
     }
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: GoangotaColors.border),
-      ),
-      color: GoangotaColors.white,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: ExpansionTile(
-          title: Row(
-            children: [
-              // Role Badge
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: isFarmer ? GoangotaColors.tealSoftBg : GoangotaColors.chipBg,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  role,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: isFarmer ? GoangotaColors.tealSoftText : GoangotaColors.chipText,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              // Status Badge
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: statusBg,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  status.toUpperCase(),
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: statusColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: 6.0),
-            child: Text(
-              user.fullName,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: GoangotaColors.text,
-              ),
-            ),
-          ),
-          childrenPadding: const EdgeInsets.all(16),
-          expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Divider(color: GoangotaColors.border, height: 1),
-            const SizedBox(height: 12),
-            _buildDetailRow(Icons.phone_outlined, 'Mobile', user.mobile ?? 'N/A'),
-            _buildDetailRow(Icons.email_outlined, 'Email', user.email ?? 'N/A'),
-            _buildDetailRow(
-                Icons.person_outline_rounded, 'Gender', user.gender?.toUpperCase() ?? 'N/A'),
-            _buildDetailRow(
-                Icons.calendar_month_outlined, 'Registered', user.createdAt != null && user.createdAt!.length >= 10 ? user.createdAt!.substring(0, 10) : 'N/A'),
-            _buildDetailRow(
-                Icons.verified_outlined, 'KYC Status', user.isVerified == true ? 'Verified' : 'Pending Verification'),
-
-            // Farmer Profile Details
-            if (isFarmer && user.farmer != null) ...[
-              const SizedBox(height: 12),
-              const Text(
-                'Farmer Profile Details',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: GoangotaColors.primarySoftText,
-                ),
-              ),
-              const SizedBox(height: 6),
-              _buildDetailRow(Icons.history_toggle_off, 'Experience',
-                  '${user.farmer?.experienceYears ?? 0} Years'),
-              _buildDetailRow(
-                  Icons.agriculture_outlined, 'Farm Type', user.farmer?.farmType ?? 'N/A'),
-              _buildDetailRow(
-                  Icons.badge_outlined, 'Aadhaar ID', user.farmer?.adharId ?? 'N/A'),
-              _buildDetailRow(
-                  Icons.pin_drop_outlined, 'Address', user.farmer?.address ?? 'N/A'),
-              _buildDetailRow(
-                  Icons.assignment_turned_in_outlined, 'Farmer Status', user.farmer?.status?.toUpperCase() ?? 'N/A'),
-            ],
-
-            // FPC Profile Details
-            if (!isFarmer && user.fpc != null) ...[
-              const SizedBox(height: 12),
-              const Text(
-                'FPC Corporate Details',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: GoangotaColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 6),
-              _buildDetailRow(Icons.corporate_fare_outlined, 'Company Name',
-                  user.fpc?.companyName ?? 'N/A'),
-              _buildDetailRow(Icons.receipt_long_outlined, 'GST Number',
-                  user.fpc?.gstNumber ?? 'N/A'),
-              _buildDetailRow(Icons.account_box_outlined, 'Contact Person',
-                  user.fpc?.contactPerson ?? 'N/A'),
-              _buildDetailRow(Icons.map_outlined, 'Operating Regions',
-                  user.fpc?.operatingRegions ?? 'N/A'),
-              _buildDetailRow(Icons.assignment_turned_in_outlined, 'FPC Status',
-                  user.fpc?.approvalStatus?.toUpperCase() ?? 'N/A'),
-            ],
-
-            // Action Buttons for Pending Users
-            if (status == 'pending') ...[
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: 44,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: GoangotaColors.primary,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        onPressed: () {
-                          controller.updateUserStatus(user.id, 'approved');
-                        },
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.check, color: GoangotaColors.white, size: 18),
-                            SizedBox(width: 6),
-                            Text(
-                              'Approve',
-                              style: TextStyle(
-                                color: GoangotaColors.white,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: SizedBox(
-                      height: 44,
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: GoangotaColors.redSoftText),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        onPressed: () {
-                          controller.updateUserStatus(user.id, 'rejected');
-                        },
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.close, color: GoangotaColors.redSoftText, size: 18),
-                            SizedBox(width: 6),
-                            Text(
-                              'Reject',
-                              style: TextStyle(
-                                color: GoangotaColors.redSoftText,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
   }
 
-  Widget _buildDetailRow(IconData icon, String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 16, color: GoangotaColors.textTertiary),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 100,
-            child: Text(
-              '$label:',
-              style: const TextStyle(
-                fontSize: 13,
-                color: GoangotaColors.textSecondary,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(
-                fontSize: 13,
-                color: GoangotaColors.text,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+  int _getBottomNavIndex(int currentTab) {
+    if (currentTab == 0) return 0;
+    if (currentTab == 1 || currentTab == 2 || currentTab == 3) return 1;
+    if (currentTab == 4 || currentTab == 5 || currentTab == 6) return 2;
+    if (currentTab == 7 || currentTab == 8) return 3;
+    return 4;
   }
 
   void _showLogoutDialog(BuildContext context) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         title: const Text('Confirm Log Out'),
         content: const Text('Are you sure you want to log out from Admin panel?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel', style: TextStyle(color: GoangotaColors.textSecondary)),
+            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: GoangotaColors.redSoftText,
+              backgroundColor: Colors.red,
               elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
             onPressed: () {
               Navigator.pop(context);
               AppStateService.to().clearLogin();
             },
-            child: const Text('Log Out', style: TextStyle(color: GoangotaColors.white)),
+            child: const Text('Log Out', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),

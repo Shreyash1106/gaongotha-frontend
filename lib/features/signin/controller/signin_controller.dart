@@ -257,7 +257,7 @@ class SigninController extends GetxController {
             GetStorage().write('role_name', roleNameVal);
             final isFpcRole = roleLower == 'fpc' || roleIdVal == '7bbdd707-8b38-45cf-bf9e-4742a92e30f1';
             final isFarmerRole = roleLower == 'farmer' || roleLower == 'farmer_partner' || roleIdVal == '3a3e8b9d-a6c7-47ee-922d-9a28268fcc6d' || roleIdVal == '1edb172b-5248-4720-b60c-d39c74ec3b56';
-            final isAdminRole = roleLower == 'admin' || roleLower == 'super_admin' || roleLower == 'superadmin';
+            final isAdminRole = roleLower == 'admin' || roleLower == 'super_admin' || roleLower == 'superadmin' || roleIdVal == '52b976a1-9833-4bfb-8f0b-d4a79a09d494';
             final userTypeStr = isAdminRole ? 'admin' : (isFpcRole ? 'fpc' : (isFarmerRole ? 'farmer' : 'buyer'));
             GetStorage().write('userType', userTypeStr);
             GetStorage().write(LocalStorageKeyStrings.userType, userTypeStr);
@@ -285,7 +285,7 @@ class SigninController extends GetxController {
           await AppStateService.to().initializeAppData(storedClientId);
           isLoading = false;
           update();
-          navContext?.go(AppRoutes.homeScreen);
+          navContext?.go(AppRoutes.getRoleBasedHomeRoute());
           return;
         }
       }
