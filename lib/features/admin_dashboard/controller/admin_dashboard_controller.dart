@@ -540,9 +540,10 @@ class AdminDashboardController extends GetxController {
   }
 
   Future<void> fetchDashboardStats() async {
-    if (_repo == null) return;
+    final repo = _repo;
+    if (repo == null) return;
     try {
-      final stats = await _repo!.fetchDashboardStats();
+      final stats = await repo.fetchDashboardStats();
       if (stats.containsKey('pending_farmers') && stats['pending_farmers'] != null) {
         pendingFarmersCount.value = int.tryParse(stats['pending_farmers'].toString()) ?? pendingFarmersCount.value;
       }
@@ -561,10 +562,11 @@ class AdminDashboardController extends GetxController {
   }
 
   Future<void> fetchPendingFarmers() async {
-    if (_repo == null) return;
+    final repo = _repo;
+    if (repo == null) return;
     isLoading.value = true;
     try {
-      final list = await _repo!.fetchPendingFarmers();
+      final list = await repo.fetchPendingFarmers();
       if (list.isNotEmpty) {
         pendingFarmers.value = list;
         pendingFarmersCount.value = list.length;
@@ -577,10 +579,11 @@ class AdminDashboardController extends GetxController {
   }
 
   Future<void> fetchPendingFpcs() async {
-    if (_repo == null) return;
+    final repo = _repo;
+    if (repo == null) return;
     isLoading.value = true;
     try {
-      final list = await _repo!.fetchPendingFpcs();
+      final list = await repo.fetchPendingFpcs();
       if (list.isNotEmpty) {
         pendingFpcs.value = list;
         pendingFpcCount.value = list.length;
@@ -596,10 +599,11 @@ class AdminDashboardController extends GetxController {
   final RxBool isLoadingFarmerDetails = false.obs;
 
   Future<void> fetchFarmerById(String farmerId) async {
-    if (_repo == null || farmerId.isEmpty) return;
+    final repo = _repo;
+    if (repo == null || farmerId.isEmpty) return;
     isLoadingFarmerDetails.value = true;
     try {
-      final detail = await _repo!.fetchFarmerById(farmerId);
+      final detail = await repo.fetchFarmerById(farmerId);
       selectedFarmerDetails.value = detail;
     } catch (e) {
       debugPrint("Error fetching farmer details: $e");
@@ -609,10 +613,11 @@ class AdminDashboardController extends GetxController {
   }
 
   Future<void> fetchUsers() async {
-    if (_repo == null) return;
+    final repo = _repo;
+    if (repo == null) return;
     isLoading.value = true;
     try {
-      final users = await _repo!.fetchFarmersAndFpc();
+      final users = await repo.fetchFarmersAndFpc();
       allUsers.value = users;
     } catch (e) {
       String errMsg = DioExceptionHandler.instance.getErrorMessage(e);
@@ -631,8 +636,9 @@ class AdminDashboardController extends GetxController {
       final targetUserId = farmer.userId.isNotEmpty ? farmer.userId : farmer.id;
 
       try {
-        if (_repo != null && targetUserId.isNotEmpty) {
-          await _repo!.updateUserStatus(targetUserId, 'approved');
+        final repo = _repo;
+        if (repo != null && targetUserId.isNotEmpty) {
+          await repo.updateUserStatus(targetUserId, 'approved');
         }
         pendingFarmers.removeAt(index);
         farmerManagementList.add(PendingFarmerModel(
@@ -673,8 +679,9 @@ class AdminDashboardController extends GetxController {
       final targetUserId = farmer.userId.isNotEmpty ? farmer.userId : farmer.id;
 
       try {
-        if (_repo != null && targetUserId.isNotEmpty) {
-          await _repo!.updateUserStatus(targetUserId, 'rejected');
+        final repo = _repo;
+        if (repo != null && targetUserId.isNotEmpty) {
+          await repo.updateUserStatus(targetUserId, 'rejected');
         }
         pendingFarmers.removeAt(index);
         pendingFarmersCount.value = pendingFarmers.length;
@@ -702,8 +709,9 @@ class AdminDashboardController extends GetxController {
       final targetUserId = fpc.userId.isNotEmpty ? fpc.userId : fpc.id;
 
       try {
-        if (_repo != null && targetUserId.isNotEmpty) {
-          await _repo!.updateUserStatus(targetUserId, 'approved');
+        final repo = _repo;
+        if (repo != null && targetUserId.isNotEmpty) {
+          await repo.updateUserStatus(targetUserId, 'approved');
         }
         pendingFpcs.removeAt(index);
         fpcManagementList.add(PendingFpcModel(
@@ -747,8 +755,9 @@ class AdminDashboardController extends GetxController {
       final targetUserId = fpc.userId.isNotEmpty ? fpc.userId : fpc.id;
 
       try {
-        if (_repo != null && targetUserId.isNotEmpty) {
-          await _repo!.updateUserStatus(targetUserId, 'rejected');
+        final repo = _repo;
+        if (repo != null && targetUserId.isNotEmpty) {
+          await repo.updateUserStatus(targetUserId, 'rejected');
         }
         pendingFpcs.removeAt(index);
         pendingFpcCount.value = pendingFpcs.length;
