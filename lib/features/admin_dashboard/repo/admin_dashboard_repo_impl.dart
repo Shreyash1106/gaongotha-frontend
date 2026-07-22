@@ -1,7 +1,9 @@
 import '../../../../utils/dependency_locator.dart';
 import '../../../../utils/networks/network_service.dart';
+import '../../../../utils/networks/end_point.dart';
 import 'admin_dashboard_repo.dart';
 import '../model/admin_user_model.dart';
+import '../model/admin_models.dart';
 
 class AdminDashboardRepoImpl implements AdminDashboardRepo {
   NetworkService get _networkService => getIt<NetworkService>();
@@ -32,5 +34,62 @@ class AdminDashboardRepoImpl implements AdminDashboardRepo {
       return;
     }
     throw Exception(response?['message'] ?? 'Failed to update user status to $status');
+  }
+
+  @override
+  Future<Map<String, dynamic>> fetchDashboardStats() async {
+    final response = await _networkService.getRequest(
+      EndPoint.adminDashboardStatsUrl,
+    );
+
+    if (response != null && response['success'] == true) {
+      return (response['data'] as Map<String, dynamic>?) ?? {};
+    }
+    throw Exception(response?['message'] ?? 'Failed to fetch dashboard stats');
+  }
+
+  @override
+  Future<List<PendingFarmerModel>> fetchPendingFarmers() async {
+    final response = await _networkService.getRequest(
+      EndPoint.farmersUrl,
+      queryParameters: {
+        'approval_status': 'pending',
+      },
+    );
+
+    if (response != null && response['success'] == true) {
+      final List<dynamic> dataList = response['data'] ?? [];
+      return dataList.map((item) => PendingFarmerModel.fromJson(item as Map<String, dynamic>)).toList();
+    }
+    throw Exception(response?['message'] ?? 'Failed to fetch pending farmers');
+  }
+
+  @override
+  Future<List<PendingFpcModel>> fetchPendingFpcs() async {
+    final response = await _networkService.getRequest(
+      EndPoint.fpcsUrl,
+      queryParameters: {
+        'approval_status': 'pending',
+      },
+    );
+
+    if (response != null && response['success'] == true) {
+      final List<dynamic> dataList = response['data'] ?? [];
+      return dataList.map((item) => PendingFpcModel.fromJson(item as Map<String, dynamic>)).toList();
+    }
+    throw Exception(response?['message'] ?? 'Failed to fetch pending FPCs');
+  }
+
+  @override
+  Future<PendingFarmerModel> fetchFarmerById(String farmerId) async {
+    final response = await _networkService.getRequest(
+      EndPoint.farmerDetailsUrl(farmerId),
+    );
+
+    if (response != null && response['success'] == true) {
+      final data = response['data'] ?? {};
+      return PendingFarmerModel.fromJson(data as Map<String, dynamic>);
+    }
+    throw Exception(response?['message'] ?? 'Failed to fetch farmer details');
   }
 }

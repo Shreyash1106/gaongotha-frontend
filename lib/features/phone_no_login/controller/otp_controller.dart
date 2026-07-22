@@ -174,9 +174,10 @@ class OtpController extends GetxController {
               if (roleNameVal.isNotEmpty || roleIdVal.isNotEmpty) {
                 final roleLower = roleNameVal.toLowerCase();
                 GetStorage().write('role_name', roleNameVal);
+                final isAdminRole = roleLower == 'admin' || roleLower == 'super_admin' || roleLower == 'superadmin' || roleIdVal == '52b976a1-9833-4bfb-8f0b-d4a79a09d494';
                 final isFpcRole = roleLower == 'fpc' || roleIdVal == '7bbdd707-8b38-45cf-bf9e-4742a92e30f1';
                 final isFarmerRole = roleLower == 'farmer' || roleLower == 'farmer_partner' || roleIdVal == '3a3e8b9d-a6c7-47ee-922d-9a28268fcc6d' || roleIdVal == '1edb172b-5248-4720-b60c-d39c74ec3b56';
-                final userTypeStr = isFpcRole ? 'fpc' : (isFarmerRole ? 'farmer' : 'buyer');
+                final userTypeStr = isAdminRole ? 'admin' : (isFpcRole ? 'fpc' : (isFarmerRole ? 'farmer' : 'buyer'));
                 GetStorage().write('userType', userTypeStr);
                 GetStorage().write(LocalStorageKeyStrings.userType, userTypeStr);
               }
@@ -199,7 +200,7 @@ class OtpController extends GetxController {
           if (context.mounted) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (context.mounted) {
-                context.go(AppRoutes.homeScreen);
+                context.go(AppRoutes.getRoleBasedHomeRoute());
               }
             });
           }

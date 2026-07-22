@@ -234,8 +234,14 @@ class AppRoutes {
   static const String adminDashboard = AuthRoutes.adminDashboard;
 
   static String getRoleBasedHomeRoute() {
-    final userType = (GetStorage().read('userType') ?? GetStorage().read(LocalStorageKeyStrings.userType) ?? '').toString().toLowerCase();
-    if (userType == 'admin') return AppRoutes.adminDashboard;
+    final storage = GetStorage();
+    final userType = (storage.read('userType') ?? storage.read(LocalStorageKeyStrings.userType) ?? '').toString().toLowerCase();
+    final roleId = (storage.read('role_id') ?? storage.read(LocalStorageKeyStrings.roleId) ?? '').toString().toLowerCase();
+    final roleName = (storage.read('role_name') ?? storage.read('roleName') ?? '').toString().toLowerCase();
+
+    if (userType == 'admin' || roleName == 'admin' || roleName == 'superadmin' || roleId == '52b976a1-9833-4bfb-8f0b-d4a79a09d494') {
+      return AppRoutes.adminDashboard;
+    }
     return AppRoutes.home;
   }
 }

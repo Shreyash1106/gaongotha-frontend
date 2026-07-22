@@ -61,13 +61,13 @@ class AuthPartnerRepoImpl implements AuthPartnerRepo {
         }
 
         final roleId = (userMap['role_id'] ?? '').toString();
-        final userTypeStr = isFpc ||
-                roleName.toLowerCase() == 'fpc' ||
-                roleId == '7bbdd707-8b38-45cf-bf9e-4742a92e30f1'
-            ? 'fpc'
-            : 'farmer';
+        final roleLower = roleName.toLowerCase();
+        final isAdminRole = roleLower == 'admin' || roleLower == 'superadmin' || roleLower == 'super_admin' || roleId == '52b976a1-9833-4bfb-8f0b-d4a79a09d494';
+        final isFpcRole = isFpc || roleLower == 'fpc' || roleId == '7bbdd707-8b38-45cf-bf9e-4742a92e30f1';
+        final userTypeStr = isAdminRole ? 'admin' : (isFpcRole ? 'fpc' : 'farmer');
 
         storage.write(LocalStorageKeyStrings.userType, userTypeStr);
+        storage.write('userType', userTypeStr);
         final fpcIdVal = userMap['fpc_id'] ?? data['fpc_id'] ?? userMap['organization_id'] ?? data['organization_id'] ?? (userTypeStr == 'fpc' ? '029b6557-69de-4fc3-8aab-907857ed71db' : null);
         if (fpcIdVal != null) {
           storage.write('fpc_id', fpcIdVal.toString());
