@@ -10,6 +10,7 @@ import '../../marketplace/controller/marketplace_controller.dart';
 import '../controller/trades_controller.dart';
 import '../model/trade_model.dart';
 import '../../../../utils/widgets/app_network_image.dart';
+import '../../../../utils/widgets/app_video_player.dart';
 import '../../../../utils/misc/trade_unit_helper.dart';
 
 class TradeDetailScreen extends StatefulWidget {
@@ -982,56 +983,7 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
                       ),
                     ] else if (update.videoUrl != null && update.videoUrl!.isNotEmpty) ...[
                       const SizedBox(height: 10),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          height: 160,
-                          width: double.infinity,
-                          color: Colors.black87,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Positioned.fill(
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: [Colors.black.withOpacity(0.6), Colors.black.withOpacity(0.8)],
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const Icon(
-                                Icons.play_circle_fill,
-                                color: Colors.white,
-                                size: 54,
-                              ),
-                              Positioned(
-                                bottom: 10,
-                                left: 10,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withOpacity(0.6),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: const Row(
-                                    children: [
-                                      Icon(Icons.videocam, color: Colors.white, size: 12),
-                                      SizedBox(width: 4),
-                                      Text(
-                                        "Video Update",
-                                        style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              )
-                            ],
-                          ),
-                        ),
-                      ),
+                      AppVideoPlayer(videoUrl: update.videoUrl!),
                     ],
                   ],
                 ),
