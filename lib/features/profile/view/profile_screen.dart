@@ -9,7 +9,6 @@ import '../../../utils/extension/sized_box_extension.dart';
 import '../../../utils/extension/string_extension.dart';
 import '../../../utils/widgets/buttons/primary_elevated_button.dart';
 import '../../../utils/widgets/parent_bg_widget.dart';
-import '../../../utils/misc/logger_service.dart';
 import '../../../utils/widgets/app_network_image.dart';
 import '../controller/profile_controller.dart';
 import '../widget/profile_shimmer.dart';

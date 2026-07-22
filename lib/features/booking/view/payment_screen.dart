@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../utils/navigation/route_manager.dart';
+import '../../marketplace/controller/marketplace_controller.dart';
 import '../controller/booking_controller.dart';
 
 class PaymentScreen extends StatelessWidget {
-  const PaymentScreen({super.key});
+  final MarketplaceTradeItem? tradeItem;
+  const PaymentScreen({super.key, this.tradeItem});
 
   @override
   Widget build(BuildContext context) {
@@ -12,7 +14,15 @@ class PaymentScreen extends StatelessWidget {
       init: Get.isRegistered<BookingController>()
           ? Get.find<BookingController>()
           : Get.put(BookingController()),
+      initState: (_) {
+        if (tradeItem != null && Get.isRegistered<BookingController>()) {
+          Get.find<BookingController>().initTradeDetails(tradeItem!);
+        }
+      },
       builder: (controller) {
+        if (tradeItem != null && (controller.tradeId.value.isEmpty || controller.tradeId.value != tradeItem!.id)) {
+          controller.initTradeDetails(tradeItem!);
+        }
         return Scaffold(
           backgroundColor: const Color(0xFFF6F8FA),
           appBar: AppBar(

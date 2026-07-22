@@ -1,15 +1,8 @@
 import 'dart:async';
 import 'package:get/get.dart';
-import '../../../utils/dependency_locator.dart';
-import '../../../utils/networks/handle_dio_exception.dart';
-import '../../../utils/networks/network_service.dart';
 import '../../../utils/networks/toast_services/toast_services.dart';
-import '../forget_password_repo.dart';
 
 class ForgetPasswordController extends GetxController {
-  final ForgetPasswordRepo _forgetPasswordRepo = ForgetPasswordRepo(
-    networkService: getIt<NetworkService>(),
-  );
 
   int secondsRemaining = 30;
   bool canResend = false;
