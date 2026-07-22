@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
-import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:image_cropper/image_cropper.dart';
 import '../../../../utils/constants/local_storage_key_strings.dart';
 import '../../../../utils/dependency_locator.dart';
 import '../../../../utils/navigation/route_manager.dart';

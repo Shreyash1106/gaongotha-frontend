@@ -99,7 +99,6 @@ class AppInterceptor extends Interceptor {
       return handler.next(err);
     }
 
-    Response? response = err.response;
     if (err.response?.statusCode == 401) {
       String? newAccessToken;
  
@@ -190,8 +189,6 @@ class AppInterceptor extends Interceptor {
         if (responseData != null &&
             accessToken != null &&
             newRefreshToken != null) {
-          final expiresIn = responseData['expires_in'];
-          final refreshExpiresIn = responseData['refresh_expires_in'];
           final storage = GetStorage();
           storage.remove(LocalStorageKeyStrings.accessToken);
           storage.remove(LocalStorageKeyStrings.refreshToken);
@@ -199,19 +196,7 @@ class AppInterceptor extends Interceptor {
           storage.write('access_token', accessToken);
           storage.write(LocalStorageKeyStrings.refreshToken, newRefreshToken);
           storage.write('refresh_token', newRefreshToken);
-          final minimalLoginResponse = {
-            "message": resp.data['message'] ?? "Token refreshed successfully",
-            "response": {
-              "access_token": accessToken,
-              "refresh_token": newRefreshToken,
-              "expires_in": expiresIn,
-              "refresh_expires_in": refreshExpiresIn,
-              "token_type": responseData['token_type'] ?? "Bearer",
-              "loginTime": DateTime.now().toString(),
-            }
-          };
-          // storage.write(LocalStorageKeyStrings.loginResp, minimalLoginResponse);
-                  return accessToken;
+          return accessToken;
         } else {
           log("Invalid response data structure: missing access_token or refresh_token");
         }

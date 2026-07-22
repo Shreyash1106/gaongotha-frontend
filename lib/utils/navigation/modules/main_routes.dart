@@ -108,12 +108,30 @@ class MainRoutesModel extends RouteModule {
         GoRoute(
           path: AppRoutes.forwardPurchaseAgreement,
           name: AppRoutes.forwardPurchaseAgreement,
-          builder: (context, state) => const ForwardPurchaseAgreementScreen(),
+          builder: (context, state) {
+            final extra = state.extra;
+            MarketplaceTradeItem? tradeItem;
+            if (extra is MarketplaceTradeItem) {
+              tradeItem = extra;
+            } else if (extra is Map<String, dynamic> && extra['tradeItem'] is MarketplaceTradeItem) {
+              tradeItem = extra['tradeItem'];
+            }
+            return ForwardPurchaseAgreementScreen(tradeItem: tradeItem);
+          },
         ),
         GoRoute(
           path: AppRoutes.paymentScreen,
           name: AppRoutes.paymentScreen,
-          builder: (context, state) => const PaymentScreen(),
+          builder: (context, state) {
+            final extra = state.extra;
+            MarketplaceTradeItem? tradeItem;
+            if (extra is MarketplaceTradeItem) {
+              tradeItem = extra;
+            } else if (extra is Map<String, dynamic> && extra['tradeItem'] is MarketplaceTradeItem) {
+              tradeItem = extra['tradeItem'];
+            }
+            return PaymentScreen(tradeItem: tradeItem);
+          },
         ),
         GoRoute(
           path: AppRoutes.tradeBookedSuccess,

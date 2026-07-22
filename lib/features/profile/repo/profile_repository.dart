@@ -204,7 +204,8 @@ class ProfileRepositoryImpl implements ProfileRepository {
           return User.fromJson(mergedMap);
         }
 
-        if (response != null && response is Map<String, dynamic>) {
+        // ignore: unnecessary_null_comparison
+        if (response != null) {
           final profileModel = ProfileUserModel.fromJson(response);
           if (profileModel.user != null) {
             return profileModel.user!;

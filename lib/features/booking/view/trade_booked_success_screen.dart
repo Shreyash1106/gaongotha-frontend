@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../../../utils/navigation/route_manager.dart';
 import '../controller/booking_controller.dart';
 
 class TradeBookedSuccessScreen extends StatelessWidget {

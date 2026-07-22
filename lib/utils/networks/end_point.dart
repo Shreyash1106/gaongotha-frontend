@@ -3,11 +3,9 @@ import '../../environment_config/environment_config.dart';
 class EndPoint {
   static const String platformBaseUrl =
       "https://gaongotha-platform-flsn.onrender.com";
-  static String get appBaseUrl =>
-      EnvironmentConfiguration.baseUrlApi ?? platformBaseUrl;
+  static String get appBaseUrl => EnvironmentConfiguration.baseUrlApi;
 
-  /// ---------------------- BASE PATHS ----------------------
-  static const String _auth = "/auth/v1/api/user";
+  /// ---------------------- AUTH MODULE ----------------------
 
   /// ---------------------- AUTH MODULE ----------------------
   static const String currentAppVersion = '1.0.0';

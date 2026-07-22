@@ -82,6 +82,7 @@ class NetworkConnectivityService {
     try {
       Navigator.of(context, rootNavigator: true).pop();
     } catch (e) {
+      // Ignore pop errors when navigator is unmounted
     }
   }
 
