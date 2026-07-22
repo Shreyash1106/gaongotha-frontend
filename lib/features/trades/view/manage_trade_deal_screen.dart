@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+// ignore: unused_import
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../utils/navigation/app_routes.dart';
 import '../../../../utils/widgets/app_video_player.dart';
@@ -519,6 +520,7 @@ class _ManageTradeDealScreenState extends State<ManageTradeDealScreen> {
     );
   }
 
+  // ignore: unused_element
   Future<void> _openVideo(String url) async {
     try {
       final fullUrl = url.startsWith('http')

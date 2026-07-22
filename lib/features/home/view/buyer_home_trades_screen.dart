@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import '../../../../utils/misc/app_constants.dart';
 import '../../../../utils/navigation/app_routes.dart';
 import '../../../../utils/navigation/route_manager.dart';
 import '../../profile/controller/profile_controller.dart';
@@ -85,8 +86,9 @@ class BuyerHomeTradesScreen extends StatelessWidget {
                   : (storedName != null && storedName.toString().trim().isNotEmpty)
                       ? storedName.toString().trim()
                       : 'Member';
+              final greeting = AppConstants.getTimeBasedGreeting();
               return Text(
-                'Good morning\n$name',
+                '$greeting\n$name',
                 style: const TextStyle(color: Color(0xFF111827), fontSize: 18, fontWeight: FontWeight.bold, height: 1.2),
               );
             },
