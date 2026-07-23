@@ -41,6 +41,26 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
         backgroundColor: GoangotaColors.primary,
         elevation: 0,
         centerTitle: false,
+        leading: Obx(() {
+          final isSubTab = controller.selectedTabIndex.value != 0;
+          if (isSubTab) {
+            return IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.white),
+              onPressed: () {
+                controller.selectedTabIndex.value = 0; // Go back to Admin Panel home tab
+              },
+            );
+          }
+          if (Navigator.canPop(context)) {
+            return IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.white),
+              onPressed: () {
+                Navigator.maybePop(context);
+              },
+            );
+          }
+          return const SizedBox.shrink();
+        }),
         title: Obx(() => Text(
           _getAppBarTitle(controller.selectedTabIndex.value),
           style: const TextStyle(
@@ -105,7 +125,72 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
           );
         }),
       ),
+      bottomNavigationBar: Obx(() {
+        final currentIdx = controller.selectedTabIndex.value;
+        final bottomNavIdx = _getBottomNavIndex(currentIdx);
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+            boxShadow: [
+              BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, -2)),
+            ],
+          ),
+          child: BottomNavigationBar(
+            currentIndex: bottomNavIdx >= 5 ? 0 : bottomNavIdx,
+            onTap: (idx) {
+              if (idx == 0) controller.selectedTabIndex.value = 0; // Dashboard
+              if (idx == 1) controller.selectedTabIndex.value = 2; // Users / Farmer Mgmt
+              if (idx == 2) controller.selectedTabIndex.value = 4; // Trades Mgmt
+              if (idx == 3) controller.selectedTabIndex.value = 8; // Reports
+              if (idx == 4) controller.selectedTabIndex.value = 10; // Settings / More
+            },
+            type: BottomNavigationBarType.fixed,
+            backgroundColor: Colors.white,
+            selectedItemColor: GoangotaColors.primary,
+            unselectedItemColor: const Color(0xFF9CA3AF),
+            selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 11),
+            unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 11),
+            elevation: 0,
+            items: const [
+              BottomNavigationBarItem(
+                icon: Icon(Icons.grid_view_outlined),
+                activeIcon: Icon(Icons.grid_view_rounded),
+                label: 'Dashboard',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.people_outline),
+                activeIcon: Icon(Icons.people),
+                label: 'Users',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.storefront_outlined),
+                activeIcon: Icon(Icons.storefront),
+                label: 'Trades',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.bar_chart_outlined),
+                activeIcon: Icon(Icons.bar_chart),
+                label: 'Reports',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.more_horiz_outlined),
+                activeIcon: Icon(Icons.more_horiz),
+                label: 'More',
+              ),
+            ],
+          ),
+        );
+      }),
     );
+  }
+
+  int _getBottomNavIndex(int currentTab) {
+    if (currentTab == 0) return 0;
+    if (currentTab == 1 || currentTab == 2 || currentTab == 3) return 1;
+    if (currentTab == 4 || currentTab == 5 || currentTab == 6) return 2;
+    if (currentTab == 7 || currentTab == 8) return 3;
+    return 4;
   }
 
   String _getAppBarTitle(int index) {
