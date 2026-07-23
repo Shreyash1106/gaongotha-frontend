@@ -64,13 +64,13 @@ class AdminDashboardRepoImpl implements AdminDashboardRepo {
 
     if (response != null) {
       if (response is Map<String, dynamic>) {
-        if (response['success'] == true && response['data'] is Map<String, dynamic>) {
+        if (response['data'] is Map<String, dynamic>) {
           return response['data'] as Map<String, dynamic>;
         }
         return response;
       }
     }
-    throw Exception(response?['message'] ?? 'Failed to fetch dashboard stats');
+    return {};
   }
 
   @override
@@ -121,8 +121,21 @@ class AdminDashboardRepoImpl implements AdminDashboardRepo {
   @override
   Future<List<RecentActivityModel>> fetchRecentActivities() async {
     final response = await _networkService.getRequest(EndPoint.adminRecentActivitiesUrl);
-    if (response != null && response['success'] == true) {
-      final List<dynamic> dataList = response['data'] ?? [];
+    if (response != null) {
+      List<dynamic> dataList = [];
+      if (response is Map<String, dynamic>) {
+        if (response['data'] is List) {
+          dataList = response['data'];
+        } else if (response['data'] is Map<String, dynamic> && response['data']['activities'] is List) {
+          dataList = response['data']['activities'];
+        } else if (response['activities'] is List) {
+          dataList = response['activities'];
+        } else if (response['recent_activities'] is List) {
+          dataList = response['recent_activities'];
+        }
+      } else if (response is List) {
+        dataList = response;
+      }
       return dataList.map((item) => RecentActivityModel.fromJson(item as Map<String, dynamic>)).toList();
     }
     return [];

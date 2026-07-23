@@ -190,9 +190,37 @@ class AdminDashboardController extends GetxController {
           imageUrl: trade.coverImage ?? '',
         );
       }).toList();
+      recalculateCounts();
     } catch (e) {
       debugPrint("Error fetching trades: $e");
     }
+  }
+
+  void recalculateCounts() {
+    int farmersPending = pendingFarmers.length;
+    if (farmersPending == 0 && farmerManagementList.isNotEmpty) {
+      farmersPending = farmerManagementList.where((f) {
+        final s = f.status.toLowerCase();
+        return s == 'pending' || s == 'inactive';
+      }).length;
+    }
+    pendingFarmersCount.value = farmersPending;
+
+    int fpcPending = pendingFpcs.length;
+    if (fpcPending == 0 && fpcManagementList.isNotEmpty) {
+      fpcPending = fpcManagementList.where((f) {
+        final s = f.status.toLowerCase();
+        return s == 'pending' || s == 'inactive';
+      }).length;
+    }
+    pendingFpcCount.value = fpcPending;
+
+    runningTradesCount.value = tradesList.where((t) {
+      final s = t.status.toLowerCase();
+      return s == 'running' || s == 'open' || s == 'growing' || s == 'booked';
+    }).length;
+
+    marketplaceOrdersCount.value = ordersList.length;
   }
 
   Future<void> fetchDashboardStats() async {
@@ -200,21 +228,62 @@ class AdminDashboardController extends GetxController {
     if (repo == null) return;
     isLoadingStats.value = true;
     try {
-      final stats = await repo.fetchDashboardStats();
-      if (stats.containsKey('pending_farmers') && stats['pending_farmers'] != null) {
-        pendingFarmersCount.value = int.tryParse(stats['pending_farmers'].toString()) ?? pendingFarmersCount.value;
+      final statsMap = await repo.fetchDashboardStats();
+      debugPrint("STATS API RESPONSE: $statsMap");
+
+      dynamic pf = statsMap['pending_farmers'] ??
+          statsMap['pendingFarmers'] ??
+          statsMap['pending_farmer_count'] ??
+          statsMap['farmers_pending'] ??
+          statsMap['pending_farmers_count'];
+
+      dynamic pfpc = statsMap['pending_fpc'] ??
+          statsMap['pendingFpc'] ??
+          statsMap['pending_fpcs'] ??
+          statsMap['pending_fpc_count'] ??
+          statsMap['fpcs_pending'] ??
+          statsMap['pending_fpcs_count'];
+
+      dynamic rt = statsMap['running_trades'] ??
+          statsMap['runningTrades'] ??
+          statsMap['running_trades_count'] ??
+          statsMap['active_trades'] ??
+          statsMap['total_trades'] ??
+          statsMap['trades_count'];
+
+      dynamic mo = statsMap['marketplace_orders'] ??
+          statsMap['marketplaceOrders'] ??
+          statsMap['orders'] ??
+          statsMap['total_orders'] ??
+          statsMap['orders_count'];
+
+      if (pf != null) {
+        pendingFarmersCount.value = int.tryParse(pf.toString()) ?? pendingFarmersCount.value;
       }
-      if (stats.containsKey('pending_fpc') && stats['pending_fpc'] != null) {
-        pendingFpcCount.value = int.tryParse(stats['pending_fpc'].toString()) ?? pendingFpcCount.value;
+      if (pfpc != null) {
+        pendingFpcCount.value = int.tryParse(pfpc.toString()) ?? pendingFpcCount.value;
       }
-      if (stats.containsKey('running_trades') && stats['running_trades'] != null) {
-        runningTradesCount.value = int.tryParse(stats['running_trades'].toString()) ?? runningTradesCount.value;
+      if (rt != null) {
+        runningTradesCount.value = int.tryParse(rt.toString()) ?? runningTradesCount.value;
       }
-      if (stats.containsKey('marketplace_orders') && stats['marketplace_orders'] != null) {
-        marketplaceOrdersCount.value = int.tryParse(stats['marketplace_orders'].toString()) ?? marketplaceOrdersCount.value;
+      if (mo != null) {
+        marketplaceOrdersCount.value = int.tryParse(mo.toString()) ?? marketplaceOrdersCount.value;
+      }
+
+      // If any metric count is still 0, recalculate from actual loaded lists as fallback
+      if (runningTradesCount.value == 0 && tradesList.isNotEmpty) {
+        runningTradesCount.value = tradesList.where((t) {
+          final s = t.status.toLowerCase();
+          return s == 'running' || s == 'open' || s == 'growing' || s == 'booked';
+        }).length;
+      }
+
+      if (marketplaceOrdersCount.value == 0 && ordersList.isNotEmpty) {
+        marketplaceOrdersCount.value = ordersList.length;
       }
     } catch (e) {
-      // Fall back gracefully to existing counts if offline
+      debugPrint("Error fetching dashboard stats: $e");
+      recalculateCounts();
     } finally {
       isLoadingStats.value = false;
     }
@@ -358,6 +427,7 @@ class AdminDashboardController extends GetxController {
             .toList();
         farmerManagementList.value = farmers;
       }
+      recalculateCounts();
     } catch (e) {
       debugPrint("Error fetching all users: $e");
     } finally {

@@ -61,7 +61,7 @@ class EndPoint {
   static const String adminDashboardStatsUrl = "/gaongotha/api/users/stats/dashboard";
 
   /// ---------------------- ADMIN DASHBOARD MODULE ----------------------
-  static const String adminRecentActivitiesUrl = "/gaongotha/api/admin/recent-activities";
+  static const String adminRecentActivitiesUrl = "/gaongotha/api/users/activity/recent?page=1&limit=20";
   static const String adminAuditLogsUrl = "/gaongotha/api/admin/audit-logs";
   static const String adminProductsUrl = "/gaongotha/api/admin/products";
   static const String adminOrdersUrl = "/gaongotha/api/admin/orders";
