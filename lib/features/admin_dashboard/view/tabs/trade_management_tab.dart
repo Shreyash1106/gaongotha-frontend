@@ -4,6 +4,7 @@ import 'package:mw_clothing_app/shared/theme/app_colors.dart';
 import 'package:mw_clothing_app/features/admin_dashboard/controller/admin_dashboard_controller.dart';
 import 'package:mw_clothing_app/features/admin_dashboard/model/admin_models.dart';
 import 'package:mw_clothing_app/features/admin_dashboard/view/details/create_trade_admin_screen.dart';
+import 'package:mw_clothing_app/utils/widgets/app_network_image.dart';
 
 class TradeManagementTab extends StatefulWidget {
   final AdminDashboardController controller;
@@ -134,14 +135,20 @@ class _TradeManagementTabState extends State<TradeManagementTab> {
       ),
       child: Row(
         children: [
-          Container(
-            width: 50,
-            height: 50,
-            decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: AppNetworkImage(
+              url: trade.imageUrl,
+              width: 50,
+              height: 50,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => Container(
+                width: 50,
+                height: 50,
+                color: Colors.grey.shade100,
+                child: const Icon(Icons.shopping_bag_outlined, color: GoangotaColors.primary, size: 26),
+              ),
             ),
-            child: const Icon(Icons.shopping_bag_outlined, color: GoangotaColors.primary, size: 26),
           ),
           const SizedBox(width: 12),
           Expanded(
