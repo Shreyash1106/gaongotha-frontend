@@ -164,14 +164,21 @@ class _PendingRequestsTabState extends State<PendingRequestsTab> {
                 return _buildEmptyState('No pending farmer requests');
               }
 
-              return ListView.separated(
-                padding: const EdgeInsets.all(16),
-                itemCount: list.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final farmer = list[index];
-                  return _buildFarmerCard(context, farmer);
+              return RefreshIndicator(
+                color: GoangotaColors.primary,
+                onRefresh: () async {
+                  widget.controller.fetchPendingFarmers();
+                  widget.controller.fetchPendingFpcs();
                 },
+                child: ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: list.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final farmer = list[index];
+                    return _buildFarmerCard(context, farmer);
+                  },
+                ),
               );
             } else {
               final list = widget.controller.pendingFpcs.where((f) {
@@ -184,14 +191,21 @@ class _PendingRequestsTabState extends State<PendingRequestsTab> {
                 return _buildEmptyState('No pending FPC requests');
               }
 
-              return ListView.separated(
-                padding: const EdgeInsets.all(16),
-                itemCount: list.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final fpc = list[index];
-                  return _buildFpcCard(context, fpc);
+              return RefreshIndicator(
+                color: GoangotaColors.primary,
+                onRefresh: () async {
+                  widget.controller.fetchPendingFarmers();
+                  widget.controller.fetchPendingFpcs();
                 },
+                child: ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: list.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final fpc = list[index];
+                    return _buildFpcCard(context, fpc);
+                  },
+                ),
               );
             }
           }),
@@ -202,11 +216,13 @@ class _PendingRequestsTabState extends State<PendingRequestsTab> {
 
   Widget _buildFarmerCard(BuildContext context, PendingFarmerModel farmer) {
     return GestureDetector(
-      onTap: () {
-        Navigator.push(
+      onTap: () async {
+        await Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => FarmerDetailsScreen(farmer: farmer)),
         );
+        widget.controller.fetchPendingFarmers();
+        widget.controller.fetchPendingFpcs();
       },
       child: Container(
         padding: const EdgeInsets.all(12),
@@ -279,11 +295,13 @@ class _PendingRequestsTabState extends State<PendingRequestsTab> {
 
   Widget _buildFpcCard(BuildContext context, PendingFpcModel fpc) {
     return GestureDetector(
-      onTap: () {
-        Navigator.push(
+      onTap: () async {
+        await Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => FpcDetailsScreen(fpc: fpc)),
         );
+        widget.controller.fetchPendingFarmers();
+        widget.controller.fetchPendingFpcs();
       },
       child: Container(
         padding: const EdgeInsets.all(12),

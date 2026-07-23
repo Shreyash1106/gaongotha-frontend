@@ -90,11 +90,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
           child: BottomNavigationBar(
             currentIndex: bottomNavIdx >= 5 ? 0 : bottomNavIdx,
             onTap: (idx) {
-              if (idx == 0) controller.selectedTabIndex.value = 0; // Dashboard
-              if (idx == 1) controller.selectedTabIndex.value = 2; // Users / Farmer Mgmt
-              if (idx == 2) controller.selectedTabIndex.value = 4; // Trades Mgmt
-              if (idx == 3) controller.selectedTabIndex.value = 8; // Reports
-              if (idx == 4) controller.selectedTabIndex.value = 10; // Settings / More
+              int targetTab = 0;
+              if (idx == 0) targetTab = 0; // Dashboard
+              if (idx == 1) targetTab = 2; // Users / Farmer Mgmt
+              if (idx == 2) targetTab = 4; // Trades Mgmt
+              if (idx == 3) targetTab = 8; // Reports
+              if (idx == 4) targetTab = 10; // Settings / More
+
+              if (controller.selectedTabIndex.value == targetTab) {
+                controller.fetchTabApiData(targetTab, force: true);
+              } else {
+                controller.selectedTabIndex.value = targetTab;
+              }
             },
             type: BottomNavigationBarType.fixed,
             backgroundColor: Colors.white,

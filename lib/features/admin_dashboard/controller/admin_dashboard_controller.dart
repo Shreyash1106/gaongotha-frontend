@@ -59,75 +59,151 @@ class AdminDashboardController extends GetxController {
   // Legacy list from API
   final RxList<AdminUserModel> allUsers = <AdminUserModel>[].obs;
 
+  // In-flight request guards to prevent duplicate overlapping network calls
+  bool _isFetchingRecentActivities = false;
+  bool _isFetchingAuditLogs = false;
+  bool _isFetchingProducts = false;
+  bool _isFetchingOrders = false;
+  bool _isFetchingWithdrawals = false;
+  bool _isFetchingTrades = false;
+
+  Worker? _tabWorker;
+
   @override
   void onInit() {
     super.onInit();
-    fetchDashboardStats();
-    fetchPendingFarmers();
-    fetchPendingFpcs();
-    fetchUsers();
-    fetchTrades();
-    fetchRecentActivities();
-    fetchAuditLogs();
-    fetchProducts();
-    fetchOrders();
-    fetchWithdrawals();
-  }  Future<void> fetchRecentActivities() async {
+    fetchTabApiData(selectedTabIndex.value, force: true);
+
+    // Listen for tab switches and automatically re-fetch fresh API data
+    _tabWorker = ever(selectedTabIndex, (int index) {
+      fetchTabApiData(index);
+    });
+  }
+
+  @override
+  void onClose() {
+    _tabWorker?.dispose();
+    super.onClose();
+  }
+
+  void refreshCurrentTab() {
+    fetchTabApiData(selectedTabIndex.value, force: true);
+  }
+
+  void fetchTabApiData(int index, {bool force = false}) {
+    switch (index) {
+      case 0: // Dashboard Overview
+        fetchDashboardStats();
+        fetchRecentActivities();
+        fetchTrades();
+        fetchUsers();
+        break;
+      case 1: // Pending Requests
+        fetchPendingFarmers();
+        fetchPendingFpcs();
+        break;
+      case 2: // Farmer Management / Users
+        fetchUsers();
+        break;
+      case 3: // FPC Management
+        fetchPendingFpcs();
+        fetchUsers();
+        break;
+      case 4: // Trade Management
+        fetchTrades();
+        break;
+      case 5: // Marketplace Products
+        fetchProducts();
+        break;
+      case 6: // Orders
+        fetchOrders();
+        break;
+      case 7: // Wallet Management
+        fetchWithdrawals();
+        break;
+      case 11: // Audit Logs
+        fetchAuditLogs();
+        break;
+      default:
+        fetchDashboardStats();
+        fetchRecentActivities();
+        break;
+    }
+  }
+
+  Future<void> fetchRecentActivities() async {
     final repo = _repo;
-    if (repo == null) return;
+    if (repo == null || _isFetchingRecentActivities) return;
+    _isFetchingRecentActivities = true;
     try {
       final list = await repo.fetchRecentActivities();
       if (list.isNotEmpty) recentActivities.value = list;
     } catch (e) {
       debugPrint("Error fetching recent activities: $e");
+    } finally {
+      _isFetchingRecentActivities = false;
     }
   }
 
   Future<void> fetchAuditLogs() async {
     final repo = _repo;
-    if (repo == null) return;
+    if (repo == null || _isFetchingAuditLogs) return;
+    _isFetchingAuditLogs = true;
     try {
       final list = await repo.fetchAuditLogs();
       if (list.isNotEmpty) auditLogs.value = list;
     } catch (e) {
       debugPrint("Error fetching audit logs: $e");
+    } finally {
+      _isFetchingAuditLogs = false;
     }
   }
 
   Future<void> fetchProducts() async {
     final repo = _repo;
-    if (repo == null) return;
+    if (repo == null || _isFetchingProducts) return;
+    _isFetchingProducts = true;
     try {
       final list = await repo.fetchMarketplaceProducts();
       if (list.isNotEmpty) productsList.value = list;
     } catch (e) {
       debugPrint("Error fetching marketplace products: $e");
+    } finally {
+      _isFetchingProducts = false;
     }
   }
 
   Future<void> fetchOrders() async {
     final repo = _repo;
-    if (repo == null) return;
+    if (repo == null || _isFetchingOrders) return;
+    _isFetchingOrders = true;
     try {
       final list = await repo.fetchOrders();
       if (list.isNotEmpty) ordersList.value = list;
     } catch (e) {
       debugPrint("Error fetching orders: $e");
+    } finally {
+      _isFetchingOrders = false;
     }
   }
 
   Future<void> fetchWithdrawals() async {
     final repo = _repo;
-    if (repo == null) return;
+    if (repo == null || _isFetchingWithdrawals) return;
+    _isFetchingWithdrawals = true;
     try {
       final list = await repo.fetchWithdrawalRequests();
       if (list.isNotEmpty) withdrawalRequests.value = list;
     } catch (e) {
       debugPrint("Error fetching withdrawal requests: $e");
+    } finally {
+      _isFetchingWithdrawals = false;
     }
   }
 
   Future<void> fetchTrades() async {
+    if (_isFetchingTrades) return;
+    _isFetchingTrades = true;
     try {
       final tradeRepo = getIt<TradeRepository>();
       final list = await tradeRepo.getAllTrades();
@@ -193,6 +269,8 @@ class AdminDashboardController extends GetxController {
       recalculateCounts();
     } catch (e) {
       debugPrint("Error fetching trades: $e");
+    } finally {
+      _isFetchingTrades = false;
     }
   }
 

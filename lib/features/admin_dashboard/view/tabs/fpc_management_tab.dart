@@ -17,6 +17,12 @@ class _FpcManagementTabState extends State<FpcManagementTab> {
   final TextEditingController _searchController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    widget.controller.fetchPendingFpcs();
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();

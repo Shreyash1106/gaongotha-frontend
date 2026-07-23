@@ -17,6 +17,12 @@ class _AuditLogsTabState extends State<AuditLogsTab> {
   final TextEditingController _searchController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    widget.controller.fetchAuditLogs();
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
@@ -67,14 +73,20 @@ class _AuditLogsTabState extends State<AuditLogsTab> {
               );
             }
 
-            return ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              itemCount: list.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final log = list[index];
-                return _buildAuditLogCard(log);
+            return RefreshIndicator(
+              color: GoangotaColors.primary,
+              onRefresh: () async {
+                widget.controller.fetchAuditLogs();
               },
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                itemCount: list.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  final log = list[index];
+                  return _buildAuditLogCard(log);
+                },
+              ),
             );
           }),
         ),

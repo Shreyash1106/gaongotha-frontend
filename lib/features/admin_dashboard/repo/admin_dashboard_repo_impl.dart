@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../../../../utils/dependency_locator.dart';
 import '../../../../utils/networks/network_service.dart';
 import '../../../../utils/networks/end_point.dart';
@@ -120,23 +121,34 @@ class AdminDashboardRepoImpl implements AdminDashboardRepo {
 
   @override
   Future<List<RecentActivityModel>> fetchRecentActivities() async {
-    final response = await _networkService.getRequest(EndPoint.adminRecentActivitiesUrl);
-    if (response != null) {
-      List<dynamic> dataList = [];
-      if (response is Map<String, dynamic>) {
-        if (response['data'] is List) {
-          dataList = response['data'];
-        } else if (response['data'] is Map<String, dynamic> && response['data']['activities'] is List) {
-          dataList = response['data']['activities'];
-        } else if (response['activities'] is List) {
-          dataList = response['activities'];
-        } else if (response['recent_activities'] is List) {
-          dataList = response['recent_activities'];
+    try {
+      final response = await _networkService.getRequest(
+        EndPoint.adminRecentActivitiesUrl,
+        queryParameters: {
+          'page': 1,
+          'limit': 10,
+        },
+      );
+
+      if (response != null) {
+        List<dynamic> dataList = [];
+        if (response is Map<String, dynamic>) {
+          if (response['data'] is List) {
+            dataList = response['data'];
+          } else if (response['data'] is Map<String, dynamic> && response['data']['activities'] is List) {
+            dataList = response['data']['activities'];
+          } else if (response['activities'] is List) {
+            dataList = response['activities'];
+          } else if (response['recent_activities'] is List) {
+            dataList = response['recent_activities'];
+          }
+        } else if (response is List) {
+          dataList = response;
         }
-      } else if (response is List) {
-        dataList = response;
+        return dataList.map((item) => RecentActivityModel.fromJson(item as Map<String, dynamic>)).toList();
       }
-      return dataList.map((item) => RecentActivityModel.fromJson(item as Map<String, dynamic>)).toList();
+    } catch (e) {
+      debugPrint("Error in fetchRecentActivities repo: $e");
     }
     return [];
   }

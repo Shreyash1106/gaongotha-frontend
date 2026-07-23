@@ -135,33 +135,52 @@ class _TradeManagementTabState extends State<TradeManagementTab> {
               }
 
               if (list.isEmpty) {
-                return Center(
-                  child: Text(
-                    'No trades found',
-                    style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                return RefreshIndicator(
+                  color: GoangotaColors.primary,
+                  onRefresh: () async {
+                    widget.controller.fetchTrades();
+                  },
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    child: SizedBox(
+                      height: MediaQuery.of(context).size.height * 0.5,
+                      child: Center(
+                        child: Text(
+                          'No trades found',
+                          style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                        ),
+                      ),
+                    ),
                   ),
                 );
               }
 
-              return ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                itemCount: list.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final trade = list[index];
-                  return _buildTradeCard(trade);
+              return RefreshIndicator(
+                color: GoangotaColors.primary,
+                onRefresh: () async {
+                  widget.controller.fetchTrades();
                 },
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  itemCount: list.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final trade = list[index];
+                    return _buildTradeCard(trade);
+                  },
+                ),
               );
             }),
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.push(
+        onPressed: () async {
+          await Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const CreateTradeAdminScreen()),
           );
+          widget.controller.fetchTrades();
         },
         backgroundColor: GoangotaColors.primary,
         icon: const Icon(Icons.add, color: Colors.white),
@@ -213,8 +232,8 @@ class _TradeManagementTabState extends State<TradeManagementTab> {
 
     return InkWell(
       borderRadius: BorderRadius.circular(12),
-      onTap: () {
-        Navigator.push(
+      onTap: () async {
+        await Navigator.push(
           context,
           MaterialPageRoute(
             builder: (_) => TradeDetailScreen(
@@ -238,6 +257,7 @@ class _TradeManagementTabState extends State<TradeManagementTab> {
             ),
           ),
         );
+        widget.controller.fetchTrades();
       },
       child: Container(
         padding: const EdgeInsets.all(12),
