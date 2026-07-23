@@ -18,7 +18,7 @@ class WalletManagementTab extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Top Stats Row 1
-          Row(
+          Obx(() => Row(
             children: [
               Expanded(
                 child: Container(
@@ -27,17 +27,17 @@ class WalletManagementTab extends StatelessWidget {
                     color: const Color(0xFFF1F8E9),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         'Total Balance',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey),
                       ),
-                      SizedBox(height: 6),
+                      const SizedBox(height: 6),
                       Text(
-                        '₹98,76,540',
-                        style: TextStyle(
+                        controller.walletBalance.value,
+                        style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
                           color: Color(0xFF2E7D32),
@@ -55,17 +55,17 @@ class WalletManagementTab extends StatelessWidget {
                     color: const Color(0xFFFFF3E0),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         'Withdraw Requests',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey),
                       ),
-                      SizedBox(height: 6),
+                      const SizedBox(height: 6),
                       Text(
-                        '12',
-                        style: TextStyle(
+                        controller.withdrawalRequests.length.toString(),
+                        style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
                           color: Color(0xFFE65100),
@@ -76,11 +76,11 @@ class WalletManagementTab extends StatelessWidget {
                 ),
               ),
             ],
-          ),
+          )),
           const SizedBox(height: 12),
 
           // Top Stats Row 2
-          Row(
+          Obx(() => Row(
             children: [
               Expanded(
                 child: Container(
@@ -98,7 +98,7 @@ class WalletManagementTab extends StatelessWidget {
                       ),
                       SizedBox(height: 6),
                       Text(
-                        '₹25,42,300',
+                        '₹0',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
@@ -126,7 +126,7 @@ class WalletManagementTab extends StatelessWidget {
                       ),
                       SizedBox(height: 6),
                       Text(
-                        '₹15,67,820',
+                        '₹0',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
@@ -138,7 +138,7 @@ class WalletManagementTab extends StatelessWidget {
                 ),
               ),
             ],
-          ),
+          )),
           const SizedBox(height: 24),
 
           // Withdrawal Requests Section Header
@@ -169,16 +169,35 @@ class WalletManagementTab extends StatelessWidget {
           const SizedBox(height: 12),
 
           // Withdrawal Requests List
-          Obx(() => ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: controller.withdrawalRequests.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final item = controller.withdrawalRequests[index];
-              return _buildWithdrawalCard(item);
-            },
-          )),
+          Obx(() {
+            if (controller.withdrawalRequests.isEmpty) {
+              return Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: Center(
+                  child: Text(
+                    'No withdrawal requests found',
+                    style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                  ),
+                ),
+              );
+            }
+            return ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: controller.withdrawalRequests.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final item = controller.withdrawalRequests[index];
+                return _buildWithdrawalCard(item);
+              },
+            );
+          }),
           const SizedBox(height: 20),
         ],
       ),

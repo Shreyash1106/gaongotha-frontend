@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:mw_clothing_app/shared/theme/app_colors.dart';
 import 'package:mw_clothing_app/utils/networks/toast_services/toast_services.dart';
 
 class ReportsTab extends StatelessWidget {
   const ReportsTab({super.key});
+
+  String get _currentDateRange {
+    final now = DateTime.now();
+    final start = now.subtract(const Duration(days: 14));
+    return "${DateFormat('dd MMM yyyy').format(start)} - ${DateFormat('dd MMM yyyy').format(now)}";
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +39,7 @@ class ReportsTab extends StatelessWidget {
                           const Icon(Icons.calendar_today_outlined, size: 18, color: GoangotaColors.primary),
                           const SizedBox(width: 10),
                           Text(
-                            '01 Jul 2026 - 15 Jul 2026',
+                            _currentDateRange,
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,

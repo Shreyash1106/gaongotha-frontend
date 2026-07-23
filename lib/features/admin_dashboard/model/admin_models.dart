@@ -214,6 +214,18 @@ class MarketplaceProductAdminModel {
     required this.status,
     required this.imageUrl,
   });
+
+  factory MarketplaceProductAdminModel.fromJson(Map<String, dynamic> json) {
+    return MarketplaceProductAdminModel(
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? json['product_name']?.toString() ?? 'Product',
+      unitSpec: json['unit_spec']?.toString() ?? json['unit']?.toString() ?? '1 unit',
+      stock: int.tryParse(json['stock']?.toString() ?? '0') ?? 0,
+      price: double.tryParse(json['price']?.toString() ?? '0') ?? 0.0,
+      status: json['status']?.toString() ?? 'active',
+      imageUrl: json['image_url']?.toString() ?? json['image']?.toString() ?? '',
+    );
+  }
 }
 
 class AdminOrderModel {
@@ -232,6 +244,17 @@ class AdminOrderModel {
     required this.amount,
     required this.status,
   });
+
+  factory AdminOrderModel.fromJson(Map<String, dynamic> json) {
+    return AdminOrderModel(
+      id: json['id']?.toString() ?? '',
+      orderNo: json['order_no']?.toString() ?? json['order_number']?.toString() ?? json['id']?.toString() ?? '',
+      customerName: json['customer_name']?.toString() ?? json['user_name']?.toString() ?? 'Customer',
+      dateTime: json['date_time']?.toString() ?? json['created_at']?.toString() ?? 'N/A',
+      amount: double.tryParse(json['amount']?.toString() ?? json['total_price']?.toString() ?? '0') ?? 0.0,
+      status: json['status']?.toString() ?? 'pending',
+    );
+  }
 }
 
 class WithdrawalRequestModel {
@@ -250,6 +273,17 @@ class WithdrawalRequestModel {
     required this.amount,
     this.status = 'pending',
   });
+
+  factory WithdrawalRequestModel.fromJson(Map<String, dynamic> json) {
+    return WithdrawalRequestModel(
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? json['user_name']?.toString() ?? 'User',
+      requesterType: json['requester_type']?.toString() ?? json['role']?.toString() ?? 'farmer',
+      date: json['date']?.toString() ?? json['created_at']?.toString() ?? 'N/A',
+      amount: double.tryParse(json['amount']?.toString() ?? '0') ?? 0.0,
+      status: json['status']?.toString() ?? 'pending',
+    );
+  }
 }
 
 class AuditLogModel {
@@ -264,6 +298,15 @@ class AuditLogModel {
     required this.actionDescription,
     required this.dateTime,
   });
+
+  factory AuditLogModel.fromJson(Map<String, dynamic> json) {
+    return AuditLogModel(
+      id: json['id']?.toString() ?? '',
+      adminName: json['admin_name']?.toString() ?? json['user_name']?.toString() ?? 'Admin',
+      actionDescription: json['action_description']?.toString() ?? json['action']?.toString() ?? '',
+      dateTime: json['date_time']?.toString() ?? json['created_at']?.toString() ?? 'N/A',
+    );
+  }
 }
 
 class RecentActivityModel {
@@ -280,4 +323,14 @@ class RecentActivityModel {
     required this.timeText,
     required this.iconType,
   });
+
+  factory RecentActivityModel.fromJson(Map<String, dynamic> json) {
+    return RecentActivityModel(
+      id: json['id']?.toString() ?? '',
+      title: json['title']?.toString() ?? '',
+      subtitle: json['subtitle']?.toString() ?? json['description']?.toString() ?? '',
+      timeText: json['time_text']?.toString() ?? json['created_at']?.toString() ?? 'Recently',
+      iconType: json['icon_type']?.toString() ?? 'farmer_approved',
+    );
+  }
 }
