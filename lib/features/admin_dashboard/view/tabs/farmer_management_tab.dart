@@ -45,7 +45,7 @@ class _FarmerManagementTabState extends State<FarmerManagementTab> {
                       controller: _searchController,
                       onChanged: (val) => widget.controller.farmerMgmtSearchQuery.value = val,
                       decoration: const InputDecoration(
-                        hintText: 'Search farmer by name or mobile',
+                        hintText: 'Search user by name or mobile',
                         hintStyle: TextStyle(fontSize: 13, color: Colors.grey),
                         prefixIcon: Icon(Icons.search, size: 20, color: Colors.grey),
                         border: InputBorder.none,
@@ -74,9 +74,18 @@ class _FarmerManagementTabState extends State<FarmerManagementTab> {
             final filter = widget.controller.farmerMgmtStatusFilter.value;
             final allFarmers = widget.controller.farmerManagementList;
             final allCount = allFarmers.length;
-            final activeCount = allFarmers.where((f) => f.status.toLowerCase() == 'active').length;
-            final inactiveCount = allFarmers.where((f) => f.status.toLowerCase() == 'inactive').length;
-            final blockedCount = allFarmers.where((f) => f.status.toLowerCase() == 'blocked').length;
+            final activeCount = allFarmers.where((f) {
+              final s = f.status.toLowerCase();
+              return s == 'active' || s == 'approved';
+            }).length;
+            final inactiveCount = allFarmers.where((f) {
+              final s = f.status.toLowerCase();
+              return s == 'inactive' || s == 'pending';
+            }).length;
+            final blockedCount = allFarmers.where((f) {
+              final s = f.status.toLowerCase();
+              return s == 'blocked' || s == 'rejected';
+            }).length;
 
             return SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -105,7 +114,24 @@ class _FarmerManagementTabState extends State<FarmerManagementTab> {
               var list = widget.controller.farmerManagementList.toList();
 
               if (statusFilter != 'all') {
-                list = list.where((f) => f.status.toLowerCase() == statusFilter).toList();
+                if (statusFilter == 'active') {
+                  list = list.where((f) {
+                    final s = f.status.toLowerCase();
+                    return s == 'active' || s == 'approved';
+                  }).toList();
+                } else if (statusFilter == 'inactive') {
+                  list = list.where((f) {
+                    final s = f.status.toLowerCase();
+                    return s == 'inactive' || s == 'pending';
+                  }).toList();
+                } else if (statusFilter == 'blocked') {
+                  list = list.where((f) {
+                    final s = f.status.toLowerCase();
+                    return s == 'blocked' || s == 'rejected';
+                  }).toList();
+                } else {
+                  list = list.where((f) => f.status.toLowerCase() == statusFilter).toList();
+                }
               }
 
               if (query.isNotEmpty) {
@@ -119,7 +145,7 @@ class _FarmerManagementTabState extends State<FarmerManagementTab> {
               if (list.isEmpty) {
                 return Center(
                   child: Text(
-                    'No farmers found',
+                    'No users found',
                     style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
                   ),
                 );
@@ -137,17 +163,6 @@ class _FarmerManagementTabState extends State<FarmerManagementTab> {
             }),
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          _showAddFarmerDialog(context);
-        },
-        backgroundColor: GoangotaColors.primary,
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text(
-          'Add Farmer',
-          style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
-        ),
       ),
     );
   }
@@ -239,59 +254,6 @@ class _FarmerManagementTabState extends State<FarmerManagementTab> {
                 color: badgeTextColor,
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showAddFarmerDialog(BuildContext context) {
-    final nameCtrl = TextEditingController();
-    final villageCtrl = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Add Farmer', style: TextStyle(fontWeight: FontWeight.w700)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(labelText: 'Full Name'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: villageCtrl,
-              decoration: const InputDecoration(labelText: 'Village'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () {
-              if (nameCtrl.text.trim().isNotEmpty) {
-                widget.controller.farmerManagementList.add(
-                  PendingFarmerModel(
-                    id: DateTime.now().millisecondsSinceEpoch.toString(),
-                    fullName: nameCtrl.text.trim(),
-                    mobileNumber: '99999 88888',
-                    aadharNumber: 'XXXX XXXX 0000',
-                    dateOfBirth: '01 Jan 1990',
-                    village: villageCtrl.text.trim().isEmpty ? 'Kolhapur' : villageCtrl.text.trim(),
-                    category: 'Dairy Farming',
-                    experience: '5 Years',
-                    appliedDate: 'Today',
-                    status: 'active',
-                  ),
-                );
-              }
-              Navigator.pop(ctx);
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: GoangotaColors.primary),
-            child: const Text('Add', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),

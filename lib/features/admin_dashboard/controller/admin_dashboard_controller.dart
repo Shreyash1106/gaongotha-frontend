@@ -150,7 +150,6 @@ class AdminDashboardController extends GetxController {
     } catch (e) {
       debugPrint("Error fetching trades for admin: $e");
     }
-  }3701aa081ace6f
   }
 
   Future<void> fetchDashboardStats() async {
@@ -227,60 +226,67 @@ class AdminDashboardController extends GetxController {
     if (repo == null) return;
     isLoading.value = true;
     try {
-      final users = await repo.fetchFarmersAndFpc();
-      allUsers.value = users;
-      // Filter and map farmers
-      final farmers = users
-          .where((u) => u.farmer != null)
-          .map((u) => PendingFarmerModel(
-                id: u.farmer!.id,
-                userId: u.id,
-                fullName: u.fullName,
-                mobileNumber: u.mobile ?? 'N/A',
-                aadharNumber: u.farmer!.adharId ?? 'N/A',
-                dateOfBirth: 'N/A',
-                village: u.farmer!.address ?? 'N/A',
-                category: u.farmer!.farmType ?? 'Dairy Farming',
-                experience: '${u.farmer!.experienceYears ?? 0} Years',
-                appliedDate: u.createdAt != null && u.createdAt!.length >= 10
-                    ? u.createdAt!.substring(0, 10)
-                    : 'N/A',
-                status: u.farmer!.approvalStatus ?? u.status ?? 'active',
-                documentPhotos: u.farmer!.uploadAdharPhoto != null && u.farmer!.uploadAdharPhoto!.isNotEmpty
-                    ? [u.farmer!.uploadAdharPhoto!]
-                    : [],
-                profileImage: u.profileImage,
-              ))
-          .toList();
-      farmerManagementList.value = farmers;
+      final users = await repo.fetchAllUsers();
+      if (users.isNotEmpty) {
+        allUsers.value = users;
 
-      // Filter and map FPCs
-      final fpcs = users
-          .where((u) => u.fpc != null)
-          .map((u) => PendingFpcModel(
-                id: u.fpc!.id,
-                userId: u.id,
-                companyName: u.fpc!.companyName ?? 'FPC Company',
-                registrationNo: 'N/A',
-                gstNumber: u.fpc!.gstNumber ?? 'N/A',
-                contactPerson: u.fpc!.contactPerson ?? 'Contact Person',
-                mobileNumber: u.mobile ?? 'N/A',
-                email: u.email ?? 'N/A',
-                region: u.fpc!.operatingRegions ?? 'N/A',
-                categories: 'Organic Farming',
-                appliedDate: u.createdAt != null && u.createdAt!.length >= 10
-                    ? u.createdAt!.substring(0, 10)
-                    : 'N/A',
-                status: u.fpc!.approvalStatus ?? u.status ?? 'active',
-                logoUrl: u.profileImage,
-                farmerCount: 0,
-                tradeCount: 0,
-              ))
-          .toList();
-      fpcManagementList.value = fpcs;
+        final mappedUsers = users.map((u) {
+          String village = u.farmer?.address ?? 'N/A';
+          String category = u.farmer?.farmType ?? u.role?.name ?? 'User';
+          String experience = u.farmer?.experienceYears != null ? '${u.farmer!.experienceYears} Years' : 'N/A';
+          String status = (u.status ?? u.farmer?.approvalStatus ?? 'active').toLowerCase();
+
+          return PendingFarmerModel(
+            id: u.farmer?.id ?? u.id,
+            userId: u.id,
+            fullName: u.fullName,
+            mobileNumber: u.mobile ?? 'N/A',
+            aadharNumber: u.farmer?.adharId ?? 'N/A',
+            dateOfBirth: 'N/A',
+            village: village,
+            category: category,
+            experience: experience,
+            appliedDate: u.createdAt != null && u.createdAt!.length >= 10
+                ? u.createdAt!.substring(0, 10)
+                : 'N/A',
+            status: status,
+            documentPhotos: u.farmer?.uploadAdharPhoto != null && u.farmer!.uploadAdharPhoto!.isNotEmpty
+                ? [u.farmer!.uploadAdharPhoto!]
+                : [],
+            profileImage: u.profileImage,
+          );
+        }).toList();
+
+        farmerManagementList.value = mappedUsers;
+      } else {
+        final fallbackUsers = await repo.fetchFarmersAndFpc();
+        allUsers.value = fallbackUsers;
+        final farmers = fallbackUsers
+            .where((u) => u.farmer != null)
+            .map((u) => PendingFarmerModel(
+                  id: u.farmer!.id,
+                  userId: u.id,
+                  fullName: u.fullName,
+                  mobileNumber: u.mobile ?? 'N/A',
+                  aadharNumber: u.farmer!.adharId ?? 'N/A',
+                  dateOfBirth: 'N/A',
+                  village: u.farmer!.address ?? 'N/A',
+                  category: u.farmer!.farmType ?? 'Dairy Farming',
+                  experience: '${u.farmer!.experienceYears ?? 0} Years',
+                  appliedDate: u.createdAt != null && u.createdAt!.length >= 10
+                      ? u.createdAt!.substring(0, 10)
+                      : 'N/A',
+                  status: u.farmer!.approvalStatus ?? u.status ?? 'active',
+                  documentPhotos: u.farmer!.uploadAdharPhoto != null && u.farmer!.uploadAdharPhoto!.isNotEmpty
+                      ? [u.farmer!.uploadAdharPhoto!]
+                      : [],
+                  profileImage: u.profileImage,
+                ))
+            .toList();
+        farmerManagementList.value = farmers;
+      }
     } catch (e) {
-      String errMsg = DioExceptionHandler.instance.getErrorMessage(e);
-      ToastServices.error("Failed to load users", errMsg.replaceAll('Exception: ', ''));
+      debugPrint("Error fetching all users: $e");
     } finally {
       isLoading.value = false;
     }
