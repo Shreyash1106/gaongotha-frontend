@@ -14,6 +14,7 @@ import '../../../utils/widgets/app_network_image.dart';
 import '../controller/profile_controller.dart';
 import '../widget/profile_shimmer.dart';
 import '../../../utils/navigation/app_routes.dart';
+import '../../../utils/service/app_state_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -103,52 +104,32 @@ class _ViewModeBody extends StatelessWidget {
     return parts[0].isNotEmpty ? parts[0][0].toUpperCase() : 'U';
   }
 
-  void _showLanguageBottomSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 10),
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.all(16.0),
-                child: Text(
-                  'Select Language',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                title: const Text('English'),
-                trailing: const Icon(Icons.check, color: _accent),
-                onTap: () => Navigator.pop(context),
-              ),
-              ListTile(
-                title: const Text('मराठी (Marathi)'),
-                onTap: () => Navigator.pop(context),
-              ),
-              ListTile(
-                title: const Text('हिंदी (Hindi)'),
-                onTap: () => Navigator.pop(context),
-              ),
-            ],
-          ),
-        );
-      },
-    );
+  String _getCurrentLanguageName() {
+    final code = AppStateService.to().locale?.languageCode ?? 'en';
+    switch (code) {
+      case 'en':
+        return 'English';
+      case 'hi':
+        return 'Hindi';
+      case 'ta':
+        return 'Tamil';
+      case 'te':
+        return 'Telugu';
+      case 'kn':
+        return 'Kannada';
+      case 'ml':
+        return 'Malayalam';
+      case 'mr':
+        return 'Marathi';
+      case 'bn':
+        return 'Bengali';
+      case 'gu':
+        return 'Gujarati';
+      case 'pa':
+        return 'Punjabi';
+      default:
+        return 'English';
+    }
   }
 
   void _showFeatureUnderDevelopment(BuildContext context, String feature) {
@@ -425,16 +406,19 @@ class _ViewModeBody extends StatelessWidget {
             title: 'Language',
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
-              children: const [
+              children: [
                 Text(
-                  'English',
-                  style: TextStyle(color: Colors.grey, fontSize: 14),
+                  _getCurrentLanguageName(),
+                  style: const TextStyle(color: Colors.grey, fontSize: 14),
                 ),
-                SizedBox(width: 4),
-                Icon(Icons.chevron_right, color: Colors.grey, size: 20),
+                const SizedBox(width: 4),
+                const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
               ],
             ),
-            onTap: () => _showLanguageBottomSheet(context),
+            onTap: () async {
+              await context.push(AppRoutes.language);
+              controller.update();
+            },
           ),
           _buildListItem(
             context: context,
