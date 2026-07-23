@@ -19,6 +19,12 @@ class _TradeManagementTabState extends State<TradeManagementTab> {
   final TextEditingController _searchController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    widget.controller.fetchTrades();
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();

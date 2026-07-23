@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'dart:io';
 import '../model/admin_user_model.dart';
 import '../model/admin_models.dart';
 import '../repo/admin_dashboard_repo.dart';
@@ -192,6 +193,12 @@ class AdminDashboardController extends GetxController {
     try {
       final tradeRepo = getIt<TradeRepository>();
       final list = await tradeRepo.getAllTrades();
+      
+      debugPrint("FETCHED TRADES: ${list.length} trades found.");
+      for (var trade in list) {
+        debugPrint("TRADE LOG -> ID: ${trade.id}, Title: ${trade.title}, FPC: ${trade.fpcName}, FPC ID: ${trade.fpcId}, Lot: ${trade.lotIdentifier}, Status: ${trade.tradeStatus}, json: ${trade.toJson()}");
+      }
+
       tradesList.value = list.map((trade) {
         return TradeManagementModel(
           id: trade.id,
