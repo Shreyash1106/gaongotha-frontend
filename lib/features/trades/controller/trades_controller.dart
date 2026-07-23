@@ -291,6 +291,7 @@ class TradesController extends GetxController {
     if (repo == null || tradeId.isEmpty) return null;
     try {
       isLoadingDetailTrade.value = true;
+      update();
       final t = await repo!.getTradeById(tradeId);
       activeDetailTrade.value = t;
       final idx = allTrades.indexWhere((item) => item.id == t.id);
@@ -303,6 +304,7 @@ class TradesController extends GetxController {
       return null;
     } finally {
       isLoadingDetailTrade.value = false;
+      update();
     }
   }
 

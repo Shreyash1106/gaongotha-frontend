@@ -226,7 +226,7 @@ class TradeModel {
       fpcId: json['fpc_id']?.toString(),
       fpcName: json['fpc_name']?.toString() ?? (json['fpc'] is Map ? json['fpc']['name']?.toString() : null),
       location: parsedLocation,
-      lotIdentifier: json['lot_identifier']?.toString() ?? '',
+      lotIdentifier: json['lot_identifier']?.toString() ?? json['trade_code']?.toString() ?? '',
       productionType: json['production_type']?.toString() ?? 'Standard',
       breedOrVariety: json['breed_or_variety']?.toString() ?? 'Standard',
       feedType: json['feed_type']?.toString() ?? 'Natural',

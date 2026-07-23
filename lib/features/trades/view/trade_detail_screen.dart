@@ -158,7 +158,6 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final trade = _getEffectiveTrade(Get.isRegistered<TradesController>() ? Get.find<TradesController>() : Get.put(TradesController()));
     final storage = GetStorage();
     final userType = (storage.read(LocalStorageKeyStrings.userType) ?? storage.read('userType') ?? '').toString().toLowerCase();
     final roleName = (storage.read('role_name') ?? storage.read('roleName') ?? '').toString().toLowerCase();
@@ -169,6 +168,7 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
     return GetBuilder<TradesController>(
       init: Get.isRegistered<TradesController>() ? Get.find<TradesController>() : TradesController(),
       builder: (controller) {
+        final trade = _getEffectiveTrade(controller);
         return Scaffold(
           backgroundColor: const Color(0xFFF6F8FA),
           body: Stack(

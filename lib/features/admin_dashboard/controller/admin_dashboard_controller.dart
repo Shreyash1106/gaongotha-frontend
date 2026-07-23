@@ -231,9 +231,36 @@ class AdminDashboardController extends GetxController {
         allUsers.value = users;
 
         final mappedUsers = users.map((u) {
-          String village = u.farmer?.address ?? 'N/A';
-          String category = u.farmer?.farmType ?? u.role?.name ?? 'User';
-          String experience = u.farmer?.experienceYears != null ? '${u.farmer!.experienceYears} Years' : 'N/A';
+          String village = 'N/A';
+          if (u.farmer?.address != null && u.farmer!.address!.isNotEmpty) {
+            village = u.farmer!.address!;
+          } else if (u.fpc?.operatingRegions != null && u.fpc!.operatingRegions!.isNotEmpty) {
+            village = u.fpc!.operatingRegions!;
+          } else if (u.mobile != null && u.mobile!.isNotEmpty) {
+            village = u.mobile!;
+          }
+
+          String userRole = 'User';
+          if (u.role?.name != null && u.role!.name.isNotEmpty) {
+            userRole = u.role!.name;
+          } else if (u.farmer != null) {
+            userRole = 'Farmer';
+          } else if (u.fpc != null) {
+            userRole = 'FPC';
+          }
+
+          final roleUpper = userRole.toUpperCase();
+          if (roleUpper == 'FARMER') userRole = 'Farmer';
+          else if (roleUpper == 'FPC') userRole = 'FPC';
+          else if (roleUpper == 'ADMIN') userRole = 'Admin';
+          else if (roleUpper == 'BUYER') userRole = 'Buyer';
+          else if (roleUpper == 'USER') userRole = 'User';
+
+          String category = 'Role: $userRole';
+          if (u.farmer?.farmType != null && u.farmer!.farmType!.isNotEmpty) {
+            category = 'Role: $userRole • ${u.farmer!.farmType}';
+          }
+
           String status = (u.status ?? u.farmer?.approvalStatus ?? 'active').toLowerCase();
 
           return PendingFarmerModel(
@@ -245,7 +272,7 @@ class AdminDashboardController extends GetxController {
             dateOfBirth: 'N/A',
             village: village,
             category: category,
-            experience: experience,
+            experience: u.farmer?.experienceYears != null ? '${u.farmer!.experienceYears} Years' : 'N/A',
             appliedDate: u.createdAt != null && u.createdAt!.length >= 10
                 ? u.createdAt!.substring(0, 10)
                 : 'N/A',
@@ -483,29 +510,49 @@ class AdminDashboardController extends GetxController {
     }
   }
 
-  void addTrade(TradeManagementModel trade) {
-    tradesList.insert(0, trade);
-    runningTradesCount.value++;
-    auditLogs.insert(
-      0,
-      AuditLogModel(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        adminName: 'Admin (You)',
-        actionDescription: 'Created new trade: ${trade.title}',
-        dateTime: 'Just now',
-      ),
-    );
-    recentActivities.insert(
-      0,
-      RecentActivityModel(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        title: 'New trade created',
-        subtitle: '${trade.title} - ${trade.batchOrSeason}',
-        timeText: 'Just now',
-        iconType: 'trade_created',
-      ),
-    );
-    ToastServices.success("Trade Created", "${trade.title} published successfully.");
+  Future<void> addTrade(TradeManagementModel trade, {Map<String, dynamic>? rawPayload}) async {
+    try {
+      final tradeRepo = getIt<TradeRepository>();
+      final payload = rawPayload ?? {
+        'title': trade.title,
+        'production_type': trade.category,
+        'quantity': double.tryParse(trade.quantity.split(' ').first) ?? 100,
+        'unit': trade.quantity.contains(' ') ? trade.quantity.split(' ').last : 'kg',
+        'estimated_market_price': double.tryParse(trade.price.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 500,
+        'location': trade.location,
+        'lot_identifier': trade.batchOrSeason,
+        'trade_status': 'OPEN',
+      };
+
+      await tradeRepo.createTrade(payload);
+
+      tradesList.insert(0, trade);
+      runningTradesCount.value++;
+      auditLogs.insert(
+        0,
+        AuditLogModel(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          adminName: 'Admin (You)',
+          actionDescription: 'Created new trade: ${trade.title}',
+          dateTime: 'Just now',
+        ),
+      );
+      recentActivities.insert(
+        0,
+        RecentActivityModel(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          title: 'New trade created',
+          subtitle: '${trade.title} - ${trade.batchOrSeason}',
+          timeText: 'Just now',
+          iconType: 'trade_created',
+        ),
+      );
+      ToastServices.success("Trade Created", "${trade.title} published successfully.");
+      fetchTrades();
+    } catch (e) {
+      String errMsg = DioExceptionHandler.instance.getErrorMessage(e);
+      ToastServices.error("Failed to Create Trade", errMsg.replaceAll('Exception: ', ''));
+    }
   }
 
   void addProduct(MarketplaceProductAdminModel product) {

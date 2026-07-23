@@ -205,26 +205,41 @@ class _CreateTradeAdminScreenState extends State<CreateTradeAdminScreen> {
               width: double.infinity,
               height: 50,
               child: ElevatedButton(
-                onPressed: () {
+                onPressed: () async {
                   final name = _tradeNameController.text.trim();
                   if (name.isEmpty) return;
 
-                  controller.addTrade(
+                  final qty = double.tryParse(_quantityController.text.trim()) ?? 0;
+                  final price = double.tryParse(_priceController.text.trim()) ?? 0;
+
+                  await controller.addTrade(
                     TradeManagementModel(
                       id: DateTime.now().millisecondsSinceEpoch.toString(),
                       title: name,
-                      batchOrSeason: 'Batch ${DateTime.now().second}',
-                      fpcName: _selectedFpc ?? 'Green Earth FPC',
+                      batchOrSeason: 'Batch #${DateTime.now().second}',
+                      fpcName: _selectedFpc ?? 'FPC',
                       status: 'open',
                       bookedPercentage: 0,
                       category: _selectedCategory ?? 'General',
                       location: _selectedLocation ?? 'Kolhapur',
-                      quantity: '${_quantityController.text.trim()} $_selectedUnit',
-                      price: '₹${_priceController.text.trim()}/$_selectedUnit',
+                      quantity: '$qty ${_selectedUnit ?? "kg"}',
+                      price: '₹$price/${_selectedUnit ?? "kg"}',
                       imageUrl: '',
                     ),
+                    rawPayload: {
+                      'title': name,
+                      'production_type': _selectedCategory ?? 'General',
+                      'quantity': qty,
+                      'unit': _selectedUnit ?? 'kg',
+                      'estimated_market_price': price,
+                      'location': _selectedLocation ?? 'Kolhapur',
+                      'lot_identifier': 'Batch #${DateTime.now().second}',
+                      'trade_status': 'OPEN',
+                    },
                   );
-                  Navigator.pop(context);
+                  if (context.mounted) {
+                    Navigator.pop(context);
+                  }
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: GoangotaColors.primary,

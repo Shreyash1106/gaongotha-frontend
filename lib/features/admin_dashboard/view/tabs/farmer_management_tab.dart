@@ -228,14 +228,19 @@ class _FarmerManagementTabState extends State<FarmerManagementTab> {
                     color: GoangotaColors.text,
                   ),
                 ),
+                if (farmer.village.isNotEmpty && farmer.village != 'N/A')
+                  Text(
+                    farmer.village,
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  ),
                 const SizedBox(height: 2),
                 Text(
-                  farmer.village,
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                ),
-                Text(
-                  farmer.category,
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  farmer.category.startsWith('Role:') ? farmer.category : 'Role: ${farmer.category}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: GoangotaColors.primary,
+                  ),
                 ),
               ],
             ),
