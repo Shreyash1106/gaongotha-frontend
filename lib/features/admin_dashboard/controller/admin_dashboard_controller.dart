@@ -25,6 +25,7 @@ class AdminDashboardController extends GetxController {
 
   final RxString fpcMgmtSearchQuery = ''.obs;
   final RxString tradeMgmtSearchQuery = ''.obs;
+  final RxString tradeMgmtStatusFilter = 'all'.obs; // 'all', 'running', 'open', 'completed'
   final RxString marketplaceSearchQuery = ''.obs;
   final RxString orderSearchQuery = ''.obs;
   final RxString orderStatusFilter = 'all'.obs; // 'all', 'pending', 'processing'
@@ -200,11 +201,47 @@ class AdminDashboardController extends GetxController {
       }
 
       tradesList.value = list.map((trade) {
+        // Resolve FPC Name from FPC management list or user list
+        String resolvedFpcName = trade.fpcName ?? 'N/A';
+        if (resolvedFpcName == 'N/A' || resolvedFpcName.trim().isEmpty) {
+          final matchedFpc = fpcManagementList.firstWhereOrNull(
+            (f) => f.id == trade.fpcId || f.userId == trade.fpcId || f.userId == trade.createdBy
+          );
+          if (matchedFpc != null) {
+            resolvedFpcName = matchedFpc.companyName;
+          } else {
+            final matchedUser = allUsers.firstWhereOrNull(
+              (u) => u.id == trade.createdBy || u.id == trade.fpcId || u.fpc?.id == trade.fpcId
+            );
+            if (matchedUser != null && matchedUser.fpc != null) {
+              resolvedFpcName = matchedUser.fpc!.companyName ?? 'N/A';
+            }
+          }
+        }
+
+        // Clean FPC name prefix if present
+        if (resolvedFpcName.startsWith('FPC:')) {
+          resolvedFpcName = resolvedFpcName.replaceFirst('FPC:', '').trim();
+        }
+
+        // Format batch/season label nicely
+        String batchSeason = 'Batch N/A';
+        if (trade.lotIdentifier.isNotEmpty) {
+          final isCrop = trade.productionType.toLowerCase().contains('crop') ||
+              trade.title.toLowerCase().contains('crop') ||
+              trade.title.toLowerCase().contains('turmeric') ||
+              trade.title.toLowerCase().contains('wheat') ||
+              trade.title.toLowerCase().contains('rice') ||
+              trade.title.toLowerCase().contains('banana') ||
+              trade.title.toLowerCase().contains('watermelon');
+          batchSeason = isCrop ? 'Season ${trade.lotIdentifier}' : 'Batch ${trade.lotIdentifier}';
+        }
+
         return TradeManagementModel(
           id: trade.id,
           title: trade.title,
-          batchOrSeason: trade.lotIdentifier.isNotEmpty ? trade.lotIdentifier : 'N/A',
-          fpcName: trade.fpcName ?? 'N/A',
+          batchOrSeason: batchSeason,
+          fpcName: resolvedFpcName,
           status: trade.tradeStatus.toLowerCase(),
           bookedPercentage: trade.bookingPercentage * 100,
           category: trade.productionType.isNotEmpty ? trade.productionType : 'N/A',

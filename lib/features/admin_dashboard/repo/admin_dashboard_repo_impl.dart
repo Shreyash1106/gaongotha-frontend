@@ -42,8 +42,13 @@ class AdminDashboardRepoImpl implements AdminDashboardRepo {
       EndPoint.adminDashboardStatsUrl,
     );
 
-    if (response != null && response['success'] == true) {
-      return (response['data'] as Map<String, dynamic>?) ?? {};
+    if (response != null) {
+      if (response is Map<String, dynamic>) {
+        if (response['success'] == true && response['data'] is Map<String, dynamic>) {
+          return response['data'] as Map<String, dynamic>;
+        }
+        return response;
+      }
     }
     throw Exception(response?['message'] ?? 'Failed to fetch dashboard stats');
   }
