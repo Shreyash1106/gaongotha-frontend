@@ -17,6 +17,12 @@ class _FarmerManagementTabState extends State<FarmerManagementTab> {
   final TextEditingController _searchController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    widget.controller.fetchUsers();
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
@@ -143,22 +149,40 @@ class _FarmerManagementTabState extends State<FarmerManagementTab> {
               }
 
               if (list.isEmpty) {
-                return Center(
-                  child: Text(
-                    'No users found',
-                    style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                return RefreshIndicator(
+                  color: GoangotaColors.primary,
+                  onRefresh: () async {
+                    widget.controller.fetchUsers();
+                  },
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    child: SizedBox(
+                      height: MediaQuery.of(context).size.height * 0.5,
+                      child: Center(
+                        child: Text(
+                          'No users found',
+                          style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                        ),
+                      ),
+                    ),
                   ),
                 );
               }
 
-              return ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                itemCount: list.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final farmer = list[index];
-                  return _buildFarmerMgmtCard(farmer);
+              return RefreshIndicator(
+                color: GoangotaColors.primary,
+                onRefresh: () async {
+                  widget.controller.fetchUsers();
                 },
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  itemCount: list.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final farmer = list[index];
+                    return _buildFarmerMgmtCard(farmer);
+                  },
+                ),
               );
             }),
           ),

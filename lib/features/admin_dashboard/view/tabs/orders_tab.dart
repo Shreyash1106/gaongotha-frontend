@@ -17,6 +17,12 @@ class _OrdersTabState extends State<OrdersTab> {
   final TextEditingController _searchController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    widget.controller.fetchOrders();
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
@@ -111,14 +117,20 @@ class _OrdersTabState extends State<OrdersTab> {
               );
             }
 
-            return ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              itemCount: list.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final order = list[index];
-                return _buildOrderCard(order);
+            return RefreshIndicator(
+              color: GoangotaColors.primary,
+              onRefresh: () async {
+                widget.controller.fetchOrders();
               },
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                itemCount: list.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  final order = list[index];
+                  return _buildOrderCard(order);
+                },
+              ),
             );
           }),
         ),

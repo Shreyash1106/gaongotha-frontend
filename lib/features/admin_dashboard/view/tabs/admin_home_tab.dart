@@ -29,13 +29,13 @@ class AdminHomeTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      controller.fetchDashboardStats();
-      controller.fetchRecentActivities();
-    });
-
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
+    return RefreshIndicator(
+      color: GoangotaColors.primary,
+      onRefresh: () async {
+        controller.refreshCurrentTab();
+      },
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,6 +224,7 @@ class AdminHomeTab extends StatelessWidget {
           const SizedBox(height: 20),
         ],
       ),
+    ),
     );
   }
 

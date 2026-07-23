@@ -17,6 +17,12 @@ class _MarketplaceProductsTabState extends State<MarketplaceProductsTab> {
   final TextEditingController _searchController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    widget.controller.fetchProducts();
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
@@ -86,14 +92,20 @@ class _MarketplaceProductsTabState extends State<MarketplaceProductsTab> {
                 );
               }
 
-              return ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                itemCount: list.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final product = list[index];
-                  return _buildProductCard(product);
+              return RefreshIndicator(
+                color: GoangotaColors.primary,
+                onRefresh: () async {
+                  widget.controller.fetchProducts();
                 },
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  itemCount: list.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final product = list[index];
+                    return _buildProductCard(product);
+                  },
+                ),
               );
             }),
           ),

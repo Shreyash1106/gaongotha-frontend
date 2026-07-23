@@ -11,8 +11,13 @@ class WalletManagementTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
+    return RefreshIndicator(
+      color: GoangotaColors.primary,
+      onRefresh: () async {
+        controller.fetchWithdrawals();
+      },
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -201,6 +206,7 @@ class WalletManagementTab extends StatelessWidget {
           const SizedBox(height: 20),
         ],
       ),
+    ),
     );
   }
 
