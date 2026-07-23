@@ -32,15 +32,16 @@ class AdminDashboardController extends GetxController {
   final RxString auditSearchQuery = ''.obs;
 
   final RxBool isLoading = false.obs;
+  final RxBool isLoadingStats = false.obs;
 
   // Summary Metrics (Dashboard Screen 2)
   final RxInt pendingFarmersCount = 0.obs;
   final RxInt pendingFpcCount = 0.obs;
-  final RxInt runningTradesCount = 132.obs;
-  final RxInt marketplaceOrdersCount = 245.obs;
-  final RxString todaysRevenue = '12.45L'.obs;
-  final RxString walletBalance = '98.76L'.obs;
-  final RxInt supportTicketsCount = 7.obs;
+  final RxInt runningTradesCount = 0.obs;
+  final RxInt marketplaceOrdersCount = 0.obs;
+  final RxString todaysRevenue = '0.00L'.obs;
+  final RxString walletBalance = '0.00L'.obs;
+  final RxInt supportTicketsCount = 0.obs;
 
   // Lists
   final RxList<PendingFarmerModel> pendingFarmers = <PendingFarmerModel>[].obs;
@@ -261,6 +262,7 @@ class AdminDashboardController extends GetxController {
   Future<void> fetchDashboardStats() async {
     final repo = _repo;
     if (repo == null) return;
+    isLoadingStats.value = true;
     try {
       final stats = await repo.fetchDashboardStats();
       if (stats.containsKey('pending_farmers') && stats['pending_farmers'] != null) {
@@ -277,6 +279,8 @@ class AdminDashboardController extends GetxController {
       }
     } catch (e) {
       // Fall back gracefully to existing counts if offline
+    } finally {
+      isLoadingStats.value = false;
     }
   }
 

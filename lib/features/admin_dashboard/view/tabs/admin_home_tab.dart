@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:mw_clothing_app/shared/theme/app_colors.dart';
 import 'package:mw_clothing_app/features/admin_dashboard/controller/admin_dashboard_controller.dart';
 import 'package:mw_clothing_app/features/admin_dashboard/model/admin_models.dart';
+import 'package:mw_clothing_app/utils/widgets/loader/skeletons.dart';
 
 class AdminHomeTab extends StatelessWidget {
   final AdminDashboardController controller;
@@ -108,6 +109,7 @@ class AdminHomeTab extends StatelessWidget {
                   valueColor: const Color(0xFFE53935),
                   bgColor: const Color(0xFFFFEBEE),
                   onTap: () => onNavigateTab(1),
+                  isLoading: controller.isLoadingStats.value,
                 ),
               ),
               const SizedBox(width: 12),
@@ -118,6 +120,7 @@ class AdminHomeTab extends StatelessWidget {
                   valueColor: const Color(0xFF1E88E5),
                   bgColor: const Color(0xFFE3F2FD),
                   onTap: () => onNavigateTab(1),
+                  isLoading: controller.isLoadingStats.value,
                 ),
               ),
             ],
@@ -134,6 +137,7 @@ class AdminHomeTab extends StatelessWidget {
                   valueColor: const Color(0xFF2E7D32),
                   bgColor: const Color(0xFFE8F5E9),
                   onTap: () => onNavigateTab(4),
+                  isLoading: controller.isLoadingStats.value,
                 ),
               ),
               const SizedBox(width: 12),
@@ -144,6 +148,7 @@ class AdminHomeTab extends StatelessWidget {
                   valueColor: const Color(0xFFE65100),
                   bgColor: const Color(0xFFFFF3E0),
                   onTap: () => onNavigateTab(6),
+                  isLoading: controller.isLoadingStats.value,
                 ),
               ),
             ],
@@ -201,9 +206,10 @@ class AdminHomeTab extends StatelessWidget {
     required Color bgColor,
     double fontSize = 24,
     VoidCallback? onTap,
+    bool isLoading = false,
   }) {
     return InkWell(
-      onTap: onTap,
+      onTap: isLoading ? null : onTap,
       borderRadius: BorderRadius.circular(14),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -214,14 +220,23 @@ class AdminHomeTab extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: fontSize,
-                fontWeight: FontWeight.w800,
-                color: valueColor,
-              ),
-            ),
+            isLoading
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4.0),
+                    child: ShimmerSkeleton(
+                      width: 50,
+                      height: fontSize - 4,
+                      radius: 4,
+                    ),
+                  )
+                : Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: fontSize,
+                      fontWeight: FontWeight.w800,
+                      color: valueColor,
+                    ),
+                  ),
             const SizedBox(height: 6),
             Text(
               title,
