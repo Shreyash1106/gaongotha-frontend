@@ -2,6 +2,7 @@ import 'package:mw_clothing_app/utils/constants/app_colors.dart';
 import 'package:mw_clothing_app/utils/extension/sized_box_extension.dart';
 import 'package:mw_clothing_app/utils/widgets/buttons/primary_elevated_button.dart';
 import 'package:mw_clothing_app/utils/widgets/parent_bg_widget.dart';
+import '../../../core/extensions/context_extension.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -64,7 +65,7 @@ class OtpVerificationScreen extends StatelessWidget {
                                 ),
                                 30.height,
                                 Text(
-                                  "Verify OTP",
+                                  context.l10n.verifyOtp,
                                   textAlign: TextAlign.center,
                                   style: Theme.of(context).textTheme.bodyMedium
                                       ?.copyWith(
@@ -74,7 +75,7 @@ class OtpVerificationScreen extends StatelessWidget {
                                 ),
                                 15.height,
                                 Text(
-                                  "We've sent a 6-digit verification\ncode to +91 $phoneNumber",
+                                  "${context.l10n.otpSentTo}+91 $phoneNumber",
                                   textAlign: TextAlign.center,
                                   style: Theme.of(context).textTheme.bodyMedium
                                       ?.copyWith(
@@ -167,7 +168,7 @@ class OtpVerificationScreen extends StatelessWidget {
                                   ),
                                 30.height,
                                 Text(
-                                  "Didn't receive the code?",
+                                  context.l10n.didntReceiveCode,
                                   style: Theme.of(context).textTheme.bodyMedium
                                       ?.copyWith(
                                         fontSize: 14,
@@ -184,7 +185,7 @@ class OtpVerificationScreen extends StatelessWidget {
                                           );
                                         },
                                         child: Text(
-                                          "Resend Code",
+                                          context.l10n.resendCode,
                                           style: Theme.of(context)
                                               .textTheme
                                               .bodyMedium
@@ -243,7 +244,7 @@ class OtpVerificationScreen extends StatelessWidget {
                                     buttonColor: AppColors.themePink,
                                     label: controller.isLoading
                                         ? ""
-                                        : "Verify & Continue",
+                                        : context.l10n.verifyContinue,
                                     suffixIcon: controller.isLoading
                                         ? const SizedBox(
                                             height: 20,
@@ -279,7 +280,7 @@ class OtpVerificationScreen extends StatelessWidget {
                                       ),
                                       5.width,
                                       Text(
-                                        "SECURE VERIFICATION PORTAL",
+                                        context.l10n.secureVerification,
                                         style: Theme.of(context)
                                             .textTheme
                                             .bodyMedium

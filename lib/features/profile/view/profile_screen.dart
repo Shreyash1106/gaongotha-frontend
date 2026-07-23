@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/extensions/context_extension.dart';
 
 import '../../../utils/constants/app_colors.dart';
 import '../../../utils/extension/sized_box_extension.dart';
@@ -51,7 +52,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         id: ProfileController.editModeId,
         builder: (ctrl) {
           return ParentBgWidget(
-            title: ctrl.isEditing ? 'Edit Profile' : '',
+            title: ctrl.isEditing ? context.l10n.editProfile : '',
             showBackArrow: ctrl.isEditing,
             onBackPressed: ctrl.isEditing ? _onCancelEdit : null,
             child: GetBuilder<ProfileController>(
@@ -159,10 +160,10 @@ class _ViewModeBody extends StatelessWidget {
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'This feature will be available in the next release.',
+                Text(
+                  context.l10n.underDevelopment,
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey, fontSize: 14),
+                  style: const TextStyle(color: Colors.grey, fontSize: 14),
                 ),
                 const SizedBox(height: 24),
                 SizedBox(
@@ -176,7 +177,7 @@ class _ViewModeBody extends StatelessWidget {
                       ),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
-                    child: const Text('Okay', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    child: Text(context.l10n.okay, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                   ),
                 ),
               ],
@@ -310,7 +311,7 @@ class _ViewModeBody extends StatelessWidget {
                 child: _buildStatCard(
                   context,
                   controller.activeTradesCount.toString(),
-                  'Active trades',
+                  context.l10n.activeTrades,
                 ),
               ),
               const SizedBox(width: 12),
@@ -318,7 +319,7 @@ class _ViewModeBody extends StatelessWidget {
                 child: _buildStatCard(
                   context,
                   controller.completedTradesCount.toString(),
-                  'Completed',
+                  context.l10n.completedTrades,
                 ),
               ),
               const SizedBox(width: 12),
@@ -326,7 +327,7 @@ class _ViewModeBody extends StatelessWidget {
                 child: _buildStatCard(
                   context,
                   controller.memberSince,
-                  'Member since',
+                  context.l10n.memberSince,
                 ),
               ),
             ],
@@ -346,9 +347,9 @@ class _ViewModeBody extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Wallet balance',
-                      style: TextStyle(
+                    Text(
+                      context.l10n.walletBalance,
+                      style: const TextStyle(
                         fontSize: 12,
                         color: Color(0xFF15803D),
                         fontWeight: FontWeight.w500,
@@ -366,10 +367,10 @@ class _ViewModeBody extends StatelessWidget {
                   ],
                 ),
                 InkWell(
-                  onTap: () => _showFeatureUnderDevelopment(context, 'Wallet'),
-                  child: const Text(
-                    'View wallet ›',
-                    style: TextStyle(
+                  onTap: () => _showFeatureUnderDevelopment(context, context.l10n.walletBalance),
+                  child: Text(
+                    "${context.l10n.viewWallet} ›",
+                    style: const TextStyle(
                       fontSize: 14,
                       color: Color(0xFF15803D),
                       fontWeight: FontWeight.bold,
@@ -385,25 +386,25 @@ class _ViewModeBody extends StatelessWidget {
           _buildListItem(
             context: context,
             icon: Icons.shopping_bag_outlined,
-            title: 'My orders',
+            title: context.l10n.myOrders,
             onTap: () {
               if (controller.userRole == 'BUYER') {
                 context.push(AuthRoutes.orderHistory);
               } else {
-                _showFeatureUnderDevelopment(context, 'My orders');
+                _showFeatureUnderDevelopment(context, context.l10n.myOrders);
               }
             },
           ),
           _buildListItem(
             context: context,
             icon: Icons.person_outline,
-            title: 'Personal details',
+            title: context.l10n.personalDetails,
             onTap: onEditTap,
           ),
           _buildListItem(
             context: context,
             icon: Icons.language,
-            title: 'Language',
+            title: context.l10n.language,
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -423,43 +424,43 @@ class _ViewModeBody extends StatelessWidget {
           _buildListItem(
             context: context,
             icon: Icons.account_balance_outlined,
-            title: 'Bank accounts',
-            onTap: () => _showFeatureUnderDevelopment(context, 'Bank accounts'),
+            title: context.l10n.bankAccounts,
+            onTap: () => _showFeatureUnderDevelopment(context, context.l10n.bankAccounts),
           ),
           _buildListItem(
             context: context,
             icon: Icons.people_outline,
-            title: 'Nominee details',
-            onTap: () => _showFeatureUnderDevelopment(context, 'Nominee details'),
+            title: context.l10n.nomineeDetails,
+            onTap: () => _showFeatureUnderDevelopment(context, context.l10n.nomineeDetails),
           ),
           _buildListItem(
             context: context,
             icon: Icons.assignment_outlined,
-            title: 'KYC & documents',
-            onTap: () => _showFeatureUnderDevelopment(context, 'KYC & documents'),
+            title: context.l10n.kycDocuments,
+            onTap: () => _showFeatureUnderDevelopment(context, context.l10n.kycDocuments),
           ),
           _buildListItem(
             context: context,
             icon: Icons.notifications_none_outlined,
-            title: 'Notifications',
+            title: context.l10n.notifications,
             onTap: () => context.push(AuthRoutes.notification),
           ),
           _buildListItem(
             context: context,
             icon: Icons.help_outline,
-            title: 'Help & support',
-            onTap: () => _showFeatureUnderDevelopment(context, 'Help & support'),
+            title: context.l10n.helpSupport,
+            onTap: () => _showFeatureUnderDevelopment(context, context.l10n.helpSupport),
           ),
           _buildListItem(
             context: context,
             icon: Icons.description_outlined,
-            title: 'Terms & privacy',
-            onTap: () => _showFeatureUnderDevelopment(context, 'Terms & privacy'),
+            title: context.l10n.termsPrivacy,
+            onTap: () => _showFeatureUnderDevelopment(context, context.l10n.termsPrivacy),
           ),
           _buildListItem(
             context: context,
             icon: Icons.logout,
-            title: 'Log out',
+            title: context.l10n.logOut,
             iconColor: Colors.red,
             textColor: Colors.red,
             showChevron: false,

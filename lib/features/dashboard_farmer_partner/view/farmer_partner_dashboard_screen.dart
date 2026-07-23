@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import '../../../../core/extensions/context_extension.dart';
 import '../../../../utils/navigation/app_routes.dart';
 import '../../../../utils/navigation/route_manager.dart';
 import '../../../../utils/widgets/exit_confirmation_wrapper.dart';
@@ -25,7 +26,7 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
               child: Column(
                 children: [
                   _buildHeader(context),
-                  Obx(() => _buildMetricsBar(controller)),
+                  Obx(() => _buildMetricsBar(context, controller)),
                   _buildFilterTabs(controller),
                   Expanded(
                     child: RefreshIndicator(
@@ -84,9 +85,9 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Logged in as',
-                    style: TextStyle(color: Color(0xFF6B7280), fontSize: 12, fontWeight: FontWeight.w500),
+                  Text(
+                    context.l10n.loggedInAs,
+                    style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12, fontWeight: FontWeight.w500),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -110,7 +111,7 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMetricsBar(FarmerPartnerDashboardController controller) {
+  Widget _buildMetricsBar(BuildContext context, FarmerPartnerDashboardController controller) {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 16, 16, 12),
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
@@ -124,11 +125,11 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _buildMetricItem('${controller.activeBatchesCount.value}', 'Active batch'),
+          _buildMetricItem('${controller.activeBatchesCount.value}', context.l10n.activeBatch),
           Container(height: 32, width: 1, color: const Color(0xFFE5E7EB)),
-          _buildMetricItem('${controller.completedBatchesCount.value}', 'Completed'),
+          _buildMetricItem('${controller.completedBatchesCount.value}', context.l10n.completed),
           Container(height: 32, width: 1, color: const Color(0xFFE5E7EB)),
-          _buildMetricItem('★${controller.avgRating.value}', 'Avg rating'),
+          _buildMetricItem('★${controller.avgRating.value}', context.l10n.avgRating),
         ],
       ),
     );
@@ -151,7 +152,8 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
   }
 
   Widget _buildFilterTabs(FarmerPartnerDashboardController controller) {
-    final tabs = ['Active', 'Completed'];
+    return Builder(builder: (context) {
+    final tabs = [context.l10n.active, context.l10n.completed];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Obx(() {
@@ -194,6 +196,7 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
         );
       }),
     );
+    });
   }
 
   Widget _buildBatchCard(BuildContext context, FarmerPartnerBatch batch) {
@@ -309,15 +312,15 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
   }
 
   Widget _buildProfessionalEmptyState(BuildContext context, String currentTab) {
-    String title = 'No Active Batches Assigned';
-    String subtitle = 'You currently don\'t have any active batches assigned to your farm. Once an FPC assigns a lot to you, it will appear right here.';
-    IconData icon = Icons.agriculture_outlined;
-
-    if (currentTab == 'Completed') {
-      title = 'No Completed Batches Yet';
-      subtitle = 'Completed and harvested batches will appear here once finalized.';
-      icon = Icons.check_circle_outline;
-    }
+    final String title = currentTab == context.l10n.completed
+        ? 'No Completed Batches Yet'
+        : context.l10n.noActiveBatchesAssigned;
+    final String subtitle = currentTab == context.l10n.completed
+        ? 'Completed and harvested batches will appear here once finalized.'
+        : context.l10n.noActiveBatchesDesc;
+    final IconData icon = currentTab == context.l10n.completed
+        ? Icons.check_circle_outline
+        : Icons.agriculture_outlined;
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),

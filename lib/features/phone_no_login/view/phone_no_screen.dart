@@ -4,6 +4,7 @@ import 'package:mw_clothing_app/utils/extension/sized_box_extension.dart';
 import 'package:mw_clothing_app/utils/navigation/app_routes.dart';
 import 'package:mw_clothing_app/utils/widgets/buttons/primary_elevated_button.dart';
 import 'package:mw_clothing_app/utils/widgets/parent_bg_widget.dart';
+import '../../../core/extensions/context_extension.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -53,7 +54,7 @@ class PhoneNoScreen extends StatelessWidget {
                               children: [
                                 (screenHeight * 0.1).height,
                                 Text(
-                                  "Enter phone number",
+                                  context.l10n.enterPhoneNumber,
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodyMedium
@@ -64,7 +65,7 @@ class PhoneNoScreen extends StatelessWidget {
                                 ),
                                 10.height,
                                 Text(
-                                  "Enter your mobile number to receive \none-time verification code",
+                                  context.l10n.enterPhoneDesc,
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodyMedium
@@ -85,7 +86,7 @@ class PhoneNoScreen extends StatelessWidget {
                                     LengthLimitingTextInputFormatter(10),
                                     FilteringTextInputFormatter.digitsOnly,
                                   ],
-                                  hintText: 'Mobile Number',
+                                  hintText: context.l10n.mobileNumber,
                                 ),
                               ],
                             ),
@@ -96,7 +97,7 @@ class PhoneNoScreen extends StatelessWidget {
                                   borderRadius: 9,
                                   height: 50,
                                   buttonColor: AppColors.themePink,
-                                  label: controller.isLoading ? "" : "Send OTP",
+                                  label: controller.isLoading ? "" : context.l10n.sendOtp,
                                   suffixIcon: controller.isLoading
                                       ? const SizedBox(
                                           height: 20,
@@ -142,7 +143,7 @@ class PhoneNoScreen extends StatelessWidget {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
-                                        "By continuing, you agree to our Terms of",
+                                        context.l10n.byContinu,
                                         style: Theme.of(context)
                                             .textTheme
                                             .bodyMedium
@@ -152,7 +153,7 @@ class PhoneNoScreen extends StatelessWidget {
                                             ),
                                       ),
                                       Text(
-                                        "Service and Privacy Policy.",
+                                        context.l10n.servicePrivacyPolicy,
                                         style: Theme.of(context)
                                             .textTheme
                                             .bodyMedium

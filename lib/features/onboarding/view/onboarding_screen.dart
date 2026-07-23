@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import '../../../core/extensions/context_extension.dart';
 
 // TODO(verify): confirm your actual service locator import + instance name.
 
@@ -81,7 +82,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                       borderRadius: BorderRadius.circular(20),
                                     ),
                                     child: Text(
-                                      'Skip',
+                                      context.l10n.skip,
                                       style: TextStyle(fontFamily: 'Figtree', 
                                         color: Colors.white,
                                         fontSize: 13,
