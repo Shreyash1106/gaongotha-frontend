@@ -325,12 +325,39 @@ class RecentActivityModel {
   });
 
   factory RecentActivityModel.fromJson(Map<String, dynamic> json) {
+    String titleStr = json['title']?.toString() ??
+        json['activity_type']?.toString() ??
+        json['action']?.toString() ??
+        json['type']?.toString() ??
+        json['user_name']?.toString() ??
+        json['userName']?.toString() ??
+        'Activity';
+
+    String subStr = json['subtitle']?.toString() ??
+        json['description']?.toString() ??
+        json['details']?.toString() ??
+        json['message']?.toString() ??
+        '';
+
+    String timeStr = json['time_text']?.toString() ??
+        json['created_at']?.toString() ??
+        json['createdAt']?.toString() ??
+        json['timestamp']?.toString() ??
+        'Recently';
+    if (timeStr.contains('T')) {
+      timeStr = timeStr.split('T').first;
+    }
+
+    String iconStr = json['icon_type']?.toString() ??
+        json['icon']?.toString() ??
+        'farmer_approved';
+
     return RecentActivityModel(
-      id: json['id']?.toString() ?? '',
-      title: json['title']?.toString() ?? '',
-      subtitle: json['subtitle']?.toString() ?? json['description']?.toString() ?? '',
-      timeText: json['time_text']?.toString() ?? json['created_at']?.toString() ?? 'Recently',
-      iconType: json['icon_type']?.toString() ?? 'farmer_approved',
+      id: json['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString(),
+      title: titleStr,
+      subtitle: subStr,
+      timeText: timeStr,
+      iconType: iconStr,
     );
   }
 }
