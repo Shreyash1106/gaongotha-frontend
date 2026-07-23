@@ -68,4 +68,5 @@ class EndPoint {
   static const String adminWithdrawalsUrl = "/gaongotha/api/admin/withdrawals";
   static String adminWithdrawalStatusUrl(String id) => "/gaongotha/api/admin/withdrawals/$id/status";
   static const String adminNotificationsUrl = "/gaongotha/api/admin/notifications";
+  static const String allUsersUrl = "/gaongotha/api/users";
 }

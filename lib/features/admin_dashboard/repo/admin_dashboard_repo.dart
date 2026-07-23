@@ -3,6 +3,7 @@ import '../model/admin_models.dart';
 
 abstract class AdminDashboardRepo {
   Future<List<AdminUserModel>> fetchFarmersAndFpc();
+  Future<List<AdminUserModel>> fetchAllUsers();
   Future<void> updateUserStatus(String userId, String status);
   Future<Map<String, dynamic>> fetchDashboardStats();
   Future<List<PendingFarmerModel>> fetchPendingFarmers();

@@ -37,55 +37,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: GoangotaColors.primary,
-        elevation: 0,
-        centerTitle: false,
-        leading: Obx(() {
-          final isSubTab = controller.selectedTabIndex.value != 0;
-          if (isSubTab) {
-            return IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.white),
-              onPressed: () {
-                controller.selectedTabIndex.value = 0; // Go back to Admin Panel home tab
-              },
-            );
-          }
-          if (Navigator.canPop(context)) {
-            return IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.white),
-              onPressed: () {
-                Navigator.maybePop(context);
-              },
-            );
-          }
-          return const SizedBox.shrink();
-        }),
-        title: Obx(() => Text(
-          _getAppBarTitle(controller.selectedTabIndex.value),
-          style: const TextStyle(
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-            fontSize: 18,
-          ),
-        )),
-        actions: [
-          IconButton(
-            tooltip: 'Audit Logs',
-            icon: const Icon(Icons.history, color: Colors.white),
-            onPressed: () {
-              controller.selectedTabIndex.value = 11; // Audit Logs
-            },
-          ),
-          IconButton(
-            tooltip: 'Logout',
-            icon: const Icon(Icons.logout, color: Colors.white),
-            onPressed: () {
-              _showLogoutDialog(context);
-            },
-          ),
-        ],
-      ),
       body: SafeArea(
         child: Obx(() {
           final index = controller.selectedTabIndex.value;
@@ -193,36 +144,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
     return 4;
   }
 
-  String _getAppBarTitle(int index) {
-    switch (index) {
-      case 0:
-        return 'Admin Panel';
-      case 1:
-        return 'Pending Requests';
-      case 2:
-        return 'Farmer Management';
-      case 3:
-        return 'FPC Management';
-      case 4:
-        return 'Trade Management';
-      case 5:
-        return 'Marketplace Products';
-      case 6:
-        return 'Orders';
-      case 7:
-        return 'Wallet Management';
-      case 8:
-        return 'Reports';
-      case 9:
-        return 'Send Notification';
-      case 10:
-        return 'Settings';
-      case 11:
-        return 'Audit Logs';
-      default:
-        return 'Admin Panel';
-    }
-  }
 
   void _showLogoutDialog(BuildContext context) {
     showDialog(

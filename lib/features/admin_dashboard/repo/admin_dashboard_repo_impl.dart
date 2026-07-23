@@ -22,6 +22,26 @@ class AdminDashboardRepoImpl implements AdminDashboardRepo {
   }
 
   @override
+  Future<List<AdminUserModel>> fetchAllUsers() async {
+    final response = await _networkService.getRequest(EndPoint.allUsersUrl);
+
+    if (response != null) {
+      if (response is Map<String, dynamic> && response['success'] == true) {
+        final List<dynamic> dataList = response['data'] ?? [];
+        return dataList.map((item) => AdminUserModel.fromJson(item as Map<String, dynamic>)).toList();
+      }
+      if (response is List) {
+        return (response as List).map((item) => AdminUserModel.fromJson(item as Map<String, dynamic>)).toList();
+      }
+      if (response is Map<String, dynamic> && response.containsKey('data') && response['data'] is List) {
+        final List<dynamic> dataList = response['data'];
+        return dataList.map((item) => AdminUserModel.fromJson(item as Map<String, dynamic>)).toList();
+      }
+    }
+    return [];
+  }
+
+  @override
   Future<void> updateUserStatus(String userId, String status) async {
     final response = await _networkService.patchRequest(
       '/gaongotha/api/users/$userId/status',
