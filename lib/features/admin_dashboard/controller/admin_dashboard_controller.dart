@@ -242,7 +242,9 @@ class AdminDashboardController extends GetxController {
           title: trade.title,
           batchOrSeason: batchSeason,
           fpcName: resolvedFpcName,
-          status: trade.tradeStatus.toLowerCase(),
+          status: (trade.tradeStatus.toLowerCase() == 'booked' || trade.tradeStatus.toLowerCase() == 'growing')
+              ? 'running'
+              : trade.tradeStatus.toLowerCase(),
           bookedPercentage: trade.bookingPercentage * 100,
           category: trade.productionType.isNotEmpty ? trade.productionType : 'N/A',
           location: trade.location ?? 'N/A',
