@@ -4,7 +4,8 @@ import 'package:mw_clothing_app/shared/theme/app_colors.dart';
 import 'package:mw_clothing_app/features/admin_dashboard/controller/admin_dashboard_controller.dart';
 import 'package:mw_clothing_app/features/admin_dashboard/model/admin_models.dart';
 import 'package:mw_clothing_app/features/admin_dashboard/view/details/create_trade_admin_screen.dart';
-import 'package:mw_clothing_app/utils/widgets/app_network_image.dart';
+import 'package:mw_clothing_app/features/trades/view/trade_detail_screen.dart';
+import 'package:mw_clothing_app/features/trades/model/trade_model.dart';
 
 class TradeManagementTab extends StatefulWidget {
   final AdminDashboardController controller;
@@ -210,85 +211,108 @@ class _TradeManagementTabState extends State<TradeManagementTab> {
       statusLabel = 'Running';
     }
 
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: AppNetworkImage(
-              url: trade.imageUrl,
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => TradeDetailScreen(
+              apiTrade: TradeModel.fromJson({
+                'id': trade.id,
+                'trade_code': trade.batchOrSeason,
+                'title': trade.title,
+                'description': trade.title,
+                'production_type': trade.category,
+                'estimated_market_price': double.tryParse(trade.price.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 0,
+                'unit': trade.quantity.contains(' ') ? trade.quantity.split(' ').last : 'kg',
+                'quantity': double.tryParse(trade.quantity.split(' ').first) ?? 0,
+                'location': trade.location,
+                'lot_identifier': trade.batchOrSeason,
+                'trade_status': trade.status.toUpperCase(),
+                'fpc_name': trade.fpcName,
+                'booking_percentage': trade.bookedPercentage,
+                'cover_image': trade.imageUrl,
+                'is_active': true,
+              }),
+            ),
+          ),
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Row(
+          children: [
+            Container(
               width: 50,
               height: 50,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => Container(
-                width: 50,
-                height: 50,
+              decoration: BoxDecoration(
                 color: Colors.grey.shade100,
-                child: const Icon(Icons.shopping_bag_outlined, color: GoangotaColors.primary, size: 26),
+                borderRadius: BorderRadius.circular(8),
               ),
+              child: const Icon(Icons.shopping_bag_outlined, color: GoangotaColors.primary, size: 26),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      trade.title,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: GoangotaColors.text,
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: badgeBg,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        statusLabel,
-                        style: TextStyle(
-                          fontSize: 10,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        trade.title,
+                        style: const TextStyle(
+                          fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: badgeTextColor,
+                          color: GoangotaColors.text,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  trade.batchOrSeason,
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                ),
-                Text(
-                  'FPC: ${trade.fpcName}',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Booked ${trade.bookedPercentage.toInt()}%',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: GoangotaColors.primary,
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: badgeBg,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          statusLabel,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: badgeTextColor,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    trade.batchOrSeason,
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  ),
+                  Text(
+                    'FPC: ${trade.fpcName}',
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Booked ${trade.bookedPercentage.toInt()}%',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: GoangotaColors.primary,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
