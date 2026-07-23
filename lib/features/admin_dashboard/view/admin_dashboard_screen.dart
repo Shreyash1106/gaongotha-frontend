@@ -222,7 +222,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
       default:
         return 'Admin Panel';
     }
-
   }
 
   void _showLogoutDialog(BuildContext context) {

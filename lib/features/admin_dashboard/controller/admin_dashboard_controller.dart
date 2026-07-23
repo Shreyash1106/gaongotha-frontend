@@ -5,10 +5,14 @@ import '../model/admin_models.dart';
 import '../repo/admin_dashboard_repo.dart';
 import '../../../../utils/networks/toast_services/toast_services.dart';
 import '../../../../utils/networks/handle_dio_exception.dart';
+import '../../../../utils/dependency_locator.dart';
+import '../../trades/repo/trade_repository.dart';
 
 class AdminDashboardController extends GetxController {
   final AdminDashboardRepo? _repo;
   AdminDashboardController({AdminDashboardRepo? repo}) : _repo = repo;
+
+  final RxBool isLoading = false.obs;
 
   // Selected Bottom Navigation Index
   final RxInt selectedTabIndex = 0.obs;
@@ -27,16 +31,14 @@ class AdminDashboardController extends GetxController {
   final RxString orderStatusFilter = 'all'.obs; // 'all', 'pending', 'processing'
   final RxString auditSearchQuery = ''.obs;
 
-  final RxBool isLoading = false.obs;
-
   // Summary Metrics (Dashboard Screen 2)
   final RxInt pendingFarmersCount = 0.obs;
   final RxInt pendingFpcCount = 0.obs;
-  final RxInt runningTradesCount = 132.obs;
-  final RxInt marketplaceOrdersCount = 245.obs;
-  final RxString todaysRevenue = '12.45L'.obs;
-  final RxString walletBalance = '98.76L'.obs;
-  final RxInt supportTicketsCount = 7.obs;
+  final RxInt runningTradesCount = 0.obs;
+  final RxInt marketplaceOrdersCount = 0.obs;
+  final RxString todaysRevenue = '₹0'.obs;
+  final RxString walletBalance = '₹0'.obs;
+  final RxInt supportTicketsCount = 0.obs;
 
   // Lists
   final RxList<PendingFarmerModel> pendingFarmers = <PendingFarmerModel>[].obs;
@@ -58,186 +60,97 @@ class AdminDashboardController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    _loadMockData();
     fetchDashboardStats();
     fetchPendingFarmers();
     fetchPendingFpcs();
     fetchUsers();
+    fetchTrades();
+    fetchRecentActivities();
+    fetchAuditLogs();
+    fetchProducts();
+    fetchOrders();
+    fetchWithdrawals();
+  }  Future<void> fetchRecentActivities() async {
+    final repo = _repo;
+    if (repo == null) return;
+    try {
+      final list = await repo.fetchRecentActivities();
+      if (list.isNotEmpty) recentActivities.value = list;
+    } catch (e) {
+      debugPrint("Error fetching recent activities: $e");
+    }
   }
 
-  void _loadMockData() {
-    pendingFarmers.clear();
-    pendingFpcs.clear();
-    farmerManagementList.clear();
-    fpcManagementList.clear();
-    recentActivities.clear();
-    auditLogs.clear();
+  Future<void> fetchAuditLogs() async {
+    final repo = _repo;
+    if (repo == null) return;
+    try {
+      final list = await repo.fetchAuditLogs();
+      if (list.isNotEmpty) auditLogs.value = list;
+    } catch (e) {
+      debugPrint("Error fetching audit logs: $e");
+    }
+  }
 
-    // 5. Trade Management (Screen 10)
-    tradesList.value = [
-      TradeManagementModel(
-        id: 'trade_1',
-        title: 'Broiler Chicken',
-        batchOrSeason: 'Batch 46',
-        fpcName: 'Green Earth FPC',
-        status: 'running',
-        bookedPercentage: 80,
-        category: 'Poultry',
-        location: 'Kolhapur',
-        quantity: '1000 kg',
-        price: '₹140/kg',
-        imageUrl: '',
-      ),
-      TradeManagementModel(
-        id: 'trade_2',
-        title: 'Goat Farming',
-        batchOrSeason: 'Batch 12',
-        fpcName: 'Satara Farmers FPC',
-        status: 'open',
-        bookedPercentage: 60,
-        category: 'Livestock',
-        location: 'Satara',
-        quantity: '50 Animals',
-        price: '₹7500/head',
-        imageUrl: '',
-      ),
-      TradeManagementModel(
-        id: 'trade_3',
-        title: 'Turmeric Crop',
-        batchOrSeason: 'Season 2026',
-        fpcName: 'Sahyadri Agri FPC',
-        status: 'open',
-        bookedPercentage: 40,
-        category: 'Spices',
-        location: 'Sangli',
-        quantity: '500 kg',
-        price: '₹160/kg',
-        imageUrl: '',
-      ),
-      TradeManagementModel(
-        id: 'trade_4',
-        title: 'Cow Milk Supply',
-        batchOrSeason: 'Batch 89',
-        fpcName: 'Green Earth FPC',
-        status: 'completed',
-        bookedPercentage: 100,
-        category: 'Dairy',
-        location: 'Kolhapur',
-        quantity: '5000 Litres',
-        price: '₹42/Litre',
-        imageUrl: '',
-      ),
-    ];
+  Future<void> fetchProducts() async {
+    final repo = _repo;
+    if (repo == null) return;
+    try {
+      final list = await repo.fetchMarketplaceProducts();
+      if (list.isNotEmpty) productsList.value = list;
+    } catch (e) {
+      debugPrint("Error fetching marketplace products: $e");
+    }
+  }
 
-    // 6. Marketplace Products (Screen 12)
-    productsList.value = [
-      MarketplaceProductAdminModel(
-        id: 'prod_1',
-        name: 'Desi Ghee',
-        unitSpec: '500 ml',
-        stock: 120,
-        price: 550,
-        status: 'active',
-        imageUrl: '',
-      ),
-      MarketplaceProductAdminModel(
-        id: 'prod_2',
-        name: 'Farm Fresh Eggs',
-        unitSpec: '30 pcs',
-        stock: 240,
-        price: 120,
-        status: 'active',
-        imageUrl: '',
-      ),
-      MarketplaceProductAdminModel(
-        id: 'prod_3',
-        name: 'Turmeric Powder',
-        unitSpec: '500 gm',
-        stock: 98,
-        price: 160,
-        status: 'active',
-        imageUrl: '',
-      ),
-      MarketplaceProductAdminModel(
-        id: 'prod_4',
-        name: 'Raw Honey',
-        unitSpec: '500 ml',
-        stock: 68,
-        price: 250,
-        status: 'inactive',
-        imageUrl: '',
-      ),
-    ];
+  Future<void> fetchOrders() async {
+    final repo = _repo;
+    if (repo == null) return;
+    try {
+      final list = await repo.fetchOrders();
+      if (list.isNotEmpty) ordersList.value = list;
+    } catch (e) {
+      debugPrint("Error fetching orders: $e");
+    }
+  }
 
-    // 7. Orders (Screen 13)
-    ordersList.value = [
-      AdminOrderModel(
-        id: 'ord_1',
-        orderNo: 'ORD1256',
-        customerName: 'Akash Deshmukh',
-        dateTime: '16 Jul 2026 • 10:30 AM',
-        amount: 1250,
-        status: 'pending',
-      ),
-      AdminOrderModel(
-        id: 'ord_2',
-        orderNo: 'ORD1255',
-        customerName: 'Priya Patil',
-        dateTime: '16 Jul 2026 • 09:45 AM',
-        amount: 860,
-        status: 'pending',
-      ),
-      AdminOrderModel(
-        id: 'ord_3',
-        orderNo: 'ORD1254',
-        customerName: 'Rohit Jadhav',
-        dateTime: '15 Jul 2026 • 04:20 PM',
-        amount: 2100,
-        status: 'pending',
-      ),
-      AdminOrderModel(
-        id: 'ord_4',
-        orderNo: 'ORD1253',
-        customerName: 'Sneha K.',
-        dateTime: '15 Jul 2026 • 03:10 PM',
-        amount: 720,
-        status: 'pending',
-      ),
-    ];
+  Future<void> fetchWithdrawals() async {
+    final repo = _repo;
+    if (repo == null) return;
+    try {
+      final list = await repo.fetchWithdrawalRequests();
+      if (list.isNotEmpty) withdrawalRequests.value = list;
+    } catch (e) {
+      debugPrint("Error fetching withdrawal requests: $e");
+    }
+  }
 
-    // 8. Wallet Withdrawal Requests (Screen 14)
-    withdrawalRequests.value = [
-      WithdrawalRequestModel(
-        id: 'w_1',
-        name: 'Ramesh Patil',
-        requesterType: 'farmer',
-        date: '16 Jul 2026',
-        amount: 25000,
-        status: 'pending',
-      ),
-      WithdrawalRequestModel(
-        id: 'w_2',
-        name: 'Green Earth FPC',
-        requesterType: 'fpc',
-        date: '15 Jul 2026',
-        amount: 150000,
-        status: 'pending',
-      ),
-      WithdrawalRequestModel(
-        id: 'w_3',
-        name: 'Suresh Jadhav',
-        requesterType: 'farmer',
-        date: '15 Jul 2026',
-        amount: 15000,
-        status: 'pending',
-      ),
-    ];
-
-    // 9. Recent Activities (Screen 2)
-    recentActivities.value = [];
-
-    // 10. Audit Logs (Screen 18)
-    auditLogs.value = [];
+  Future<void> fetchTrades() async {
+    try {
+      final tradeRepo = getIt<TradeRepository>();
+      final realTrades = await tradeRepo.getAllTrades();
+      if (realTrades.isNotEmpty) {
+        tradesList.value = realTrades.map((t) {
+          return TradeManagementModel(
+            id: t.id,
+            title: t.title,
+            batchOrSeason: t.lotIdentifier.isNotEmpty ? t.lotIdentifier : 'Lot #${t.tradeCode}',
+            fpcName: t.fpcName ?? t.farmerName ?? 'N/A',
+            status: t.tradeStatus.toLowerCase(),
+            bookedPercentage: (t.bookingPercentage * 100).clamp(0, 100),
+            category: t.productionType,
+            location: t.location ?? '',
+            quantity: '${t.quantity} ${t.unit}',
+            price: '₹${t.estimatedMarketPrice}',
+            imageUrl: t.coverImage ?? t.thumbnail ?? '',
+          );
+        }).toList();
+        runningTradesCount.value = tradesList.where((t) => t.status == 'running' || t.status == 'open').length;
+      }
+    } catch (e) {
+      debugPrint("Error fetching trades for admin: $e");
+    }
+  }3701aa081ace6f
   }
 
   Future<void> fetchDashboardStats() async {
@@ -410,6 +323,16 @@ class AdminDashboardController extends GetxController {
             dateTime: 'Just now',
           ),
         );
+        recentActivities.insert(
+          0,
+          RecentActivityModel(
+            id: DateTime.now().millisecondsSinceEpoch.toString(),
+            title: farmer.fullName,
+            subtitle: 'Farmer application approved',
+            timeText: 'Just now',
+            iconType: 'farmer_approved',
+          ),
+        );
         ToastServices.success("Approved", "${farmer.fullName}'s farmer application approved.");
       } catch (e) {
         String errMsg = DioExceptionHandler.instance.getErrorMessage(e);
@@ -438,6 +361,16 @@ class AdminDashboardController extends GetxController {
             adminName: 'Admin (You)',
             actionDescription: 'Rejected farmer application for ${farmer.fullName} ($reason)',
             dateTime: 'Just now',
+          ),
+        );
+        recentActivities.insert(
+          0,
+          RecentActivityModel(
+            id: DateTime.now().millisecondsSinceEpoch.toString(),
+            title: farmer.fullName,
+            subtitle: 'Farmer application rejected',
+            timeText: 'Just now',
+            iconType: 'fpc_rejected',
           ),
         );
         ToastServices.error("Rejected", "${farmer.fullName}'s application rejected.");
@@ -486,6 +419,16 @@ class AdminDashboardController extends GetxController {
             dateTime: 'Just now',
           ),
         );
+        recentActivities.insert(
+          0,
+          RecentActivityModel(
+            id: DateTime.now().millisecondsSinceEpoch.toString(),
+            title: fpc.companyName,
+            subtitle: 'FPC application approved',
+            timeText: 'Just now',
+            iconType: 'farmer_approved',
+          ),
+        );
         ToastServices.success("Approved", "${fpc.companyName}'s FPC application approved.");
       } catch (e) {
         String errMsg = DioExceptionHandler.instance.getErrorMessage(e);
@@ -516,6 +459,16 @@ class AdminDashboardController extends GetxController {
             dateTime: 'Just now',
           ),
         );
+        recentActivities.insert(
+          0,
+          RecentActivityModel(
+            id: DateTime.now().millisecondsSinceEpoch.toString(),
+            title: fpc.companyName,
+            subtitle: 'FPC application rejected',
+            timeText: 'Just now',
+            iconType: 'fpc_rejected',
+          ),
+        );
         ToastServices.error("Rejected", "${fpc.companyName}'s application rejected.");
       } catch (e) {
         String errMsg = DioExceptionHandler.instance.getErrorMessage(e);
@@ -536,6 +489,16 @@ class AdminDashboardController extends GetxController {
         dateTime: 'Just now',
       ),
     );
+    recentActivities.insert(
+      0,
+      RecentActivityModel(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        title: 'New trade created',
+        subtitle: '${trade.title} - ${trade.batchOrSeason}',
+        timeText: 'Just now',
+        iconType: 'trade_created',
+      ),
+    );
     ToastServices.success("Trade Created", "${trade.title} published successfully.");
   }
 
@@ -553,71 +516,103 @@ class AdminDashboardController extends GetxController {
     ToastServices.success("Product Added", "${product.name} added to marketplace.");
   }
 
-  void approveWithdrawal(String id) {
+  Future<void> approveWithdrawal(String id) async {
     final index = withdrawalRequests.indexWhere((w) => w.id == id);
     if (index != -1) {
       final item = withdrawalRequests[index];
-      withdrawalRequests[index] = WithdrawalRequestModel(
-        id: item.id,
-        name: item.name,
-        requesterType: item.requesterType,
-        date: item.date,
-        amount: item.amount,
-        status: 'approved',
-      );
-      auditLogs.insert(
-        0,
-        AuditLogModel(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          adminName: 'Admin (You)',
-          actionDescription: 'Approved withdrawal request for ${item.name} (₹${item.amount.toStringAsFixed(0)})',
-          dateTime: 'Just now',
-        ),
-      );
-      ToastServices.success("Approved", "Withdrawal request for ${item.name} approved.");
+      try {
+        final repo = _repo;
+        if (repo != null) {
+          await repo.updateWithdrawalStatus(id, 'approved');
+        }
+        withdrawalRequests[index] = WithdrawalRequestModel(
+          id: item.id,
+          name: item.name,
+          requesterType: item.requesterType,
+          date: item.date,
+          amount: item.amount,
+          status: 'approved',
+        );
+        auditLogs.insert(
+          0,
+          AuditLogModel(
+            id: DateTime.now().millisecondsSinceEpoch.toString(),
+            adminName: 'Admin (You)',
+            actionDescription: 'Approved withdrawal request for ${item.name} (₹${item.amount.toStringAsFixed(0)})',
+            dateTime: 'Just now',
+          ),
+        );
+        ToastServices.success("Approved", "Withdrawal request for ${item.name} approved.");
+      } catch (e) {
+        String errMsg = DioExceptionHandler.instance.getErrorMessage(e);
+        ToastServices.error("Approval Failed", errMsg.replaceAll('Exception: ', ''));
+      }
     }
   }
 
-  void rejectWithdrawal(String id) {
+  Future<void> rejectWithdrawal(String id) async {
     final index = withdrawalRequests.indexWhere((w) => w.id == id);
     if (index != -1) {
       final item = withdrawalRequests[index];
-      withdrawalRequests[index] = WithdrawalRequestModel(
-        id: item.id,
-        name: item.name,
-        requesterType: item.requesterType,
-        date: item.date,
-        amount: item.amount,
-        status: 'rejected',
-      );
-      auditLogs.insert(
-        0,
-        AuditLogModel(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          adminName: 'Admin (You)',
-          actionDescription: 'Rejected withdrawal request for ${item.name}',
-          dateTime: 'Just now',
-        ),
-      );
-      ToastServices.error("Rejected", "Withdrawal request for ${item.name} rejected.");
+      try {
+        final repo = _repo;
+        if (repo != null) {
+          await repo.updateWithdrawalStatus(id, 'rejected');
+        }
+        withdrawalRequests[index] = WithdrawalRequestModel(
+          id: item.id,
+          name: item.name,
+          requesterType: item.requesterType,
+          date: item.date,
+          amount: item.amount,
+          status: 'rejected',
+        );
+        auditLogs.insert(
+          0,
+          AuditLogModel(
+            id: DateTime.now().millisecondsSinceEpoch.toString(),
+            adminName: 'Admin (You)',
+            actionDescription: 'Rejected withdrawal request for ${item.name}',
+            dateTime: 'Just now',
+          ),
+        );
+        ToastServices.error("Rejected", "Withdrawal request for ${item.name} rejected.");
+      } catch (e) {
+        String errMsg = DioExceptionHandler.instance.getErrorMessage(e);
+        ToastServices.error("Rejection Failed", errMsg.replaceAll('Exception: ', ''));
+      }
     }
   }
 
-  void sendNotification({
+  Future<void> sendNotification({
     required String title,
     required String message,
     required String targetAudience,
     required bool isNow,
-  }) {
-    auditLogs.insert(
-      0,
-      AuditLogModel(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        adminName: 'Admin (You)',
-        actionDescription: 'Sent push notification "$title" to $targetAudience',
-        dateTime: 'Just now',
-      ),
-    );
-    ToastServices.success("Notification Sent", "Push notification dispatched to $targetAudience.");
+  }) async {
+    try {
+      final repo = _repo;
+      if (repo != null) {
+        await repo.sendNotification(
+          title: title,
+          message: message,
+          targetAudience: targetAudience,
+          isNow: isNow,
+        );
+      }
+      auditLogs.insert(
+        0,
+        AuditLogModel(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          adminName: 'Admin (You)',
+          actionDescription: 'Sent push notification "$title" to $targetAudience',
+          dateTime: 'Just now',
+        ),
+      );
+      ToastServices.success("Notification Sent", "Push notification dispatched to $targetAudience.");
+    } catch (e) {
+      String errMsg = DioExceptionHandler.instance.getErrorMessage(e);
+      ToastServices.error("Failed to Send", errMsg.replaceAll('Exception: ', ''));
+    }
   }
 }

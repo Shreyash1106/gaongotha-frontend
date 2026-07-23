@@ -77,6 +77,15 @@ class _MarketplaceProductsTabState extends State<MarketplaceProductsTab> {
                 return p.name.toLowerCase().contains(query);
               }).toList();
 
+              if (list.isEmpty) {
+                return Center(
+                  child: Text(
+                    'No products found',
+                    style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                  ),
+                );
+              }
+
               return ListView.separated(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 itemCount: list.length,

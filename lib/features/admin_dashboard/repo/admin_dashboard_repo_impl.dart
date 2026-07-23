@@ -92,4 +92,88 @@ class AdminDashboardRepoImpl implements AdminDashboardRepo {
     }
     throw Exception(response?['message'] ?? 'Failed to fetch farmer details');
   }
+
+  @override
+  Future<List<RecentActivityModel>> fetchRecentActivities() async {
+    final response = await _networkService.getRequest(EndPoint.adminRecentActivitiesUrl);
+    if (response != null && response['success'] == true) {
+      final List<dynamic> dataList = response['data'] ?? [];
+      return dataList.map((item) => RecentActivityModel.fromJson(item as Map<String, dynamic>)).toList();
+    }
+    return [];
+  }
+
+  @override
+  Future<List<AuditLogModel>> fetchAuditLogs() async {
+    final response = await _networkService.getRequest(EndPoint.adminAuditLogsUrl);
+    if (response != null && response['success'] == true) {
+      final List<dynamic> dataList = response['data'] ?? [];
+      return dataList.map((item) => AuditLogModel.fromJson(item as Map<String, dynamic>)).toList();
+    }
+    return [];
+  }
+
+  @override
+  Future<List<MarketplaceProductAdminModel>> fetchMarketplaceProducts() async {
+    final response = await _networkService.getRequest(EndPoint.adminProductsUrl);
+    if (response != null && response['success'] == true) {
+      final List<dynamic> dataList = response['data'] ?? [];
+      return dataList.map((item) => MarketplaceProductAdminModel.fromJson(item as Map<String, dynamic>)).toList();
+    }
+    return [];
+  }
+
+  @override
+  Future<List<AdminOrderModel>> fetchOrders() async {
+    final response = await _networkService.getRequest(EndPoint.adminOrdersUrl);
+    if (response != null && response['success'] == true) {
+      final List<dynamic> dataList = response['data'] ?? [];
+      return dataList.map((item) => AdminOrderModel.fromJson(item as Map<String, dynamic>)).toList();
+    }
+    return [];
+  }
+
+  @override
+  Future<List<WithdrawalRequestModel>> fetchWithdrawalRequests() async {
+    final response = await _networkService.getRequest(EndPoint.adminWithdrawalsUrl);
+    if (response != null && response['success'] == true) {
+      final List<dynamic> dataList = response['data'] ?? [];
+      return dataList.map((item) => WithdrawalRequestModel.fromJson(item as Map<String, dynamic>)).toList();
+    }
+    return [];
+  }
+
+  @override
+  Future<void> updateWithdrawalStatus(String id, String status) async {
+    final response = await _networkService.patchRequest(
+      EndPoint.adminWithdrawalStatusUrl(id),
+      body: {'status': status},
+    );
+    if (response != null && response['success'] == true) {
+      return;
+    }
+    throw Exception(response?['message'] ?? 'Failed to update withdrawal status');
+  }
+
+  @override
+  Future<void> sendNotification({
+    required String title,
+    required String message,
+    required String targetAudience,
+    required bool isNow,
+  }) async {
+    final response = await _networkService.postRequest(
+      EndPoint.adminNotificationsUrl,
+      body: {
+        'title': title,
+        'message': message,
+        'target_audience': targetAudience,
+        'is_now': isNow,
+      },
+    );
+    if (response != null && response['success'] == true) {
+      return;
+    }
+    throw Exception(response?['message'] ?? 'Failed to send notification');
+  }
 }
