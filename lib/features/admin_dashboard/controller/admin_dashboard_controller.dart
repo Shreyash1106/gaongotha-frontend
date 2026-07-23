@@ -34,7 +34,6 @@ class AdminDashboardController extends GetxController {
   final RxString orderStatusFilter = 'all'.obs; // 'all', 'pending', 'processing'
   final RxString auditSearchQuery = ''.obs;
 
-  // Summary Metrics (Dashboard Screen 2)
   final RxInt pendingFarmersCount = 0.obs;
   final RxInt pendingFpcCount = 0.obs;
   final RxInt runningTradesCount = 0.obs;
@@ -127,8 +126,6 @@ class AdminDashboardController extends GetxController {
       debugPrint("Error fetching withdrawal requests: $e");
     }
   }
-
-
 
   Future<void> fetchTrades() async {
     try {
