@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
+import 'skeletons.dart';
 
 class DashboardCardShimmer extends StatelessWidget {
   const DashboardCardShimmer({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final shimmerColor = Colors.grey[200]!;
-    final baseBgColor = Colors.white;
-
     return ListView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -18,7 +16,7 @@ class DashboardCardShimmer extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 14),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: baseBgColor,
+            color: Colors.white,
             borderRadius: BorderRadius.circular(16),
             boxShadow: const [
               BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 4)),
@@ -28,90 +26,66 @@ class DashboardCardShimmer extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Cover image skeleton
-              Container(
+              const ShimmerSkeleton(
                 height: 140,
                 width: double.infinity,
-                decoration: BoxDecoration(
-                  color: shimmerColor,
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                radius: 12,
               ),
               const SizedBox(height: 14),
               
               // Title skeleton
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
+                children: const [
+                  ShimmerSkeleton(
                     height: 20,
                     width: 180,
-                    decoration: BoxDecoration(
-                      color: shimmerColor,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
+                    radius: 4,
                   ),
-                  Container(
+                  ShimmerSkeleton(
                     height: 20,
                     width: 60,
-                    decoration: BoxDecoration(
-                      color: shimmerColor,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    radius: 12,
                   ),
                 ],
               ),
               const SizedBox(height: 10),
 
               // Subtitle/Executed info skeleton
-              Container(
+              const ShimmerSkeleton(
                 height: 14,
                 width: double.infinity,
-                decoration: BoxDecoration(
-                  color: shimmerColor,
-                  borderRadius: BorderRadius.circular(3),
-                ),
+                radius: 3,
               ),
               const SizedBox(height: 6),
-              Container(
+              const ShimmerSkeleton(
                 height: 14,
                 width: 150,
-                decoration: BoxDecoration(
-                  color: shimmerColor,
-                  borderRadius: BorderRadius.circular(3),
-                ),
+                radius: 3,
               ),
               const SizedBox(height: 16),
 
               // Day info skeleton
-              Container(
+              const ShimmerSkeleton(
                 height: 14,
                 width: 220,
-                decoration: BoxDecoration(
-                  color: shimmerColor,
-                  borderRadius: BorderRadius.circular(3),
-                ),
+                radius: 3,
               ),
               const SizedBox(height: 8),
 
               // Progress bar skeleton
-              Container(
+              const ShimmerSkeleton(
                 height: 6,
                 width: double.infinity,
-                decoration: BoxDecoration(
-                  color: shimmerColor,
-                  borderRadius: BorderRadius.circular(3),
-                ),
+                radius: 3,
               ),
               const SizedBox(height: 16),
 
               // Button skeleton
-              Container(
+              const ShimmerSkeleton(
                 height: 40,
                 width: double.infinity,
-                decoration: BoxDecoration(
-                  color: shimmerColor,
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                radius: 12,
               ),
             ],
           ),

@@ -7,6 +7,7 @@ class AppNetworkImage extends StatelessWidget {
   final double? width;
   final double? height;
   final Widget Function(BuildContext, Object, StackTrace?)? errorBuilder;
+  final bool useBlurPlaceholder;
 
   const AppNetworkImage({
     super.key,
@@ -15,6 +16,7 @@ class AppNetworkImage extends StatelessWidget {
     this.width,
     this.height,
     this.errorBuilder,
+    this.useBlurPlaceholder = true,
   });
 
   @override
@@ -26,12 +28,14 @@ class AppNetworkImage extends StatelessWidget {
     if (!cleanUrl.startsWith('http') && !cleanUrl.startsWith('assets/') && !cleanUrl.startsWith('blob:')) {
       cleanUrl = "https://gaongotha-storage.s3.ap-south-1.amazonaws.com/$cleanUrl";
     }
+
     return impl.buildNetworkImage(
       url: cleanUrl,
       fit: fit,
       width: width,
       height: height,
       errorBuilder: errorBuilder ?? (context, error, stack) => _defaultError(context),
+      useBlurPlaceholder: useBlurPlaceholder,
     );
   }
 

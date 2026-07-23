@@ -78,47 +78,59 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
       ),
       bottomNavigationBar: Obx(() {
         final currentIdx = controller.selectedTabIndex.value;
-        return BottomNavigationBar(
-          currentIndex: _getBottomNavIndex(currentIdx),
-          onTap: (idx) {
-            if (idx == 0) controller.selectedTabIndex.value = 0; // Dashboard
-            if (idx == 1) controller.selectedTabIndex.value = 2; // Users / Farmer Mgmt
-            if (idx == 2) controller.selectedTabIndex.value = 4; // Trades Mgmt
-            if (idx == 3) controller.selectedTabIndex.value = 8; // Reports
-            if (idx == 4) controller.selectedTabIndex.value = 10; // Settings / More
-          },
-          type: BottomNavigationBarType.fixed,
-          selectedItemColor: GoangotaColors.primary,
-          unselectedItemColor: Colors.grey.shade600,
-          selectedFontSize: 11,
-          unselectedFontSize: 11,
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.dashboard_outlined),
-              activeIcon: Icon(Icons.dashboard),
-              label: 'Dashboard',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.people_outline),
-              activeIcon: Icon(Icons.people),
-              label: 'Users',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.storefront_outlined),
-              activeIcon: Icon(Icons.storefront),
-              label: 'Trades',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.assessment_outlined),
-              activeIcon: Icon(Icons.assessment),
-              label: 'Reports',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.more_horiz_outlined),
-              activeIcon: Icon(Icons.more_horiz),
-              label: 'More',
-            ),
-          ],
+        final bottomNavIdx = _getBottomNavIndex(currentIdx);
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+            boxShadow: [
+              BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, -2)),
+            ],
+          ),
+          child: BottomNavigationBar(
+            currentIndex: bottomNavIdx >= 5 ? 0 : bottomNavIdx,
+            onTap: (idx) {
+              if (idx == 0) controller.selectedTabIndex.value = 0; // Dashboard
+              if (idx == 1) controller.selectedTabIndex.value = 2; // Users / Farmer Mgmt
+              if (idx == 2) controller.selectedTabIndex.value = 4; // Trades Mgmt
+              if (idx == 3) controller.selectedTabIndex.value = 8; // Reports
+              if (idx == 4) controller.selectedTabIndex.value = 10; // Settings / More
+            },
+            type: BottomNavigationBarType.fixed,
+            backgroundColor: Colors.white,
+            selectedItemColor: GoangotaColors.primary,
+            unselectedItemColor: const Color(0xFF9CA3AF),
+            selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 11),
+            unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 11),
+            elevation: 0,
+            items: const [
+              BottomNavigationBarItem(
+                icon: Icon(Icons.grid_view_outlined),
+                activeIcon: Icon(Icons.grid_view_rounded),
+                label: 'Dashboard',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.people_outline),
+                activeIcon: Icon(Icons.people),
+                label: 'Users',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.storefront_outlined),
+                activeIcon: Icon(Icons.storefront),
+                label: 'Trades',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.bar_chart_outlined),
+                activeIcon: Icon(Icons.bar_chart),
+                label: 'Reports',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.more_horiz_outlined),
+                activeIcon: Icon(Icons.more_horiz),
+                label: 'More',
+              ),
+            ],
+          ),
         );
       }),
     );
