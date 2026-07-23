@@ -21,6 +21,7 @@ import '../../../features/explore/view/farmer_profile_screen.dart';
 import '../../../features/explore/view/write_review_screen.dart';
 import '../../../features/explore/model/fpc_model.dart';
 import '../../../features/trades/model/farmer_model.dart';
+import '../../../features/profile/view/language_screen.dart';
 
 class MainRoutesModel extends RouteModule {
   @override
@@ -169,6 +170,11 @@ class MainRoutesModel extends RouteModule {
             final extra = state.extra as WriteReviewArgs?;
             return WriteReviewScreen(args: extra);
           },
+        ),
+        GoRoute(
+          path: AppRoutes.language,
+          name: AppRoutes.language,
+          builder: (context, state) => const LanguageScreen(),
         ),
       ];
 }
