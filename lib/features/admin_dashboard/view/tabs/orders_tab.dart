@@ -31,6 +31,11 @@ class _OrdersTabState extends State<OrdersTab> {
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
           child: Obx(() {
             final current = widget.controller.orderStatusFilter.value;
+            final allOrders = widget.controller.ordersList;
+            final allCount = allOrders.length;
+            final pendingCount = allOrders.where((o) => o.status.toLowerCase() == 'pending').length;
+            final processingCount = allOrders.where((o) => o.status.toLowerCase() == 'processing').length;
+
             return Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
@@ -40,13 +45,13 @@ class _OrdersTabState extends State<OrdersTab> {
               child: Row(
                 children: [
                   Expanded(
-                    child: _buildOrderTabButton('All (245)', 'all', current),
+                    child: _buildOrderTabButton('All ($allCount)', 'all', current),
                   ),
                   Expanded(
-                    child: _buildOrderTabButton('Pending (18)', 'pending', current),
+                    child: _buildOrderTabButton('Pending ($pendingCount)', 'pending', current),
                   ),
                   Expanded(
-                    child: _buildOrderTabButton('Processing (38)', 'processing', current),
+                    child: _buildOrderTabButton('Processing ($processingCount)', 'processing', current),
                   ),
                 ],
               ),

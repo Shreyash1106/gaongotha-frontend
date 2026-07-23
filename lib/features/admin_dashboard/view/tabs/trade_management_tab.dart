@@ -80,6 +80,15 @@ class _TradeManagementTabState extends State<TradeManagementTab> {
                     t.batchOrSeason.toLowerCase().contains(query);
               }).toList();
 
+              if (list.isEmpty) {
+                return Center(
+                  child: Text(
+                    'No trades found',
+                    style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                  ),
+                );
+              }
+
               return ListView.separated(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 itemCount: list.length,

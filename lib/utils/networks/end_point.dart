@@ -59,4 +59,13 @@ class EndPoint {
   static const String postFarmerRatingUrl = "/gaongotha/api/farmer-ratings";
   static const String postFpcRatingUrl = "/gaongotha/api/fpc-ratings";
   static const String adminDashboardStatsUrl = "/gaongotha/api/users/stats/dashboard";
+
+  /// ---------------------- ADMIN DASHBOARD MODULE ----------------------
+  static const String adminRecentActivitiesUrl = "/gaongotha/api/admin/recent-activities";
+  static const String adminAuditLogsUrl = "/gaongotha/api/admin/audit-logs";
+  static const String adminProductsUrl = "/gaongotha/api/admin/products";
+  static const String adminOrdersUrl = "/gaongotha/api/admin/orders";
+  static const String adminWithdrawalsUrl = "/gaongotha/api/admin/withdrawals";
+  static String adminWithdrawalStatusUrl(String id) => "/gaongotha/api/admin/withdrawals/$id/status";
+  static const String adminNotificationsUrl = "/gaongotha/api/admin/notifications";
 }

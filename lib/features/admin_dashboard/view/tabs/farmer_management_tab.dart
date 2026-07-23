@@ -72,18 +72,24 @@ class _FarmerManagementTabState extends State<FarmerManagementTab> {
           // Filter Chips
           Obx(() {
             final filter = widget.controller.farmerMgmtStatusFilter.value;
+            final allFarmers = widget.controller.farmerManagementList;
+            final allCount = allFarmers.length;
+            final activeCount = allFarmers.where((f) => f.status.toLowerCase() == 'active').length;
+            final inactiveCount = allFarmers.where((f) => f.status.toLowerCase() == 'inactive').length;
+            final blockedCount = allFarmers.where((f) => f.status.toLowerCase() == 'blocked').length;
+
             return SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: Row(
                 children: [
-                  _buildFilterChip('All (330)', 'all', filter),
+                  _buildFilterChip('All ($allCount)', 'all', filter),
                   const SizedBox(width: 8),
-                  _buildFilterChip('Active (185)', 'active', filter),
+                  _buildFilterChip('Active ($activeCount)', 'active', filter),
                   const SizedBox(width: 8),
-                  _buildFilterChip('Inactive (30)', 'inactive', filter),
+                  _buildFilterChip('Inactive ($inactiveCount)', 'inactive', filter),
                   const SizedBox(width: 8),
-                  _buildFilterChip('Blocked (15)', 'blocked', filter),
+                  _buildFilterChip('Blocked ($blockedCount)', 'blocked', filter),
                 ],
               ),
             );
@@ -108,6 +114,15 @@ class _FarmerManagementTabState extends State<FarmerManagementTab> {
                       f.mobileNumber.contains(query) ||
                       f.village.toLowerCase().contains(query);
                 }).toList();
+              }
+
+              if (list.isEmpty) {
+                return Center(
+                  child: Text(
+                    'No farmers found',
+                    style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                  ),
+                );
               }
 
               return ListView.separated(

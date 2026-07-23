@@ -78,6 +78,15 @@ class _FpcManagementTabState extends State<FpcManagementTab> {
                     f.region.toLowerCase().contains(query);
               }).toList();
 
+              if (list.isEmpty) {
+                return Center(
+                  child: Text(
+                    'No FPCs found',
+                    style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                  ),
+                );
+              }
+
               return ListView.separated(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 itemCount: list.length,
