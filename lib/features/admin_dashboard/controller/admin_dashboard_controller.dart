@@ -5,6 +5,8 @@ import '../model/admin_models.dart';
 import '../repo/admin_dashboard_repo.dart';
 import '../../../../utils/networks/toast_services/toast_services.dart';
 import '../../../../utils/networks/handle_dio_exception.dart';
+import '../../trades/repo/trade_repository.dart';
+import '../../../../utils/dependency_locator.dart';
 
 class AdminDashboardController extends GetxController {
   final AdminDashboardRepo? _repo;
@@ -63,6 +65,7 @@ class AdminDashboardController extends GetxController {
     fetchPendingFarmers();
     fetchPendingFpcs();
     fetchUsers();
+    fetchTrades();
   }
 
   void _loadMockData() {
@@ -70,64 +73,9 @@ class AdminDashboardController extends GetxController {
     pendingFpcs.clear();
     farmerManagementList.clear();
     fpcManagementList.clear();
+    tradesList.clear();
     recentActivities.clear();
     auditLogs.clear();
-
-    // 5. Trade Management (Screen 10)
-    tradesList.value = [
-      TradeManagementModel(
-        id: 'trade_1',
-        title: 'Broiler Chicken',
-        batchOrSeason: 'Batch 46',
-        fpcName: 'Green Earth FPC',
-        status: 'running',
-        bookedPercentage: 80,
-        category: 'Poultry',
-        location: 'Kolhapur',
-        quantity: '1000 kg',
-        price: '₹140/kg',
-        imageUrl: '',
-      ),
-      TradeManagementModel(
-        id: 'trade_2',
-        title: 'Goat Farming',
-        batchOrSeason: 'Batch 12',
-        fpcName: 'Satara Farmers FPC',
-        status: 'open',
-        bookedPercentage: 60,
-        category: 'Livestock',
-        location: 'Satara',
-        quantity: '50 Animals',
-        price: '₹7500/head',
-        imageUrl: '',
-      ),
-      TradeManagementModel(
-        id: 'trade_3',
-        title: 'Turmeric Crop',
-        batchOrSeason: 'Season 2026',
-        fpcName: 'Sahyadri Agri FPC',
-        status: 'open',
-        bookedPercentage: 40,
-        category: 'Spices',
-        location: 'Sangli',
-        quantity: '500 kg',
-        price: '₹160/kg',
-        imageUrl: '',
-      ),
-      TradeManagementModel(
-        id: 'trade_4',
-        title: 'Cow Milk Supply',
-        batchOrSeason: 'Batch 89',
-        fpcName: 'Green Earth FPC',
-        status: 'completed',
-        bookedPercentage: 100,
-        category: 'Dairy',
-        location: 'Kolhapur',
-        quantity: '5000 Litres',
-        price: '₹42/Litre',
-        imageUrl: '',
-      ),
-    ];
 
     // 6. Marketplace Products (Screen 12)
     productsList.value = [
@@ -238,6 +186,30 @@ class AdminDashboardController extends GetxController {
 
     // 10. Audit Logs (Screen 18)
     auditLogs.value = [];
+  }
+
+  Future<void> fetchTrades() async {
+    try {
+      final tradeRepo = getIt<TradeRepository>();
+      final list = await tradeRepo.getAllTrades();
+      tradesList.value = list.map((trade) {
+        return TradeManagementModel(
+          id: trade.id,
+          title: trade.title,
+          batchOrSeason: trade.lotIdentifier.isNotEmpty ? trade.lotIdentifier : 'N/A',
+          fpcName: trade.fpcName ?? 'N/A',
+          status: trade.tradeStatus.toLowerCase(),
+          bookedPercentage: trade.bookingPercentage * 100,
+          category: trade.productionType.isNotEmpty ? trade.productionType : 'N/A',
+          location: trade.location ?? 'N/A',
+          quantity: '${trade.quantity} ${trade.unit}',
+          price: '₹${trade.estimatedMarketPrice}/${trade.unit}',
+          imageUrl: trade.coverImage ?? '',
+        );
+      }).toList();
+    } catch (e) {
+      debugPrint("Error fetching trades: $e");
+    }
   }
 
   Future<void> fetchDashboardStats() async {
