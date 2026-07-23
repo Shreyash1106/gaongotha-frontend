@@ -14,6 +14,7 @@ class AdminDashboardController extends GetxController {
   AdminDashboardController({AdminDashboardRepo? repo}) : _repo = repo;
 
   final RxBool isLoading = false.obs;
+  final RxBool isLoadingStats = false.obs;
 
   // Selected Bottom Navigation Index
   final RxInt selectedTabIndex = 0.obs;
@@ -127,32 +128,7 @@ class AdminDashboardController extends GetxController {
     }
   }
 
-  Future<void> fetchTrades() async {
-    try {
-      final tradeRepo = getIt<TradeRepository>();
-      final realTrades = await tradeRepo.getAllTrades();
-      if (realTrades.isNotEmpty) {
-        tradesList.value = realTrades.map((t) {
-          return TradeManagementModel(
-            id: t.id,
-            title: t.title,
-            batchOrSeason: t.lotIdentifier.isNotEmpty ? t.lotIdentifier : 'Lot #${t.tradeCode}',
-            fpcName: t.fpcName ?? t.farmerName ?? 'N/A',
-            status: t.tradeStatus.toLowerCase(),
-            bookedPercentage: (t.bookingPercentage * 100).clamp(0, 100),
-            category: t.productionType,
-            location: t.location ?? '',
-            quantity: '${t.quantity} ${t.unit}',
-            price: '₹${t.estimatedMarketPrice}',
-            imageUrl: t.coverImage ?? t.thumbnail ?? '',
-          );
-        }).toList();
-        runningTradesCount.value = tradesList.where((t) => t.status == 'running' || t.status == 'open').length;
-      }
-    } catch (e) {
-      debugPrint("Error fetching trades for admin: $e");
-    }
-  }
+
 
   Future<void> fetchTrades() async {
     try {
