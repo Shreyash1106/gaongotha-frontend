@@ -14,6 +14,7 @@ class AdminDashboardController extends GetxController {
   AdminDashboardController({AdminDashboardRepo? repo}) : _repo = repo;
 
   final RxBool isLoading = false.obs;
+  final RxBool isLoadingStats = false.obs;
 
   // Selected Bottom Navigation Index
   final RxInt selectedTabIndex = 0.obs;
@@ -40,7 +41,6 @@ class AdminDashboardController extends GetxController {
   final RxString todaysRevenue = '₹0'.obs;
   final RxString walletBalance = '₹0'.obs;
   final RxInt supportTicketsCount = 0.obs;
-  final RxBool isLoadingStats = false.obs;
 
   // Lists
   final RxList<PendingFarmerModel> pendingFarmers = <PendingFarmerModel>[].obs;
@@ -126,7 +126,6 @@ class AdminDashboardController extends GetxController {
       debugPrint("Error fetching withdrawal requests: $e");
     }
   }
-
 
   Future<void> fetchTrades() async {
     try {
