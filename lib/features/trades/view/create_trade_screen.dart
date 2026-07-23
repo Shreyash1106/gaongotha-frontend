@@ -1,9 +1,11 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
 import '../../../../utils/navigation/route_manager.dart';
 import '../../../../utils/networks/network_service.dart';
 import '../../../../utils/networks/end_point.dart';
@@ -287,77 +289,67 @@ class _CreateTradeScreenState extends State<CreateTradeScreen> {
   }
 
   Future<void> _pickPDFDocument(bool isAgreement) async {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text("Select Document Upload Method", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-          content: const Text("Choose how you would like to select this PDF/Document:"),
-          actions: [
-            TextButton(
-              onPressed: () async {
-                Navigator.pop(context);
-                final picker = ImagePicker();
-                final pickedFile = await picker.pickImage(source: ImageSource.gallery);
-                if (pickedFile != null) {
-                  setState(() {
-                    if (isAgreement) _isUploadingAgreement = true;
-                    else _isUploadingOtherDoc = true;
-                  });
-                  try {
-                    final bytes = await pickedFile.readAsBytes();
-                    final response = await getIt<NetworkService>().postFileRequest(
-                      EndPoint.uploadDocumentUrl,
-                      fileBytes: bytes,
-                      fileName: pickedFile.name,
-                    );
-                    if (response != null && response is Map<String, dynamic>) {
-                      final data = response['data'] ?? response;
-                      final key = data['key'] ?? 'document/${pickedFile.name}';
-                      setState(() {
-                        if (isAgreement) {
-                          _agreementKey = key;
-                          _agreementName = pickedFile.name;
-                        } else {
-                          _otherDocKey = key;
-                          _otherDocName = pickedFile.name;
-                        }
-                      });
-                      ToastServices.success("Upload Success", "Document uploaded successfully.");
-                    }
-                  } catch (e) {
-                    ToastServices.error("Upload Failed", e.toString());
-                  } finally {
-                    setState(() {
-                      if (isAgreement) _isUploadingAgreement = false;
-                      else _isUploadingOtherDoc = false;
-                    });
-                  }
+    try {
+      final result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'doc', 'docx'],
+        withData: true,
+      );
+
+      if (result != null && result.files.isNotEmpty) {
+        final pickedFile = result.files.first;
+        List<int>? bytes = pickedFile.bytes;
+
+        if (bytes == null && pickedFile.path != null) {
+          bytes = await File(pickedFile.path!).readAsBytes();
+        }
+
+        if (bytes != null) {
+          setState(() {
+            if (isAgreement) {
+              _isUploadingAgreement = true;
+            } else {
+              _isUploadingOtherDoc = true;
+            }
+          });
+
+          try {
+            final response = await getIt<NetworkService>().postFileRequest(
+              EndPoint.uploadDocumentUrl,
+              fileBytes: bytes,
+              fileName: pickedFile.name,
+            );
+
+            if (response != null && response is Map<String, dynamic>) {
+              final data = response['data'] ?? response;
+              final key = data['key'] ?? 'document/${pickedFile.name}';
+              setState(() {
+                if (isAgreement) {
+                  _agreementKey = key;
+                  _agreementName = pickedFile.name;
+                } else {
+                  _otherDocKey = key;
+                  _otherDocName = pickedFile.name;
                 }
-              },
-              child: const Text("Scan (Pick Image)"),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                setState(() {
-                  final timestamp = DateTime.now().millisecondsSinceEpoch;
-                  if (isAgreement) {
-                    _agreementKey = "document/$timestamp-agreement.pdf";
-                    _agreementName = "agreement_signed.pdf";
-                  } else {
-                    _otherDocKey = "document/$timestamp-other_doc.pdf";
-                    _otherDocName = "additional_certificate.pdf";
-                  }
-                });
-                ToastServices.message("Simulation", "Simulated PDF attachment successfully");
-              },
-              child: const Text("Simulate PDF File"),
-            ),
-          ],
-        );
-      },
-    );
+              });
+              ToastServices.success("Upload Success", "Document uploaded successfully.");
+            }
+          } catch (e) {
+            ToastServices.error("Upload Failed", e.toString());
+          } finally {
+            setState(() {
+              if (isAgreement) {
+                _isUploadingAgreement = false;
+              } else {
+                _isUploadingOtherDoc = false;
+              }
+            });
+          }
+        }
+      }
+    } catch (e) {
+      ToastServices.error("Error", "Could not pick document: $e");
+    }
   }
 
   void _validateAndNext() {
