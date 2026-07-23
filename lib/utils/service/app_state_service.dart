@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/services/permission_service.dart';
+import '../../core/localization/language_manager.dart';
 import '../constants/local_storage_key_strings.dart';
 import '../dependency_locator.dart';
 import '../navigation/app_routes.dart';
@@ -16,10 +17,15 @@ class AppStateService extends GetxController {
   String? clientId;
   String? roleName;
 
+  final LanguageManager languageManager = LanguageManager();
+
   @override
   void onInit() {
     fetchFromLocalStorage();
     _loadAppVersionAndInitialize();
+    languageManager.addListener(() {
+      update();
+    });
     super.onInit();
   }
 
@@ -88,25 +94,14 @@ class AppStateService extends GetxController {
   }
 
   // Locale Management
-  Locale? _locale;
-  Locale? get locale => _locale;
+  Locale? get locale => languageManager.locale;
 
   void changeLocale(String languageCode) {
-    final newLocale = Locale(languageCode);
-    _locale = newLocale;
-    Get.updateLocale(newLocale);
-    GetStorage().write(LocalStorageKeyStrings.locale, languageCode);
-    update();
+    languageManager.changeLanguage(languageCode);
   }
 
   Future<void> _loadLocale() async {
-    final savedLocale = GetStorage().read(LocalStorageKeyStrings.locale);
-    if (savedLocale != null) {
-      _locale = Locale(savedLocale);
-      Get.updateLocale(_locale!);
-    } else {
-      _locale = const Locale('en'); 
-    }
+    // Managed internally by LanguageManager constructor
   }
 
   Future<void> initializeAppData(String hardcodedClientId) async {

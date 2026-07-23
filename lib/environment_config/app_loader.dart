@@ -8,6 +8,7 @@ import '../utils/dependency_locator.dart';
 import '../utils/misc/logger_service.dart';
 import '../utils/navigation/route_manager.dart';
 import '../utils/service/app_state_service.dart';
+import '../core/localization/app_localizations.dart';
 import '../utils/themes/v4_app_theme.dart';
 import 'environment_config.dart';
 import 'package:get/get.dart';
@@ -100,12 +101,8 @@ class _MyAppState extends State<MyApp> {
         builder: (controller) {
           return MaterialApp.router(
             locale: controller.locale,
-            supportedLocales: const [Locale('en')],
-            localizationsDelegates: const [
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
             debugShowCheckedModeBanner: false,
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(

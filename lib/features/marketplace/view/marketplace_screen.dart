@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/extensions/context_extension.dart';
 
 class MarketplaceScreen extends StatefulWidget {
   const MarketplaceScreen({super.key});
@@ -79,9 +80,9 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Marketplace',
-                    style: TextStyle(
+                  Text(
+                    context.l10n.marketplaceTitle,
+                    style: const TextStyle(
                       color: Color(0xFF111827),
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
@@ -140,13 +141,13 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: const Color(0xFFE5E7EB)),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.search, color: Color(0xFF9CA3AF), size: 20),
-                    SizedBox(width: 10),
+                    const Icon(Icons.search, color: Color(0xFF9CA3AF), size: 20),
+                    const SizedBox(width: 10),
                     Text(
-                      'Search fresh produce',
-                      style: TextStyle(
+                      context.l10n.searchFreshProduce,
+                      style: const TextStyle(
                         color: Color(0xFF9CA3AF),
                         fontSize: 14,
                         fontWeight: FontWeight.w500,

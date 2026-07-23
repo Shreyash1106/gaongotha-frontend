@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import '../../../core/extensions/context_extension.dart';
 import '../../dashboard_fpc/view/fpc_dashboard_screen.dart';
 import '../../dashboard_farmer_partner/view/farmer_partner_dashboard_screen.dart';
 import '../../marketplace/view/marketplace_screen.dart';
@@ -65,31 +66,31 @@ class _BuyerMainShellScreenState extends State<BuyerMainShellScreen> {
       const ProfileScreen(),
     ];
 
-    final navItems = const [
+    final navItems = [
       BottomNavigationBarItem(
-        icon: Icon(Icons.home_outlined),
-        activeIcon: Icon(Icons.home),
-        label: 'Home',
+        icon: const Icon(Icons.home_outlined),
+        activeIcon: const Icon(Icons.home),
+        label: context.l10n.navHome,
       ),
       BottomNavigationBarItem(
-        icon: Icon(Icons.search),
-        activeIcon: Icon(Icons.search),
-        label: 'Explore',
+        icon: const Icon(Icons.search),
+        activeIcon: const Icon(Icons.search),
+        label: context.l10n.navExplore,
       ),
       BottomNavigationBarItem(
-        icon: Icon(Icons.shopping_bag_outlined),
-        activeIcon: Icon(Icons.shopping_bag),
-        label: 'Market',
+        icon: const Icon(Icons.shopping_bag_outlined),
+        activeIcon: const Icon(Icons.shopping_bag),
+        label: context.l10n.navMarket,
       ),
       BottomNavigationBarItem(
-        icon: Icon(Icons.receipt_long_outlined),
-        activeIcon: Icon(Icons.receipt_long),
-        label: 'Contracts',
+        icon: const Icon(Icons.receipt_long_outlined),
+        activeIcon: const Icon(Icons.receipt_long),
+        label: context.l10n.navContracts,
       ),
       BottomNavigationBarItem(
-        icon: Icon(Icons.person_outline),
-        activeIcon: Icon(Icons.person),
-        label: 'Profile',
+        icon: const Icon(Icons.person_outline),
+        activeIcon: const Icon(Icons.person),
+        label: context.l10n.navProfile,
       ),
     ];
 

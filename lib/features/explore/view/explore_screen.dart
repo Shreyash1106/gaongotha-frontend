@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/extensions/context_extension.dart';
 import '../controller/explore_controller.dart';
 import '../widget/explore_trade_card.dart';
 import '../widget/explore_farmer_card.dart';
@@ -20,6 +21,12 @@ class _ExploreScreenState extends State<ExploreScreen>
   final TextEditingController _searchCtrl = TextEditingController();
 
   static const _tabs = ['Trades', 'Farmer partners', 'FPCs'];
+
+  List<String> _localizedTabs(BuildContext context) => [
+    context.l10n.exploreTabTrades,
+    context.l10n.exploreTabFarmerPartners,
+    context.l10n.exploreTabFpcs,
+  ];
 
   @override
   void initState() {
@@ -81,9 +88,9 @@ class _ExploreScreenState extends State<ExploreScreen>
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
       color: Colors.white,
-      child: const Text(
-        'Explore',
-        style: TextStyle(
+      child: Text(
+        context.l10n.exploreTitle,
+        style: const TextStyle(
           fontSize: 24,
           fontWeight: FontWeight.w800,
           color: Color(0xFF111827),
@@ -119,7 +126,7 @@ class _ExploreScreenState extends State<ExploreScreen>
           unselectedLabelColor: const Color(0xFF6B7280),
           labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
           unselectedLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-          tabs: _tabs.map((t) => Tab(text: t)).toList(),
+          tabs: _localizedTabs(context).map((t) => Tab(text: t)).toList(),
         ),
       ),
     );
@@ -151,7 +158,7 @@ class _ExploreScreenState extends State<ExploreScreen>
               )
             else if (trades.isEmpty)
               SliverFillRemaining(
-                child: _buildEmptyState('No trades found', Icons.swap_horiz_rounded),
+                child: _buildEmptyState(context.l10n.noTradesFound, Icons.swap_horiz_rounded),
               )
             else
               SliverPadding(
@@ -315,7 +322,7 @@ class _ExploreScreenState extends State<ExploreScreen>
               )
             else if (farmers.isEmpty)
               SliverFillRemaining(
-                child: _buildEmptyState('No farmer partners found', Icons.person_outline),
+                child: _buildEmptyState(context.l10n.noFarmerPartnersFound, Icons.person_outline),
               )
             else
               SliverPadding(
@@ -358,7 +365,7 @@ class _ExploreScreenState extends State<ExploreScreen>
               )
             else if (fpcs.isEmpty)
               SliverFillRemaining(
-                child: _buildEmptyState('No FPC partners found', Icons.business_outlined),
+                child: _buildEmptyState(context.l10n.noFpcPartnersFound, Icons.business_outlined),
               )
             else
               SliverPadding(
@@ -506,10 +513,10 @@ class _ExploreScreenState extends State<ExploreScreen>
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF374151)),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Pull to refresh or check back later',
+            Text(
+              context.l10n.pullToRefresh,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)),
+              style: const TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)),
             ),
           ],
         ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/extensions/context_extension.dart';
 import '../../../utils/constants/app_colors.dart';
 import '../../../utils/extension/sized_box_extension.dart';
 import '../../../utils/service/app_state_service.dart';
@@ -74,7 +75,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
 
     return Scaffold(
       body: ParentBgWidget(
-        title: 'Language',
+        title: context.l10n.selectLanguage,
         showBackArrow: true,
         onBackPressed: () => context.pop(),
         child: Padding(
@@ -96,12 +97,12 @@ class _LanguageScreenState extends State<LanguageScreen> {
                 child: TextField(
                   controller: _searchCtrl,
                   style: const TextStyle(fontSize: 14, color: Color(0xFF111827)),
-                  decoration: const InputDecoration(
-                    hintText: 'Search language',
-                    hintStyle: TextStyle(fontSize: 14, color: Color(0xFF9CA3AF)),
-                    prefixIcon: Icon(Icons.search, color: Color(0xFF9CA3AF), size: 20),
+                  decoration: InputDecoration(
+                    hintText: context.l10n.searchLanguage,
+                    hintStyle: const TextStyle(fontSize: 14, color: Color(0xFF9CA3AF)),
+                    prefixIcon: const Icon(Icons.search, color: Color(0xFF9CA3AF), size: 20),
                     border: InputBorder.none,
-                    contentPadding: EdgeInsets.symmetric(vertical: 12),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
               ),
@@ -179,7 +180,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         child: Text(
-                          'App menus, buttons and notifications will switch to the selected language. Farmer partner and execution agency updates remain in the language they were originally posted in.',
+                          context.l10n.languageHelperText,
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: Colors.grey,
                             fontSize: 12,
@@ -207,9 +208,9 @@ class _LanguageScreenState extends State<LanguageScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text(
-                    'Apply',
-                    style: TextStyle(
+                  child: Text(
+                    context.l10n.apply,
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,

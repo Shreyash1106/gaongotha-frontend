@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../../core/extensions/context_extension.dart';
 import '../../../../utils/navigation/app_routes.dart';
 import '../../../../utils/navigation/route_manager.dart';
 import '../controller/trades_controller.dart';
@@ -51,9 +52,9 @@ class MyTradesScreen extends StatelessWidget {
                   ),
                 );
               },
-              child: const Text(
-                'My contracts',
-                style: TextStyle(color: Color(0xFF111827), fontSize: 18, fontWeight: FontWeight.bold),
+              child: Text(
+                context.l10n.myContracts,
+                style: const TextStyle(color: Color(0xFF111827), fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ),
             centerTitle: true,
@@ -75,7 +76,7 @@ class MyTradesScreen extends StatelessWidget {
                         child: Container(
                           height: 300,
                           alignment: Alignment.center,
-                          child: const Text('No contracts found in this tab.'),
+                          child: Text(context.l10n.noContractsInTab),
                         ),
                       );
                     }
