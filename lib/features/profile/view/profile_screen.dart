@@ -3,15 +3,17 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../utils/constants/app_colors.dart';
 import '../../../utils/extension/sized_box_extension.dart';
 import '../../../utils/extension/string_extension.dart';
-import '../../../utils/widgets/buttons/primary_elevated_button.dart';
+
 import '../../../utils/widgets/parent_bg_widget.dart';
 import '../../../utils/widgets/app_network_image.dart';
 import '../controller/profile_controller.dart';
 import '../widget/profile_shimmer.dart';
+import '../../../utils/navigation/app_routes.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -44,17 +46,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: ParentBgWidget(
-        title: 'Profile',
-        showBackArrow: false,
-        child: GetBuilder<ProfileController>(
-          id: ProfileController.loadingId,
-          builder: (ctrl) {
-            if (ctrl.isLoading) return const ProfileShimmerWidget();
+      body: GetBuilder<ProfileController>(
+        id: ProfileController.editModeId,
+        builder: (ctrl) {
+          return ParentBgWidget(
+            title: ctrl.isEditing ? 'Edit Profile' : '',
+            showBackArrow: ctrl.isEditing,
+            onBackPressed: ctrl.isEditing ? _onCancelEdit : null,
+            child: GetBuilder<ProfileController>(
+              id: ProfileController.loadingId,
+              builder: (ctrlLoading) {
+                if (ctrlLoading.isLoading) return const ProfileShimmerWidget();
 
-            return GetBuilder<ProfileController>(
-              id: ProfileController.editModeId,
-              builder: (ctrl) {
                 return ctrl.isEditing
                     ? _EditModeBody(
                         controller: ctrl,
@@ -67,9 +70,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         onLogout: () => ctrl.showLogoutDialog(context),
                       );
               },
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -87,137 +90,116 @@ class _ViewModeBody extends StatelessWidget {
   final VoidCallback onLogout;
 
   static const Color _accent = AppColors.themePink;
-  static const Color _iconBg = Color(0xFFDCFCE7);
+  static const Color _iconColor = Color(0xFF475569);
 
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-      child: Column(
-        children: [
-          GetBuilder<ProfileController>(
-            id: ProfileController.profileHeaderId,
-            builder: (ctrl) =>
-                _ProfileHeaderCard(controller: ctrl, accent: _accent),
-          ),
-
-          20.height,
-          GetBuilder<ProfileController>(
-            id: ProfileController.profileDataId,
-            builder: (ctrl) =>
-              _InfoCard(controller: ctrl, iconBg: _iconBg, accent: _accent),
-          ),
-
-          20.height,
-
-          PrimaryElevatedButton(
-            width: double.infinity,
-            borderRadius: 12,
-            height: 50,
-            label: 'Edit Profile',
-            prefixIcon: Icon(Icons.edit_outlined, size: 18),
-            onPressed: onEditTap,
-            buttonColor: _accent,
-            textColor: AppColors.white,
-          ),
-
-          12.height,
-
-          SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: OutlinedButton.icon(
-              onPressed: onLogout,
-              icon: Icon(Icons.logout, size: 18),
-              label: Text(
-                'Log Out',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.black87,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                side: BorderSide.none,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+  String _getInitials(String name) {
+    if (name.isEmpty || name == '--') return 'U';
+    final parts = name.trim().split(' ');
+    if (parts.length > 1) {
+      final first = parts[0].isNotEmpty ? parts[0][0] : '';
+      final last = parts[1].isNotEmpty ? parts[1][0] : '';
+      return "$first$last".toUpperCase();
+    }
+    return parts[0].isNotEmpty ? parts[0][0].toUpperCase() : 'U';
   }
-}
 
-class _ProfileHeaderCard extends StatelessWidget {
-  const _ProfileHeaderCard({required this.controller, required this.accent});
-
-  final ProfileController controller;
-  final Color accent;
-
-  void _showFullImage(BuildContext context) {
-    final bool hasLocal = controller.hasLocalImage;
-    final bool hasNetwork = controller.hasValidNetworkImage;
-    if (!hasLocal && !hasNetwork) return;
-
-    showDialog(
+  void _showLanguageBottomSheet(BuildContext context) {
+    showModalBottomSheet(
       context: context,
-      barrierDismissible: true,
-      builder: (BuildContext context) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: EdgeInsets.zero,
-          child: Stack(
-            alignment: Alignment.center,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              GestureDetector(
+              const SizedBox(height: 10),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.all(16.0),
+                child: Text(
+                  'Select Language',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                title: const Text('English'),
+                trailing: const Icon(Icons.check, color: _accent),
                 onTap: () => Navigator.pop(context),
-                child: Container(
-                  color: Colors.black.withValues(alpha: 0.85),
-                  width: double.infinity,
-                  height: double.infinity,
-                ),
               ),
-              InteractiveViewer(
-                minScale: 0.5,
-                maxScale: 4.0,
-                child: hasLocal
-                    ? (kIsWeb
-                        ? Image.network(
-                            controller.localImageFile?.path ?? '',
-                            fit: BoxFit.contain,
-                          )
-                        : Image.file(
-                            File(controller.localImageFile?.path ?? ''),
-                            fit: BoxFit.contain,
-                          ))
-                    : (hasNetwork && controller.networkProfileImage.isNotEmpty)
-                    ? AppNetworkImage(
-                        url: controller.networkProfileImage,
-                        fit: BoxFit.contain,
-                      )
-                    : const Icon(Icons.person, size: 80, color: AppColors.white),
+              ListTile(
+                title: const Text('मराठी (Marathi)'),
+                onTap: () => Navigator.pop(context),
               ),
-              Positioned(
-                top: MediaQuery.of(context).padding.top + 16,
-                right: 16,
-                child: SafeArea(
-                  child: IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(
-                      Icons.close,
-                      color: AppColors.white,
-                      size: 30,
-                    ),
-                    style: IconButton.styleFrom(
-                      backgroundColor: Colors.black.withValues(alpha: 0.5),
-                    ),
-                  ),
-                ),
+              ListTile(
+                title: const Text('हिंदी (Hindi)'),
+                onTap: () => Navigator.pop(context),
               ),
             ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showFeatureUnderDevelopment(BuildContext context, String feature) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFDCFCE7),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.info_outline, color: _accent, size: 36),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  feature,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'This feature will be available in the next release.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.grey, fontSize: 14),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _accent,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    child: const Text('Okay', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -229,301 +211,344 @@ class _ProfileHeaderCard extends StatelessWidget {
     final bool hasLocal = controller.hasLocalImage;
     final bool hasNetwork = controller.hasValidNetworkImage;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.black.withValues(alpha: 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GestureDetector(
-            onTap: () => _showFullImage(context),
-            child: Container(
-              width: 110,
-              height: 110,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.lightGreyColor,
-                border: Border.all(
-                  color: accent.withValues(alpha: 0.3),
-                  width: 3,
+          // Header title and Settings Gear
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Profile',
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
+                  fontSize: 28,
                 ),
               ),
-              child: ClipOval(
-                child: hasLocal
-                    ? (kIsWeb
-                        ? Image.network(
-                            controller.localImageFile?.path ?? '',
-                            fit: BoxFit.cover,
-                          )
-                        : Image.file(
-                            File(controller.localImageFile?.path ?? ''),
-                            fit: BoxFit.cover,
-                          ))
-                    : hasNetwork
-                    ? AppNetworkImage(
-                        url: controller.networkProfileImage,
-                        fit: BoxFit.cover,
-                      )
-                    : Icon(Icons.person, size: 56, color: AppColors.textGreyColor),
-              ),
-            ),
-          ),
-
-          16.height,
-
-          Text(
-            (controller.userName.isEmpty ? 'Member' : controller.userName).capitalizeEachWord(),
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: AppColors.black87,
-            ),
-          ),
-
-          6.height,
-
-          Text(
-            controller.email.isEmpty ? '--' : controller.email,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              fontSize: 13,
-              color: AppColors.darkTextColor,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProfileSection {
-  final String title;
-  final IconData icon;
-  final List<_FieldData> fields;
-  const _ProfileSection({
-    required this.title,
-    required this.icon,
-    required this.fields,
-  });
-}
-
-class _InfoCard extends StatelessWidget {
-  const _InfoCard({
-    required this.controller,
-    required this.iconBg,
-    required this.accent,
-  });
-
-  final ProfileController controller;
-  final Color iconBg;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    final role = controller.userRole;
-    final user = controller.currentUser;
-    final List<_ProfileSection> sections = [];
-
-    // 1. Personal Information Section (common to all)
-    sections.add(_ProfileSection(
-      title: 'Personal Information',
-      icon: Icons.person_outline,
-      fields: [
-        _FieldData(Icons.person_outline, 'Username', controller.userName),
-        _FieldData(Icons.email_outlined, 'Email', controller.email),
-        _FieldData(Icons.phone_outlined, 'Contact No.', controller.contact),
-        if (role == 'BUYER' && user?.gender != null)
-          _FieldData(Icons.face_outlined, 'Gender', user?.gender ?? '--'),
-        if (role == 'BUYER' && user?.dob != null)
-          _FieldData(Icons.calendar_today_outlined, 'Date of Birth', user?.dob ?? '--'),
-      ],
-    ));
-
-    // 2. Role-specific Sections
-    if (role == 'FPC') {
-      sections.add(_ProfileSection(
-        title: 'Business Details',
-        icon: Icons.business_outlined,
-        fields: [
-          _FieldData(Icons.business_outlined, 'Company Name', user?.companyName ?? controller.companyName),
-          _FieldData(Icons.assignment_outlined, 'Registration Number', user?.registrationNumber ?? '--'),
-          _FieldData(Icons.receipt_long_outlined, 'GST Number', user?.gstNumber ?? '--'),
-          _FieldData(Icons.badge_outlined, 'Contact Person', user?.contactPerson ?? '--'),
-          _FieldData(Icons.phone_android_outlined, 'Contact Number', user?.contactNumber ?? '--'),
-          _FieldData(Icons.map_outlined, 'Operating State', user?.operatingState ?? '--'),
-          _FieldData(Icons.location_on_outlined, 'Office Address', user?.officeAddress ?? controller.address),
-          _FieldData(Icons.info_outline, 'Approval Status', (user?.approvalStatus ?? 'pending').toUpperCase()),
-        ],
-      ));
-    } else if (role == 'FARMER') {
-      sections.add(_ProfileSection(
-        title: 'Farming Details',
-        icon: Icons.agriculture_outlined,
-        fields: [
-          _FieldData(Icons.work_outline, 'Experience Years', user?.experienceYears != null ? '${user?.experienceYears} Years' : '--'),
-          _FieldData(Icons.category_outlined, 'Farm Type', user?.farmType ?? '--'),
-          _FieldData(Icons.location_on_outlined, 'Address', user?.address ?? controller.address),
-          _FieldData(Icons.card_membership_outlined, 'Aadhaar ID', user?.adharId ?? '--'),
-        ],
-      ));
-    } else if (role == 'BUYER') {
-      sections.add(_ProfileSection(
-        title: 'KYC & Verification',
-        icon: Icons.verified_user_outlined,
-        fields: [
-          _FieldData(Icons.work_outline, 'Occupation', user?.occupation ?? '--'),
-          _FieldData(Icons.card_membership_outlined, 'Aadhaar Number', user?.aadhaarNumber ?? '--'),
-          _FieldData(Icons.credit_card_outlined, 'PAN Number', user?.panNumber ?? '--'),
-          _FieldData(Icons.verified_outlined, 'KYC Status', (user?.kycStatus ?? 'pending').toUpperCase()),
-          _FieldData(Icons.check_circle_outlined, 'KYC Verified', user?.kycVerified == true ? 'YES' : 'NO'),
-        ],
-      ));
-    } else if (role == 'ADMIN') {
-      sections.add(_ProfileSection(
-        title: 'Administrative Details',
-        icon: Icons.admin_panel_settings_outlined,
-        fields: [
-          _FieldData(Icons.location_on_outlined, 'Address', controller.address),
-          _FieldData(Icons.security_outlined, 'Role Access', 'Administrator'),
-        ],
-      ));
-    }
-
-    return Column(
-      children: sections.map((section) {
-        return Container(
-          margin: const EdgeInsets.only(bottom: 16),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.black.withValues(alpha: 0.05),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
+              IconButton(
+                icon: const Icon(Icons.settings_outlined, color: Colors.black, size: 26),
+                onPressed: () {
+                  onLogout();
+                },
               ),
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 20),
+
+          // User Card Row (Avatar on Left, Details on Right)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Row(
+              // Avatar
+              Container(
+                width: 72,
+                height: 72,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0xFFDCFCE7),
+                ),
+                child: ClipOval(
+                  child: hasLocal
+                      ? (kIsWeb
+                          ? Image.network(controller.localImageFile?.path ?? '', fit: BoxFit.cover)
+                          : Image.file(File(controller.localImageFile?.path ?? ''), fit: BoxFit.cover))
+                      : hasNetwork
+                          ? AppNetworkImage(url: controller.networkProfileImage, fit: BoxFit.cover)
+                          : Center(
+                              child: Text(
+                                _getInitials(controller.userName),
+                                style: const TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                  color: _accent,
+                                ),
+                              ),
+                            ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              // User info details
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(section.icon, color: accent, size: 20),
-                    8.width,
                     Text(
-                      section.title,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontSize: 16,
+                      (controller.userName.isEmpty ? 'Gaon Gotha Member' : controller.userName).capitalizeEachWord(),
+                      style: const TextStyle(
+                        fontSize: 20,
                         fontWeight: FontWeight.bold,
-                        color: accent,
+                        color: Colors.black,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      "${controller.email.isEmpty ? '--' : controller.email} · ${controller.contact.isEmpty ? '--' : controller.contact}",
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Colors.grey,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    // KYC status badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFDCFCE7),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.verified, color: _accent, size: 14),
+                          const SizedBox(width: 4),
+                          Text(
+                            controller.currentUser?.kycVerified == true ? 'KYC verified' : 'KYC pending',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: _accent,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-              Divider(
-                height: 1,
-                color: Colors.grey.withValues(alpha: 0.15),
-              ),
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                itemCount: section.fields.length,
-                separatorBuilder: (_, __) => Divider(
-                  height: 1,
-                  color: Colors.grey.withValues(alpha: 0.1),
-                  indent: 60,
+            ],
+          ),
+          const SizedBox(height: 24),
+
+          // Stats Metrics Cards Row
+          Row(
+            children: [
+              Expanded(
+                child: _buildStatCard(
+                  context,
+                  controller.activeTradesCount.toString(),
+                  'Active trades',
                 ),
-                itemBuilder: (context, i) =>
-                    _InfoRow(field: section.fields[i], iconBg: iconBg, accent: accent),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildStatCard(
+                  context,
+                  controller.completedTradesCount.toString(),
+                  'Completed',
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildStatCard(
+                  context,
+                  controller.memberSince,
+                  'Member since',
+                ),
               ),
             ],
           ),
-        );
-      }).toList(),
-    );
-  }
-}
+          const SizedBox(height: 20),
 
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.field,
-    required this.iconBg,
-    required this.accent,
-  });
-
-  final _FieldData field;
-  final Color iconBg;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        children: [
+          // Wallet Balance Banner
           Container(
-            width: 44,
-            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: BorderRadius.circular(12),
+              color: const Color(0xFFDCFCE7).withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(16),
             ),
-            child: Icon(field.icon, color: accent, size: 22),
-          ),
-          14.width,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  field.label,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontSize: 11,
-                    color: AppColors.darkTextColor,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: 0.4,
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Wallet balance',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF15803D),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '₹${controller.walletBalanceValue.toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => "${m[1]},")}',
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF15803D),
+                      ),
+                    ),
+                  ],
                 ),
-                4.height,
-                Text(
-                  field.value.isEmpty ? '--' : field.value,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontSize: 15,
-                    color: AppColors.black87,
-                    fontWeight: FontWeight.w600,
+                InkWell(
+                  onTap: () => _showFeatureUnderDevelopment(context, 'Wallet'),
+                  child: const Text(
+                    'View wallet ›',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF15803D),
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 24),
+
+          // Options List Items
+          _buildListItem(
+            context: context,
+            icon: Icons.shopping_bag_outlined,
+            title: 'My orders',
+            onTap: () {
+              if (controller.userRole == 'BUYER') {
+                context.push(AuthRoutes.orderHistory);
+              } else {
+                _showFeatureUnderDevelopment(context, 'My orders');
+              }
+            },
+          ),
+          _buildListItem(
+            context: context,
+            icon: Icons.person_outline,
+            title: 'Personal details',
+            onTap: onEditTap,
+          ),
+          _buildListItem(
+            context: context,
+            icon: Icons.language,
+            title: 'Language',
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                Text(
+                  'English',
+                  style: TextStyle(color: Colors.grey, fontSize: 14),
+                ),
+                SizedBox(width: 4),
+                Icon(Icons.chevron_right, color: Colors.grey, size: 20),
+              ],
+            ),
+            onTap: () => _showLanguageBottomSheet(context),
+          ),
+          _buildListItem(
+            context: context,
+            icon: Icons.account_balance_outlined,
+            title: 'Bank accounts',
+            onTap: () => _showFeatureUnderDevelopment(context, 'Bank accounts'),
+          ),
+          _buildListItem(
+            context: context,
+            icon: Icons.people_outline,
+            title: 'Nominee details',
+            onTap: () => _showFeatureUnderDevelopment(context, 'Nominee details'),
+          ),
+          _buildListItem(
+            context: context,
+            icon: Icons.assignment_outlined,
+            title: 'KYC & documents',
+            onTap: () => _showFeatureUnderDevelopment(context, 'KYC & documents'),
+          ),
+          _buildListItem(
+            context: context,
+            icon: Icons.notifications_none_outlined,
+            title: 'Notifications',
+            onTap: () => context.push(AuthRoutes.notification),
+          ),
+          _buildListItem(
+            context: context,
+            icon: Icons.help_outline,
+            title: 'Help & support',
+            onTap: () => _showFeatureUnderDevelopment(context, 'Help & support'),
+          ),
+          _buildListItem(
+            context: context,
+            icon: Icons.description_outlined,
+            title: 'Terms & privacy',
+            onTap: () => _showFeatureUnderDevelopment(context, 'Terms & privacy'),
+          ),
+          _buildListItem(
+            context: context,
+            icon: Icons.logout,
+            title: 'Log out',
+            iconColor: Colors.red,
+            textColor: Colors.red,
+            showChevron: false,
+            onTap: onLogout,
+          ),
         ],
       ),
     );
   }
-}
 
-class _FieldData {
-  final IconData icon;
-  final String label;
-  final String value;
-  _FieldData(this.icon, this.label, dynamic val)
-      : value = (val == null || val.toString().trim() == 'null' || val.toString().trim().isEmpty)
-            ? '--'
-            : val.toString();
+  Widget _buildStatCard(BuildContext context, String value, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Colors.black,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 12,
+              color: Colors.grey,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildListItem({
+    required BuildContext context,
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+    Color? iconColor,
+    Color? textColor,
+    Widget? trailing,
+    bool showChevron = true,
+  }) {
+    return Column(
+      children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(icon, color: iconColor ?? _iconColor, size: 24),
+          title: Text(
+            title,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: textColor ?? Colors.black,
+            ),
+          ),
+          trailing: trailing ?? (showChevron ? const Icon(Icons.chevron_right, color: Colors.grey, size: 20) : null),
+          onTap: onTap,
+        ),
+        const Divider(height: 1, color: Color(0xFFF1F5F9)),
+      ],
+    );
+  }
 }
 
 class _EditModeBody extends StatelessWidget {

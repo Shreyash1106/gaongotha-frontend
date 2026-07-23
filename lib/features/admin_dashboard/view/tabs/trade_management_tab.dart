@@ -20,6 +20,12 @@ class _TradeManagementTabState extends State<TradeManagementTab> {
   final TextEditingController _searchController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    widget.controller.fetchTrades();
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
@@ -72,15 +78,61 @@ class _TradeManagementTabState extends State<TradeManagementTab> {
             ),
           ),
 
+          // Filter Chips
+          Obx(() {
+            final filter = widget.controller.tradeMgmtStatusFilter.value;
+            final trades = widget.controller.tradesList;
+            
+            final allCount = trades.length;
+            final runningCount = trades.where((t) => t.status == 'running' || t.status == 'growing').length;
+            final openCount = trades.where((t) => t.status == 'open').length;
+            final completedCount = trades.where((t) => t.status == 'completed' || t.status == 'closed').length;
+
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: Row(
+                children: [
+                  _buildFilterChip('All ($allCount)', 'all', filter),
+                  const SizedBox(width: 8),
+                  _buildFilterChip('Running ($runningCount)', 'running', filter),
+                  const SizedBox(width: 8),
+                  _buildFilterChip('Open ($openCount)', 'open', filter),
+                  const SizedBox(width: 8),
+                  _buildFilterChip('Completed ($completedCount)', 'completed', filter),
+                ],
+              ),
+            );
+          }),
+          const SizedBox(height: 12),
+
           // List of Trades
           Expanded(
             child: Obx(() {
               final query = widget.controller.tradeMgmtSearchQuery.value.trim().toLowerCase();
-              final list = widget.controller.tradesList.where((t) {
-                return t.title.toLowerCase().contains(query) ||
-                    t.fpcName.toLowerCase().contains(query) ||
-                    t.batchOrSeason.toLowerCase().contains(query);
-              }).toList();
+              final statusFilter = widget.controller.tradeMgmtStatusFilter.value;
+              
+              var list = widget.controller.tradesList.toList();
+
+              // Status Filter
+              if (statusFilter != 'all') {
+                if (statusFilter == 'running') {
+                  list = list.where((t) => t.status == 'running' || t.status == 'growing').toList();
+                } else if (statusFilter == 'completed') {
+                  list = list.where((t) => t.status == 'completed' || t.status == 'closed').toList();
+                } else {
+                  list = list.where((t) => t.status == statusFilter).toList();
+                }
+              }
+
+              // Search Query Filter
+              if (query.isNotEmpty) {
+                list = list.where((t) {
+                  return t.title.toLowerCase().contains(query) ||
+                      t.fpcName.toLowerCase().contains(query) ||
+                      t.batchOrSeason.toLowerCase().contains(query);
+                }).toList();
+              }
 
               if (list.isEmpty) {
                 return Center(
@@ -121,6 +173,25 @@ class _TradeManagementTabState extends State<TradeManagementTab> {
     );
   }
 
+  Widget _buildFilterChip(String label, String value, String currentFilter) {
+    final isSelected = currentFilter == value;
+    return ChoiceChip(
+      label: Text(
+        label,
+        style: TextStyle(
+          color: isSelected ? Colors.white : Colors.grey.shade700,
+          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+          fontSize: 12,
+        ),
+      ),
+      selected: isSelected,
+      selectedColor: GoangotaColors.primary,
+      backgroundColor: Colors.white,
+      side: BorderSide(color: isSelected ? GoangotaColors.primary : Colors.grey.shade300),
+      onSelected: (_) => widget.controller.tradeMgmtStatusFilter.value = value,
+    );
+  }
+
   Widget _buildTradeCard(TradeManagementModel trade) {
     Color badgeBg = const Color(0xFFE8F5E9);
     Color badgeTextColor = const Color(0xFF2E7D32);
@@ -130,10 +201,14 @@ class _TradeManagementTabState extends State<TradeManagementTab> {
       badgeBg = const Color(0xFFE3F2FD);
       badgeTextColor = const Color(0xFF1565C0);
       statusLabel = 'Open';
-    } else if (trade.status == 'completed') {
+    } else if (trade.status == 'completed' || trade.status == 'closed') {
       badgeBg = Colors.grey.shade200;
       badgeTextColor = Colors.grey.shade800;
       statusLabel = 'Completed';
+    } else if (trade.status == 'running' || trade.status == 'growing') {
+      badgeBg = const Color(0xFFE8F5E9);
+      badgeTextColor = const Color(0xFF2E7D32);
+      statusLabel = 'Running';
     }
 
     return InkWell(

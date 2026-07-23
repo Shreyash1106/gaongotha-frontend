@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../../../../utils/dependency_locator.dart';
+import 'dart:io';
+import 'dart:convert';
 import '../../../../utils/misc/logger_service.dart';
 import '../../../../utils/networks/end_point.dart';
 import '../../../../utils/networks/network_service.dart';
@@ -23,6 +25,8 @@ class TradeRepositoryImpl implements TradeRepository {
         baseUrl: EndPoint.appBaseUrl,
         queryParameters: queryParameters,
       );
+
+      debugPrint("RAW TRADES RESPONSE: $response");
 
       if (response != null) {
         List dynamicList = [];

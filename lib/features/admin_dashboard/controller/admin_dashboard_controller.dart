@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'dart:io';
 import '../model/admin_user_model.dart';
 import '../model/admin_models.dart';
 import '../repo/admin_dashboard_repo.dart';
@@ -13,6 +14,7 @@ class AdminDashboardController extends GetxController {
   AdminDashboardController({AdminDashboardRepo? repo}) : _repo = repo;
 
   final RxBool isLoading = false.obs;
+  final RxBool isLoadingStats = false.obs;
 
   // Selected Bottom Navigation Index
   final RxInt selectedTabIndex = 0.obs;
@@ -26,6 +28,7 @@ class AdminDashboardController extends GetxController {
 
   final RxString fpcMgmtSearchQuery = ''.obs;
   final RxString tradeMgmtSearchQuery = ''.obs;
+  final RxString tradeMgmtStatusFilter = 'all'.obs; // 'all', 'running', 'open', 'completed'
   final RxString marketplaceSearchQuery = ''.obs;
   final RxString orderSearchQuery = ''.obs;
   final RxString orderStatusFilter = 'all'.obs; // 'all', 'pending', 'processing'
@@ -125,36 +128,80 @@ class AdminDashboardController extends GetxController {
     }
   }
 
+
+
   Future<void> fetchTrades() async {
     try {
       final tradeRepo = getIt<TradeRepository>();
-      final realTrades = await tradeRepo.getAllTrades();
-      if (realTrades.isNotEmpty) {
-        tradesList.value = realTrades.map((t) {
-          return TradeManagementModel(
-            id: t.id,
-            title: t.title,
-            batchOrSeason: t.lotIdentifier.isNotEmpty ? t.lotIdentifier : 'Lot #${t.tradeCode}',
-            fpcName: t.fpcName ?? t.farmerName ?? 'N/A',
-            status: t.tradeStatus.toLowerCase(),
-            bookedPercentage: (t.bookingPercentage * 100).clamp(0, 100),
-            category: t.productionType,
-            location: t.location ?? '',
-            quantity: '${t.quantity} ${t.unit}',
-            price: '₹${t.estimatedMarketPrice}',
-            imageUrl: t.coverImage ?? t.thumbnail ?? '',
-          );
-        }).toList();
-        runningTradesCount.value = tradesList.where((t) => t.status == 'running' || t.status == 'open').length;
+      final list = await tradeRepo.getAllTrades();
+      
+      debugPrint("FETCHED TRADES: ${list.length} trades found.");
+      for (var trade in list) {
+        debugPrint("TRADE LOG -> ID: ${trade.id}, Title: ${trade.title}, FPC: ${trade.fpcName}, FPC ID: ${trade.fpcId}, Lot: ${trade.lotIdentifier}, Status: ${trade.tradeStatus}, json: ${trade.toJson()}");
       }
+
+      tradesList.value = list.map((trade) {
+        // Resolve FPC Name from FPC management list or user list
+        String resolvedFpcName = trade.fpcName ?? 'N/A';
+        if (resolvedFpcName == 'N/A' || resolvedFpcName.trim().isEmpty) {
+          final matchedFpc = fpcManagementList.firstWhereOrNull(
+            (f) => f.id == trade.fpcId || f.userId == trade.fpcId || f.userId == trade.createdBy
+          );
+          if (matchedFpc != null) {
+            resolvedFpcName = matchedFpc.companyName;
+          } else {
+            final matchedUser = allUsers.firstWhereOrNull(
+              (u) => u.id == trade.createdBy || u.id == trade.fpcId || u.fpc?.id == trade.fpcId
+            );
+            if (matchedUser != null && matchedUser.fpc != null) {
+              resolvedFpcName = matchedUser.fpc!.companyName ?? 'N/A';
+            }
+          }
+        }
+
+        // Clean FPC name prefix if present
+        if (resolvedFpcName.startsWith('FPC:')) {
+          resolvedFpcName = resolvedFpcName.replaceFirst('FPC:', '').trim();
+        }
+
+        // Format batch/season label nicely
+        String batchSeason = 'Batch N/A';
+        if (trade.lotIdentifier.isNotEmpty) {
+          final isCrop = trade.productionType.toLowerCase().contains('crop') ||
+              trade.title.toLowerCase().contains('crop') ||
+              trade.title.toLowerCase().contains('turmeric') ||
+              trade.title.toLowerCase().contains('wheat') ||
+              trade.title.toLowerCase().contains('rice') ||
+              trade.title.toLowerCase().contains('banana') ||
+              trade.title.toLowerCase().contains('watermelon');
+          batchSeason = isCrop ? 'Season ${trade.lotIdentifier}' : 'Batch ${trade.lotIdentifier}';
+        }
+
+        return TradeManagementModel(
+          id: trade.id,
+          title: trade.title,
+          batchOrSeason: batchSeason,
+          fpcName: resolvedFpcName,
+          status: (trade.tradeStatus.toLowerCase() == 'booked' || trade.tradeStatus.toLowerCase() == 'growing')
+              ? 'running'
+              : trade.tradeStatus.toLowerCase(),
+          bookedPercentage: trade.bookingPercentage * 100,
+          category: trade.productionType.isNotEmpty ? trade.productionType : 'N/A',
+          location: trade.location ?? 'N/A',
+          quantity: '${trade.quantity} ${trade.unit}',
+          price: '₹${trade.estimatedMarketPrice}/${trade.unit}',
+          imageUrl: trade.coverImage ?? '',
+        );
+      }).toList();
     } catch (e) {
-      debugPrint("Error fetching trades for admin: $e");
+      debugPrint("Error fetching trades: $e");
     }
   }
 
   Future<void> fetchDashboardStats() async {
     final repo = _repo;
     if (repo == null) return;
+    isLoadingStats.value = true;
     try {
       final stats = await repo.fetchDashboardStats();
       if (stats.containsKey('pending_farmers') && stats['pending_farmers'] != null) {
@@ -171,6 +218,8 @@ class AdminDashboardController extends GetxController {
       }
     } catch (e) {
       // Fall back gracefully to existing counts if offline
+    } finally {
+      isLoadingStats.value = false;
     }
   }
 
