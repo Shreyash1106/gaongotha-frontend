@@ -316,7 +316,6 @@ class AdminDashboardController extends GetxController {
     try {
       final users = await repo.fetchFarmersAndFpc();
       allUsers.value = users;
-
       // Filter and map farmers
       final farmers = users
           .where((u) => u.farmer != null)
