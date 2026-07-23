@@ -16,6 +16,8 @@ import '../../../utils/networks/toast_services/toast_services.dart';
 import '../../../utils/networks/end_point.dart';
 import '../repo/profile_repository.dart';
 import '../model/user_profile_model.dart';
+import '../../../utils/dependency_locator.dart';
+import '../../trades/repo/trade_repository.dart';
 
 class ProfileController extends GetxController {
   static const String profileHeaderId = 'profile_header';
@@ -48,6 +50,11 @@ class ProfileController extends GetxController {
   bool isLoading = false;
   User? currentUser;
   bool isEditing = false;
+
+  int activeTradesCount = 0;
+  int completedTradesCount = 0;
+  String memberSince = 'Feb 2026';
+  double walletBalanceValue = 34500.0;
 
   XFile? localImageFile;
 
@@ -226,6 +233,8 @@ class ProfileController extends GetxController {
       address = (computedAddress != null && computedAddress.trim().isNotEmpty && computedAddress != 'null')
           ? computedAddress.trim()
           : '--';
+
+      await fetchProfileStats();
 
       isLoading = false;
       update([profileHeaderId, profileDataId, loadingId]);
@@ -651,6 +660,62 @@ class ProfileController extends GetxController {
       }
     } catch (e, stackTrace) {
       LoggerService.error('Error during logout: $e', e, stackTrace);
+    }
+  }
+
+  Future<void> fetchProfileStats() async {
+    try {
+      final tradeRepo = getIt<TradeRepository>();
+      final trades = await tradeRepo.getAllTrades();
+      final String currentUserId = currentUser?.id ?? '';
+      final String role = userRole;
+
+      if (role == 'BUYER') {
+        final booked = await tradeRepo.getAllBookedTrades();
+        final userBooked = booked.where((b) {
+          final buyerId = b['buyer_id']?.toString() ?? b['buyer']?['id']?.toString() ?? '';
+          return buyerId == currentUserId;
+        }).toList();
+
+        activeTradesCount = userBooked.where((b) {
+          final status = (b['status'] ?? b['trade_status'] ?? '').toString().toLowerCase();
+          return status != 'completed' && status != 'closed';
+        }).length;
+
+        completedTradesCount = userBooked.where((b) {
+          final status = (b['status'] ?? b['trade_status'] ?? '').toString().toLowerCase();
+          return status == 'completed' || status == 'closed';
+        }).length;
+      } else if (role == 'FPC') {
+        final fpcTrades = trades.where((t) => t.fpcId == currentUserId || t.createdBy == currentUserId).toList();
+        activeTradesCount = fpcTrades.where((t) => t.tradeStatus.toLowerCase() != 'completed' && t.tradeStatus.toLowerCase() != 'closed').length;
+        completedTradesCount = fpcTrades.where((t) => t.tradeStatus.toLowerCase() == 'completed' || t.tradeStatus.toLowerCase() == 'closed').length;
+      } else if (role == 'FARMER') {
+        final farmerTrades = trades.where((t) => t.farmerId == currentUserId || t.createdBy == currentUserId).toList();
+        activeTradesCount = farmerTrades.where((t) => t.tradeStatus.toLowerCase() != 'completed' && t.tradeStatus.toLowerCase() != 'closed').length;
+        completedTradesCount = farmerTrades.where((t) => t.tradeStatus.toLowerCase() == 'completed' || t.tradeStatus.toLowerCase() == 'closed').length;
+      }
+
+      final mapping = (currentUser?.userMappings != null && currentUser!.userMappings!.isNotEmpty)
+          ? currentUser!.userMappings!.first
+          : null;
+      final DateTime? jDate = mapping?.joiningDate ?? currentUser?.dateOfBirth;
+      if (jDate != null) {
+        final List<String> months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        memberSince = "${months[jDate.month - 1]} ${jDate.year}";
+      } else {
+        memberSince = 'Feb 2026';
+      }
+
+      final storage = GetStorage();
+      final savedBalance = storage.read('wallet_balance');
+      if (savedBalance != null) {
+        walletBalanceValue = double.tryParse(savedBalance.toString()) ?? 34500.0;
+      } else {
+        walletBalanceValue = 34500.0;
+      }
+    } catch (e) {
+      debugPrint("Error fetching profile stats: $e");
     }
   }
 }
