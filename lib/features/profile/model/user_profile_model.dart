@@ -171,9 +171,7 @@ class User {
                 ? json["kycVerified"]
                 : (json["kyc_verified"]?.toString().toLowerCase() == 'true' ||
                     json["kycVerified"]?.toString().toLowerCase() == 'true' ||
-                    json["is_verified"] == true ||
-                    json["status"]?.toString().toLowerCase() == 'completed' ||
-                    json["status"]?.toString().toLowerCase() == 'approved')),
+                    json["is_verified"] == true)),
       );
 
   Map<String, dynamic> toJson() => {

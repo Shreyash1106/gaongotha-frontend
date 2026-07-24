@@ -30,7 +30,7 @@ class _FpcProfileScreenState extends State<FpcProfileScreen> {
   }
 
   Future<void> _fetchFpcProfileData() async {
-    final fpcId = widget.fpc?.id ?? widget.farmer?.id ?? '029b6557-69de-4fc3-8aab-907857ed71db';
+    final fpcId = widget.fpc?.id ?? widget.farmer?.id ?? '';
     try {
       dynamic detailsRes;
       try {

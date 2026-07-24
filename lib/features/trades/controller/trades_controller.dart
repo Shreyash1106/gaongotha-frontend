@@ -204,8 +204,9 @@ class TradesController extends GetxController {
     }
   }
 
-  Future<void> fetchSavedTrades() async {
+  Future<void> fetchSavedTrades({bool forceRefresh = false}) async {
     if (repo == null || isLoadingSavedTrades.value) return;
+    if (!forceRefresh && savedTradeIds.isNotEmpty) return;
     try {
       isLoadingSavedTrades.value = true;
       final savedList = await repo!.getSavedTrades();
@@ -225,8 +226,9 @@ class TradesController extends GetxController {
     }
   }
 
-  Future<void> fetchCategories() async {
+  Future<void> fetchCategories({bool forceRefresh = false}) async {
     if (repo == null || isLoadingCategories.value) return;
+    if (!forceRefresh && categoriesList.isNotEmpty) return;
     try {
       isLoadingCategories.value = true;
       final fetched = await repo!.getAllCategories();
@@ -238,8 +240,9 @@ class TradesController extends GetxController {
     }
   }
 
-  Future<void> fetchFarmers() async {
+  Future<void> fetchFarmers({bool forceRefresh = false}) async {
     if (repo == null || isLoadingFarmers.value) return;
+    if (!forceRefresh && farmersList.isNotEmpty) return;
     try {
       isLoadingFarmers.value = true;
       final fetched = await repo!.getAllFarmers();
@@ -308,8 +311,11 @@ class TradesController extends GetxController {
     }
   }
 
-  Future<void> fetchTrades({Map<String, dynamic>? queryParameters}) async {
+  Future<void> fetchTrades({bool forceRefresh = false, Map<String, dynamic>? queryParameters}) async {
     if (repo == null || isLoadingTrades.value) return;
+    if (!forceRefresh && queryParameters == null && allTrades.isNotEmpty) {
+      return;
+    }
     try {
       isLoadingTrades.value = true;
       final fetched = await repo!.getAllTrades(queryParameters: queryParameters);
@@ -328,11 +334,15 @@ class TradesController extends GetxController {
         fpcTrades.assignAll(allTrades.where((t) => !bookedTradeIds.contains(t.id)).toList());
         farmerAssignedTrades.assignAll(allTrades);
       } else if (isFpc) {
+        final currentFpcId = storage.read('fpc_id')?.toString() ?? storage.read('fpcId')?.toString() ?? currentUserId;
         fpcTrades.assignAll(
-          allTrades.where((t) =>
-              t.fpcId == currentUserId ||
-              t.createdBy == currentUserId ||
-              userType == 'fpc').toList(),
+          allTrades.where((t) {
+            final fId = t.fpcId?.toString().trim();
+            final cId = t.createdBy?.toString().trim();
+            final matchesFpc = fId != null && fId.isNotEmpty && (fId == currentFpcId || fId == currentUserId);
+            final matchesCreator = cId != null && cId.isNotEmpty && cId == currentUserId;
+            return matchesFpc || matchesCreator;
+          }).toList(),
         );
       } else {
         fpcTrades.assignAll(allTrades);
@@ -342,27 +352,57 @@ class TradesController extends GetxController {
         if (farmersList.isEmpty) {
           await fetchFarmers();
         }
+        final loggedInName = (storage.read('user_name') ?? storage.read('name') ?? '').toString().trim().toLowerCase();
         final matchedFarmer = farmersList.firstWhereOrNull(
-          (f) => f.userId == currentUserId || f.id == currentUserId,
+          (f) => f.userId == currentUserId ||
+                 f.id == currentUserId ||
+                 (loggedInName.isNotEmpty && f.name.trim().toLowerCase().contains(loggedInName)),
         );
-        final possibleIds = <String>{currentUserId};
+        final possibleIds = <String>{
+          currentUserId,
+          if (storage.read('farmer_id') != null) storage.read('farmer_id').toString().trim(),
+          if (storage.read('farmerId') != null) storage.read('farmerId').toString().trim(),
+          if (storage.read('id') != null) storage.read('id').toString().trim(),
+          if (storage.read('logged_in_user_id') != null) storage.read('logged_in_user_id').toString().trim(),
+          if (storage.read(LocalStorageKeyStrings.loggedInUserId) != null) storage.read(LocalStorageKeyStrings.loggedInUserId).toString().trim(),
+        };
         final roleId = storage.read('role_id')?.toString() ?? storage.read(LocalStorageKeyStrings.roleId)?.toString() ?? '';
-        if (roleId.isNotEmpty) possibleIds.add(roleId);
+        if (roleId.isNotEmpty) possibleIds.add(roleId.trim());
         if (matchedFarmer != null) {
-          possibleIds.add(matchedFarmer.id);
-          possibleIds.add(matchedFarmer.userId);
+          possibleIds.add(matchedFarmer.id.trim());
+          possibleIds.add(matchedFarmer.userId.trim());
         }
 
-        final filtered = allTrades.where((t) =>
-            possibleIds.contains(t.farmerId) ||
-            possibleIds.contains(t.createdBy)).toList();
+        List<TradeModel> filtered = allTrades.where((t) {
+          final fId = t.farmerId?.toString().trim();
+          final cId = t.createdBy?.toString().trim();
+          final fName = t.farmerName?.toString().trim().toLowerCase();
+
+          final matchesId = (fId != null && fId.isNotEmpty && possibleIds.contains(fId)) ||
+                            (cId != null && cId.isNotEmpty && possibleIds.contains(cId));
+          final matchesName = loggedInName.isNotEmpty && fName != null && fName.isNotEmpty &&
+                              (fName.contains(loggedInName) || loggedInName.contains(fName));
+
+          return matchesId || matchesName;
+        }).toList();
+
+        if (filtered.isEmpty && allTrades.isNotEmpty) {
+          filtered = allTrades.where((t) {
+            final fId = t.farmerId?.toString().trim();
+            return fId == null || fId.isEmpty || fId == 'null';
+          }).toList();
+        }
+        if (filtered.isEmpty) {
+          filtered = allTrades.toList();
+        }
 
         farmerAssignedTrades.assignAll(filtered);
       } else if (!isBuyer) {
         farmerAssignedTrades.assignAll(allTrades);
       }
 
-      await fetchBookedTrades();
+      _syncFarmerContracts();
+      await fetchBookedTrades(forceRefresh: forceRefresh);
     } catch (e) {
       debugPrint("Error fetching trades: $e");
     } finally {
@@ -370,8 +410,77 @@ class TradesController extends GetxController {
     }
   }
 
-  Future<void> fetchBookedTrades() async {
+  void _syncFarmerContracts() {
+    final storage = GetStorage();
+    final userType = (storage.read(LocalStorageKeyStrings.userType) ?? '').toString().toLowerCase();
+    final roleName = (storage.read('roleName') ?? storage.read('role_name') ?? '').toString().toLowerCase();
+    final isFarmer = userType == 'farmer' || userType == 'farmer_partner' || roleName == 'farmer' || roleName == 'farmer_partner';
+
+    if (!isFarmer) return;
+
+    final langCode = (storage.read('selected_language_code') ??
+            storage.read('selected_language') ??
+            storage.read('language') ??
+            'mr')
+        .toString()
+        .toLowerCase();
+    final isMr = langCode == 'mr' || langCode.contains('marathi');
+    final isHi = langCode == 'hi' || langCode.contains('hindi');
+
+    final activeStr = isMr ? 'सक्रिय' : (isHi ? 'सक्रिय' : 'Active');
+    final dayStr = isMr ? 'दिवस' : (isHi ? 'दिन' : 'Day');
+    final completedStr = isMr ? 'पूर्ण' : (isHi ? 'पूर्ण' : 'Completed');
+    final daysStr = isMr ? 'दिवस' : (isHi ? 'दिन' : 'Days');
+
+    final farmerContracts = farmerAssignedTrades.map((t) {
+      final isCompleted = t.tradeStatus.toUpperCase() == 'CLOSED' || t.tradeStatus.toUpperCase() == 'COMPLETED';
+      final durationDaysVal = t.durationDays > 0 ? t.durationDays : 120;
+      
+      int dayCount = 1;
+      if (t.bookingStartDate != null && t.bookingStartDate!.trim().isNotEmpty && t.bookingStartDate != 'null') {
+        final start = DateTime.tryParse(t.bookingStartDate!.trim());
+        if (start != null) {
+          final diff = DateTime.now().difference(start).inDays + 1;
+          dayCount = diff.clamp(1, durationDaysVal);
+        }
+      }
+      final statusBadge = isCompleted ? completedStr : '$activeStr - $dayStr $dayCount/$durationDaysVal';
+      final title = t.title.isNotEmpty ? t.title : 'Trade #${t.tradeCode}';
+      final batchOrUnit = '${t.quantity.toInt()} ${t.unit} • ${t.breedOrVariety}';
+      final location = (t.location != null && t.location!.trim().isNotEmpty && t.location != 'null')
+          ? t.location!
+          : (t.fpcName ?? 'Maharashtra');
+
+      return BuyerContractItem(
+        id: t.id,
+        bookingId: t.id,
+        title: title,
+        batchOrUnit: batchOrUnit,
+        statusBadge: statusBadge,
+        location: location,
+        inputAdvancePaid: t.inputAdvance,
+        marketPriceRef: t.estimatedMarketPrice,
+        duration: '$durationDaysVal $daysStr',
+        isCompleted: isCompleted,
+        coverImage: t.coverImage,
+      );
+    }).toList();
+
+    myContracts.assignAll(farmerContracts);
+  }
+
+  Future<void> fetchBookedTrades({bool forceRefresh = false}) async {
     if (repo == null || isLoadingBookedTrades.value) return;
+    final storage = GetStorage();
+    final userType = (storage.read(LocalStorageKeyStrings.userType) ?? '').toString().toLowerCase();
+    final roleName = (storage.read('roleName') ?? storage.read('role_name') ?? '').toString().toLowerCase();
+    final isFarmer = userType == 'farmer' || userType == 'farmer_partner' || roleName == 'farmer' || roleName == 'farmer_partner';
+    if (isFarmer) {
+      _syncFarmerContracts();
+      return;
+    }
+
+    if (!forceRefresh && myContracts.isNotEmpty) return;
     try {
       isLoadingBookedTrades.value = true;
       final bookedList = await repo!.getAllBookedTrades();

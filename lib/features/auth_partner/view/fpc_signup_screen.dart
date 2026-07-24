@@ -230,31 +230,42 @@ class _FpcSignupScreenState extends State<FpcSignupScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    TextField(
-                      controller: controller.fpcPasswordController,
-                      obscureText: true,
-                      decoration: InputDecoration(
-                        hintText: 'Enter password',
-                        filled: true,
-                        fillColor: GoangotaColors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: GoangotaColors.border),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: GoangotaColors.border),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: GoangotaColors.primary,
-                            width: 1.5,
+                    Obx(
+                      () => TextField(
+                        controller: controller.fpcPasswordController,
+                        obscureText: controller.obscureFpcPassword.value,
+                        decoration: InputDecoration(
+                          hintText: 'Enter password',
+                          filled: true,
+                          fillColor: GoangotaColors.white,
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              controller.obscureFpcPassword.value
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              color: GoangotaColors.textTertiary,
+                            ),
+                            onPressed: controller.toggleFpcPasswordVisibility,
                           ),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: GoangotaColors.border),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: GoangotaColors.border),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: GoangotaColors.primary,
+                              width: 1.5,
+                            ),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
                         ),
                       ),
                     ),
@@ -353,41 +364,52 @@ class _FpcSignupScreenState extends State<FpcSignupScreen> {
                     GestureDetector(
                       onTap: controller.pickFpcCertificate,
                       child: Obx(() {
-                        final hasFile = controller.fpcCertPath.value.isNotEmpty;
+                        final certPath = controller.fpcCertPath.value;
+                        final hasFile = certPath.isNotEmpty;
                         return Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.symmetric(vertical: 24),
+                          padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
                             color: GoangotaColors.white,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: GoangotaColors.border),
+                            border: Border.all(
+                              color: hasFile ? GoangotaColors.primary : GoangotaColors.border,
+                              width: hasFile ? 1.5 : 1,
+                            ),
                           ),
                           child: Column(
                             children: [
-                              Icon(
-                                hasFile
-                                    ? Icons.check_circle_outline
-                                    : Icons.insert_drive_file_outlined,
-                                color: hasFile
-                                    ? GoangotaColors.primary
-                                    : GoangotaColors.textTertiary,
-                                size: 32,
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                hasFile
-                                    ? controller.fpcCertPath.value
-                                    : 'Tap to upload document',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: hasFile
-                                      ? FontWeight.w600
-                                      : FontWeight.w500,
-                                  color: hasFile
-                                      ? GoangotaColors.primary
-                                      : GoangotaColors.textSecondary,
+                              if (hasFile) ...[
+                                const Icon(
+                                  Icons.check_circle,
+                                  color: GoangotaColors.primary,
+                                  size: 40,
                                 ),
-                              ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  certPath.split('/').last,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: GoangotaColors.primary,
+                                  ),
+                                ),
+                              ] else ...[
+                                const Icon(
+                                  Icons.cloud_upload_outlined,
+                                  color: GoangotaColors.textTertiary,
+                                  size: 36,
+                                ),
+                                const SizedBox(height: 8),
+                                const Text(
+                                  'Tap to upload certificate document',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: GoangotaColors.textSecondary,
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         );

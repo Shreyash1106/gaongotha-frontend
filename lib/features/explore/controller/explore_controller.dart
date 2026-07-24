@@ -121,7 +121,7 @@ class ExploreController extends GetxController {
   void _assignFallbackFpcs() {
     fpcs.assignAll([
       FpcModel(
-        id: '029b6557-69de-4fc3-8aab-907857ed71db',
+        id: 'fpc_fallback_001',
         name: 'Baap Agro Pvt Ltd',
         region: 'Nashik, Maharashtra',
         totalTrades: 214,

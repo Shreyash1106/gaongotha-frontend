@@ -43,16 +43,32 @@ class FarmerPartnerDashboardController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    final tradesCtrl = Get.isRegistered<TradesController>()
+        ? Get.find<TradesController>()
+        : Get.put(TradesController());
+
+    ever(tradesCtrl.farmerAssignedTrades, (_) => _syncLiveBatches());
+    ever(tradesCtrl.allTrades, (_) => _syncLiveBatches());
+
     _loadMockBatches();
     _syncLiveBatches();
   }
 
-  Future<void> _syncLiveBatches() async {
+  Future<void> refreshBatches() async {
+    final tradesCtrl = Get.isRegistered<TradesController>()
+        ? Get.find<TradesController>()
+        : Get.put(TradesController());
+    await tradesCtrl.fetchTrades(forceRefresh: true);
+  }
+
+  void _syncLiveBatches() {
     try {
       final tradesCtrl = Get.isRegistered<TradesController>()
           ? Get.find<TradesController>()
           : Get.put(TradesController());
-      await tradesCtrl.fetchTrades();
+      if (tradesCtrl.allTrades.isEmpty && !tradesCtrl.isLoadingTrades.value) {
+        tradesCtrl.fetchTrades();
+      }
       final assigned = tradesCtrl.farmerAssignedTrades;
       batches.clear();
       if (assigned.isNotEmpty) {
@@ -65,25 +81,55 @@ class FarmerPartnerDashboardController extends GetxController {
               : (t.productionType.isNotEmpty && t.productionType != 'null' ? '${t.productionType} Farm' : 'Farm Location');
 
           int dur = t.durationDays > 0 ? t.durationDays : 90;
-          int curDay = 1;
-          if (t.productionStartDate != null && t.productionStartDate!.isNotEmpty) {
-            try {
-              final start = DateTime.parse(t.productionStartDate!);
-              curDay = DateTime.now().difference(start).inDays.clamp(1, dur);
-            } catch (_) {}
-          } else if (t.createdAt != null && t.createdAt!.isNotEmpty) {
-            try {
-              final start = DateTime.parse(t.createdAt!);
-              curDay = DateTime.now().difference(start).inDays.clamp(1, dur);
-            } catch (_) {}
+          DateTime? startDate;
+          DateTime? endDate;
+
+          if (t.bookingStartDate != null && t.bookingStartDate!.trim().isNotEmpty && t.bookingStartDate != 'null') {
+            startDate = DateTime.tryParse(t.bookingStartDate!.trim());
           }
+          if (startDate == null && t.productionStartDate != null && t.productionStartDate!.trim().isNotEmpty && t.productionStartDate != 'null') {
+            startDate = DateTime.tryParse(t.productionStartDate!.trim());
+          }
+          if (startDate == null && t.createdAt != null && t.createdAt!.trim().isNotEmpty && t.createdAt != 'null') {
+            startDate = DateTime.tryParse(t.createdAt!.trim());
+          }
+          startDate ??= DateTime.now();
+
+          if (t.bookingEndDate != null && t.bookingEndDate!.trim().isNotEmpty && t.bookingEndDate != 'null') {
+            endDate = DateTime.tryParse(t.bookingEndDate!.trim());
+          } else if (t.expectedSaleDate != null && t.expectedSaleDate!.trim().isNotEmpty && t.expectedSaleDate != 'null') {
+            endDate = DateTime.tryParse(t.expectedSaleDate!.trim());
+          }
+
+          if (endDate != null) {
+            final calcDur = endDate.difference(startDate).inDays;
+            if (calcDur > 0) dur = calcDur;
+          } else {
+            endDate = startDate.add(Duration(days: dur));
+          }
+
+          final now = DateTime.now();
+          int curDay = 1;
+          if (now.isAfter(startDate)) {
+            curDay = now.difference(startDate).inDays + 1;
+          }
+          if (curDay > dur) curDay = dur;
+          if (curDay < 1) curDay = 1;
+
           int remaining = (dur - curDay).clamp(0, dur);
+
+          final tradeStatusUpper = t.tradeStatus.toUpperCase();
+          final isCompleted = tradeStatusUpper == 'COMPLETED' ||
+              tradeStatusUpper == 'CLOSED' ||
+              now.isAfter(endDate);
+
+          final batchStatus = isCompleted ? 'Completed' : 'Growing';
 
           return FarmerPartnerBatch(
             id: t.id,
             title: (t.title.isNotEmpty && t.title != 'null') ? t.title : 'Lot #${t.tradeCode}',
             batchNumber: (t.lotIdentifier.isNotEmpty && t.lotIdentifier != 'null') ? t.lotIdentifier : 'Lot #${t.tradeCode}',
-            status: t.tradeStatus.toUpperCase() == 'OPEN' || t.tradeStatus.toUpperCase() == 'GROWING' ? 'Growing' : 'Completed',
+            status: batchStatus,
             fpcName: fpc,
             farmLocation: loc,
             currentDay: curDay,
@@ -97,7 +143,7 @@ class FarmerPartnerDashboardController extends GetxController {
         batches.assignAll(liveBatches);
         activeBatchesCount.value = batches.where((b) => b.status == 'Growing').length;
         completedBatchesCount.value = batches.where((b) => b.status == 'Completed').length;
-        avgRating.value = 0.0; // Dynamic rating calculation can be plugged in when rating API is available
+        avgRating.value = 0.0;
       } else {
         activeBatchesCount.value = 0;
         completedBatchesCount.value = 0;
@@ -109,7 +155,7 @@ class FarmerPartnerDashboardController extends GetxController {
   }
 
   Future<void> refreshData() async {
-    await _syncLiveBatches();
+    await refreshBatches();
   }
 
   void _loadMockBatches() {
@@ -121,7 +167,8 @@ class FarmerPartnerDashboardController extends GetxController {
   }
 
   List<FarmerPartnerBatch> get filteredBatches {
-    if (selectedTab.value == 'Active') {
+    final isTabActive = selectedTab.value.toLowerCase().contains('active');
+    if (isTabActive) {
       return batches.where((b) => b.status == 'Growing').toList();
     } else {
       return batches.where((b) => b.status == 'Completed').toList();

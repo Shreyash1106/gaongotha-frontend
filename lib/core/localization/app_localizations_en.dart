@@ -233,4 +233,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get all => 'All';
+
+  @override
+  String get saved => 'Saved';
+
+  @override
+  String get days => 'Days';
 }

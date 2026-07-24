@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/extensions/context_extension.dart';
@@ -225,30 +226,33 @@ class _ViewModeBody extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               // Avatar
-              Container(
-                width: 72,
-                height: 72,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xFFDCFCE7),
-                ),
-                child: ClipOval(
-                  child: hasLocal
-                      ? (kIsWeb
-                          ? Image.network(controller.localImageFile?.path ?? '', fit: BoxFit.cover)
-                          : Image.file(File(controller.localImageFile?.path ?? ''), fit: BoxFit.cover))
-                      : hasNetwork
-                          ? AppNetworkImage(url: controller.networkProfileImage, fit: BoxFit.cover)
-                          : Center(
-                              child: Text(
-                                _getInitials(controller.userName),
-                                style: const TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                  color: _accent,
+              GestureDetector(
+                onTap: () => _showFullImageDialog(context, controller),
+                child: Container(
+                  width: 72,
+                  height: 72,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(0xFFDCFCE7),
+                  ),
+                  child: ClipOval(
+                    child: hasLocal
+                        ? (kIsWeb
+                            ? Image.network(controller.localImageFile?.path ?? '', fit: BoxFit.cover)
+                            : Image.file(File(controller.localImageFile?.path ?? ''), fit: BoxFit.cover))
+                        : hasNetwork
+                            ? AppNetworkImage(url: controller.networkProfileImage, fit: BoxFit.cover)
+                            : Center(
+                                child: Text(
+                                  _getInitials(controller.userName),
+                                  style: const TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
+                                    color: _accent,
+                                  ),
                                 ),
                               ),
-                            ),
+                  ),
                 ),
               ),
               const SizedBox(width: 16),
@@ -257,14 +261,20 @@ class _ViewModeBody extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      (controller.userName.isEmpty ? 'Gaon Gotha Member' : controller.userName).capitalizeEachWord(),
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
-                      ),
-                    ),
+                    Builder(builder: (context) {
+                      final isFpcRole = controller.userRole.toLowerCase() == 'fpc' || (controller.currentUser?.userMappings?.any((m) => m.role?.name?.toLowerCase() == 'fpc') ?? false);
+                      final headerText = (isFpcRole && controller.companyName.isNotEmpty && controller.companyName != '--')
+                          ? controller.companyName
+                          : (controller.userName.isEmpty ? 'Gaon Gotha Member' : controller.userName);
+                      return Text(
+                        headerText.capitalizeEachWord(),
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
+                      );
+                    }),
                     const SizedBox(height: 4),
                     Text(
                       "${controller.email.isEmpty ? '--' : controller.email} · ${controller.contact.isEmpty ? '--' : controller.contact}",
@@ -275,28 +285,67 @@ class _ViewModeBody extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     // KYC status badge
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFDCFCE7),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.verified, color: _accent, size: 14),
-                          const SizedBox(width: 4),
-                          Text(
-                            controller.currentUser?.kycVerified == true ? 'KYC verified' : 'KYC pending',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: _accent,
-                              fontWeight: FontWeight.bold,
-                            ),
+                    Builder(builder: (context) {
+                      final kycStatus = (controller.currentUser?.kycStatus ?? 'PENDING').toUpperCase();
+                      final kycVerified = controller.currentUser?.kycVerified == true;
+                      
+                      Color badgeBg;
+                      Color badgeTextColor;
+                      IconData badgeIcon;
+                      String badgeText;
+                      
+                      if (kycVerified || kycStatus == 'VERIFIED' || kycStatus == 'APPROVED') {
+                        badgeBg = const Color(0xFFDCFCE7);
+                        badgeTextColor = const Color(0xFF15803D);
+                        badgeIcon = Icons.verified;
+                        badgeText = 'KYC verified';
+                      } else if (kycStatus == 'UNDER_REVIEW' || kycStatus == 'UNDER REVIEW' || kycStatus == 'REVIEWING') {
+                        badgeBg = const Color(0xFFDBEAFE);
+                        badgeTextColor = const Color(0xFF1D4ED8);
+                        badgeIcon = Icons.hourglass_top;
+                        badgeText = 'KYC under review';
+                      } else if (kycStatus == 'REJECTED' || kycStatus == 'FAILED') {
+                        badgeBg = const Color(0xFFFEE2E2);
+                        badgeTextColor = const Color(0xFFDC2626);
+                        badgeIcon = Icons.cancel_outlined;
+                        badgeText = 'KYC rejected';
+                      } else {
+                        badgeBg = const Color(0xFFFEF3C7);
+                        badgeTextColor = const Color(0xFFD97706);
+                        badgeIcon = Icons.pending_outlined;
+                        badgeText = 'KYC pending';
+                      }
+                      
+                      return GestureDetector(
+                        onTap: () => _showKycUploadBottomSheet(context, controller),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: badgeBg,
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                        ],
-                      ),
-                    ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(badgeIcon, color: badgeTextColor, size: 14),
+                              const SizedBox(width: 4),
+                              Text(
+                                badgeText,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: badgeTextColor,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              if (!kycVerified) ...[
+                                const SizedBox(width: 4),
+                                Icon(Icons.upload_file_outlined, color: badgeTextColor, size: 12),
+                              ],
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
                   ],
                 ),
               ),
@@ -619,7 +668,13 @@ class _EditModeBody extends StatelessWidget {
                     controller: controller.editFirstNameController,
                     hintText: 'Enter first name',
                     accent: _accent,
-                    validator: (v) => v == null || v.trim().isEmpty ? 'First name is required' : null,
+                    maxLength: 50,
+                    inputFormatters: [LengthLimitingTextInputFormatter(50)],
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) return 'First name is required';
+                      if (v.trim().length > 50) return 'First name cannot exceed 50 characters';
+                      return null;
+                    },
                   ),
 
                   20.height,
@@ -631,6 +686,12 @@ class _EditModeBody extends StatelessWidget {
                     hintText: 'Enter middle name (optional)',
                     accent: _accent,
                     isRequired: false,
+                    maxLength: 50,
+                    inputFormatters: [LengthLimitingTextInputFormatter(50)],
+                    validator: (v) {
+                      if (v != null && v.trim().length > 50) return 'Middle name cannot exceed 50 characters';
+                      return null;
+                    },
                   ),
 
                   20.height,
@@ -641,7 +702,13 @@ class _EditModeBody extends StatelessWidget {
                     controller: controller.editLastNameController,
                     hintText: 'Enter last name',
                     accent: _accent,
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Last name is required' : null,
+                    maxLength: 50,
+                    inputFormatters: [LengthLimitingTextInputFormatter(50)],
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) return 'Last name is required';
+                      if (v.trim().length > 50) return 'Last name cannot exceed 50 characters';
+                      return null;
+                    },
                   ),
 
                   20.height,
@@ -814,14 +881,7 @@ class _EditModeBody extends StatelessWidget {
                       hintText: 'Enter Aadhaar number',
                       accent: _accent,
                     ),
-                    20.height,
-                    _EditField(
-                      icon: Icons.credit_card_outlined,
-                      label: 'PAN Number',
-                      controller: controller.editPanNoController,
-                      hintText: 'Enter PAN number',
-                      accent: _accent,
-                    ),
+
                     20.height,
                     _EditField(
                       icon: Icons.location_on_outlined,
@@ -878,7 +938,7 @@ class _EditModeBody extends StatelessWidget {
                 Expanded(
                   flex: 2,
                   child: ElevatedButton(
-                    onPressed: controller.updateProfileLocally,
+                    onPressed: () => _showProfilePreviewModal(context, controller, _accent),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _accent,
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -892,10 +952,10 @@ class _EditModeBody extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.check_circle_outline, size: 18),
+                        Icon(Icons.remove_red_eye_outlined, size: 18),
                         6.width,
                         Text(
-                          'Update Profile',
+                          'Preview Profile',
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(
                                 fontSize: 15,
@@ -1062,6 +1122,8 @@ class _EditField extends StatelessWidget {
     this.validator,
     this.isRequired = true,
     this.readOnly = false,
+    this.maxLength,
+    this.inputFormatters,
   });
 
   final IconData icon;
@@ -1073,6 +1135,8 @@ class _EditField extends StatelessWidget {
   final String? Function(String?)? validator;
   final bool isRequired;
   final bool readOnly;
+  final int? maxLength;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) {
@@ -1112,6 +1176,8 @@ class _EditField extends StatelessWidget {
           keyboardType: keyboardType ?? TextInputType.text,
           validator: validator,
           readOnly: readOnly,
+          maxLength: maxLength,
+          inputFormatters: inputFormatters,
           autovalidateMode: AutovalidateMode.onUserInteraction,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             fontSize: 15,
@@ -1314,4 +1380,308 @@ class _SheetOption extends StatelessWidget {
       ),
     );
   }
+}
+
+void _showKycUploadBottomSheet(BuildContext context, ProfileController controller) {
+  showModalBottomSheet(
+    context: context,
+    backgroundColor: AppColors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (ctx) {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Upload KYC Document',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                      ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(ctx),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Obx(() {
+              final docPath = controller.selectedKycDocPath.value;
+              final hasPath = docPath.isNotEmpty;
+              return GestureDetector(
+                onTap: controller.pickKycDocument,
+                child: Container(
+                  width: double.infinity,
+                  height: 140,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF5F5F5),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: hasPath ? AppColors.themePink : AppColors.textGreyColor.withValues(alpha: 0.3)),
+                  ),
+                  child: hasPath
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.file(
+                            File(docPath),
+                            fit: BoxFit.cover,
+                          ),
+                        )
+                      : const Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.cloud_upload_outlined, size: 40, color: AppColors.themePink),
+                            SizedBox(height: 8),
+                            Text(
+                              'Tap to select Aadhaar / ID document',
+                              style: TextStyle(color: AppColors.textGreyColor, fontSize: 13),
+                            ),
+                          ],
+                        ),
+                ),
+              );
+            }),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.themePink,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: () async {
+                  await controller.submitKycDocument();
+                  if (context.mounted) Navigator.pop(ctx);
+                },
+                child: const Text(
+                  'Submit KYC Verification',
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+void _showProfilePreviewModal(BuildContext context, ProfileController controller, Color accentColor) {
+  final firstName = controller.editFirstNameController.text.trim();
+  final middleName = controller.editMiddleNameController.text.trim();
+  final lastName = controller.editLastNameController.text.trim();
+
+  String fullName = [firstName, middleName, lastName].where((s) => s.isNotEmpty).join(' ');
+  if (fullName.isEmpty) {
+    fullName = controller.editNameController.text.trim();
+  }
+  if (fullName.isEmpty) {
+    fullName = 'Not Specified';
+  }
+
+  final mobile = controller.editMobileController.text.trim().isNotEmpty
+      ? controller.editMobileController.text.trim()
+      : controller.editContactPhoneController.text.trim();
+  final email = controller.editEmailController.text.trim();
+  final company = controller.editCompanyController.text.trim();
+  final address = controller.editAddressController.text.trim();
+  final state = controller.editOperatingStateController.text.trim();
+  final regGst = controller.editGstNoController.text.trim().isNotEmpty
+      ? controller.editGstNoController.text.trim()
+      : controller.editRegNoController.text.trim();
+  final dob = controller.editDobController.text.trim();
+  final adhar = controller.editAdharIdController.text.trim();
+
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) {
+      return Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: const EdgeInsets.all(20),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Icon(Icons.remove_red_eye_outlined, color: accentColor, size: 26),
+                  const SizedBox(width: 10),
+                  const Text(
+                    'Profile Details Preview',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.black,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Please review your profile details before saving.',
+                style: TextStyle(fontSize: 13, color: AppColors.textGreyColor),
+              ),
+              const SizedBox(height: 16),
+              const Divider(height: 1),
+              const SizedBox(height: 16),
+
+              _previewRow(Icons.person_outline, 'Full Name', fullName),
+              if (company.isNotEmpty) _previewRow(Icons.business_outlined, 'Company / Agency Name', company),
+              if (mobile.isNotEmpty) _previewRow(Icons.phone_android_outlined, 'Contact Number', mobile),
+              if (email.isNotEmpty) _previewRow(Icons.email_outlined, 'Email Address', email),
+              if (state.isNotEmpty) _previewRow(Icons.map_outlined, 'Operating State', state),
+              if (address.isNotEmpty) _previewRow(Icons.location_on_outlined, 'Office / Address', address),
+              if (regGst.isNotEmpty) _previewRow(Icons.assignment_outlined, 'Reg / GST Number', regGst),
+              if (dob.isNotEmpty) _previewRow(Icons.cake_outlined, 'Date of Birth', dob),
+              if (adhar.isNotEmpty) _previewRow(Icons.badge_outlined, 'Aadhaar ID', adhar),
+
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        side: BorderSide(color: Colors.grey.shade400),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text(
+                        'Edit Details',
+                        style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w600, fontSize: 14),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: accentColor,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        elevation: 0,
+                      ),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        controller.updateProfileLocally();
+                      },
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.check_circle_outline, color: Colors.white, size: 18),
+                          SizedBox(width: 6),
+                          Text(
+                            'Confirm & Save',
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+Widget _previewRow(IconData icon, String label, String value) {
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: const Color(0xFF15803D)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(fontSize: 11, color: AppColors.textGreyColor, fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: const TextStyle(fontSize: 14, color: AppColors.black, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+void _showFullImageDialog(BuildContext context, ProfileController controller) {
+  final hasLocal = controller.localImageFile != null;
+  final hasNetwork = controller.networkProfileImage.isNotEmpty;
+
+  if (!hasLocal && !hasNetwork) return;
+
+  showDialog(
+    context: context,
+    barrierDismissible: true,
+    builder: (ctx) {
+      return Dialog(
+        backgroundColor: Colors.black.withValues(alpha: 0.9),
+        insetPadding: EdgeInsets.zero,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            InteractiveViewer(
+              minScale: 0.5,
+              maxScale: 4.0,
+              child: hasLocal
+                  ? (kIsWeb
+                      ? Image.network(controller.localImageFile?.path ?? '', fit: BoxFit.contain)
+                      : Image.file(File(controller.localImageFile?.path ?? ''), fit: BoxFit.contain))
+                  : AppNetworkImage(url: controller.networkProfileImage, fit: BoxFit.contain),
+            ),
+            Positioned(
+              top: 40,
+              right: 20,
+              child: IconButton(
+                icon: const Icon(Icons.close, color: Colors.white, size: 30),
+                onPressed: () => Navigator.pop(ctx),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }

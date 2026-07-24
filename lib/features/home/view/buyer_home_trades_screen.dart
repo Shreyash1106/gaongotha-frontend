@@ -33,7 +33,7 @@ class BuyerHomeTradesScreen extends StatelessWidget {
                   final tradesCtrl = Get.isRegistered<TradesController>()
                       ? Get.find<TradesController>()
                       : Get.put(TradesController());
-                  await tradesCtrl.fetchTrades();
+                  await tradesCtrl.fetchTrades(forceRefresh: true);
                   await controller.fetchLiveTrades();
                 },
                 child: SingleChildScrollView(

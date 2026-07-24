@@ -10,6 +10,8 @@ import '../../profile/controller/profile_controller.dart';
 import '../controller/farmer_partner_dashboard_controller.dart';
 import '../../../../utils/widgets/loader/dashboard_card_shimmer.dart';
 import '../../trades/controller/trades_controller.dart';
+import '../../trades/model/trade_model.dart';
+import '../../../../utils/constants/local_storage_key_strings.dart';
 
 class FarmerPartnerDashboardScreen extends StatelessWidget {
   const FarmerPartnerDashboardScreen({super.key});
@@ -289,20 +291,22 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
                   child: const Text('Manage', style: TextStyle(color: Color(0xFF374151), fontWeight: FontWeight.w600)),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () => AppRouter.push(AppRoutes.postUpdate, extra: batch.rawTradeModel),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF10B981),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              if (_canPostUpdate(batch.rawTradeModel)) ...[
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => AppRouter.push(AppRoutes.postUpdate, extra: batch.rawTradeModel),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF10B981),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: const Text('Post update', style: TextStyle(fontWeight: FontWeight.w600)),
                   ),
-                  child: const Text('Post update', style: TextStyle(fontWeight: FontWeight.w600)),
                 ),
-              ),
+              ],
             ],
           ),
         ],
@@ -374,5 +378,31 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  bool _canPostUpdate(TradeModel? trade) {
+    if (trade == null) return true;
+    final storage = GetStorage();
+    final currentUserId = storage.read(LocalStorageKeyStrings.loggedInUserId)?.toString() ??
+        storage.read('logged_in_user_id')?.toString() ??
+        storage.read('id')?.toString() ?? '';
+    final farmerId = storage.read('farmer_id')?.toString() ??
+        storage.read('farmerId')?.toString() ?? currentUserId;
+    final currentFpcId = storage.read('fpc_id')?.toString() ??
+        storage.read('fpcId')?.toString() ?? currentUserId;
+
+    final fId = trade.fpcId?.toString().trim();
+    final farmId = trade.farmerId?.toString().trim();
+    final cId = trade.createdBy?.toString().trim();
+
+    if ((fId == null || fId.isEmpty) && (farmId == null || farmId.isEmpty) && (cId == null || cId.isEmpty)) {
+      return true;
+    }
+
+    final isFpcMatch = fId != null && fId.isNotEmpty && (fId == currentFpcId || fId == currentUserId);
+    final isFarmerMatch = farmId != null && farmId.isNotEmpty && (farmId == farmerId || farmId == currentUserId);
+    final isCreatorMatch = cId != null && cId.isNotEmpty && cId == currentUserId;
+
+    return isFpcMatch || isFarmerMatch || isCreatorMatch;
   }
 }

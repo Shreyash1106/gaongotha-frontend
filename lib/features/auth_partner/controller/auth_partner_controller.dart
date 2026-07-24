@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
 import '../../../../utils/navigation/app_routes.dart';
 import '../../../../utils/navigation/route_manager.dart';
 import '../../../../utils/networks/handle_dio_exception.dart';
@@ -23,6 +25,8 @@ class AuthPartnerController extends GetxController {
   final fpEmailController = TextEditingController();
   final fpMobileController = TextEditingController();
   final fpPasswordController = TextEditingController();
+  final fpDobController = TextEditingController();
+  final RxBool obscureFpPassword = true.obs;
   final RxString fpGender = 'male'.obs;
   final fpLocationController = TextEditingController();
   final fpExperienceController = TextEditingController();
@@ -38,6 +42,7 @@ class AuthPartnerController extends GetxController {
   final fpcMobileController = TextEditingController();
   final fpcEmailController = TextEditingController();
   final fpcPasswordController = TextEditingController();
+  final RxBool obscureFpcPassword = true.obs;
   final fpcRegionsController = TextEditingController();
   final RxList<String> fpcSelectedCategories = ['Poultry', 'Paddy'].obs;
   final RxString fpcCertPath = ''.obs;
@@ -54,6 +59,7 @@ class AuthPartnerController extends GetxController {
     fpEmailController.clear();
     fpMobileController.clear();
     fpPasswordController.clear();
+    fpDobController.clear();
     fpLocationController.clear();
     fpExperienceController.clear();
     fpAadhaarController.clear();
@@ -82,6 +88,7 @@ class AuthPartnerController extends GetxController {
     fpEmailController.dispose();
     fpMobileController.dispose();
     fpPasswordController.dispose();
+    fpDobController.dispose();
     fpLocationController.dispose();
     fpExperienceController.dispose();
     fpAadhaarController.dispose();
@@ -96,6 +103,8 @@ class AuthPartnerController extends GetxController {
   }
 
   void togglePasswordVisibility() => obscurePassword.toggle();
+  void toggleFpPasswordVisibility() => obscureFpPassword.toggle();
+  void toggleFpcPasswordVisibility() => obscureFpcPassword.toggle();
   void selectTab(bool isFpc) => isFpcTabSelected.value = isFpc;
 
   Future<void> signIn() async {
@@ -147,12 +156,38 @@ class AuthPartnerController extends GetxController {
     }
   }
 
-  void pickFpIdProof() {
-    fpIdProofPath.value = 'www.com';
+  Future<void> pickFpIdProof() async {
+    try {
+      final picker = ImagePicker();
+      final image = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+      if (image != null) {
+        fpIdProofPath.value = image.path;
+      }
+    } catch (e) {
+      debugPrint("Error picking FP ID proof: $e");
+    }
   }
 
-  void pickFpcCertificate() {
-    fpcCertPath.value = 'registration_certificate.pdf';
+  Future<void> pickFpcCertificate() async {
+    try {
+      final result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'],
+      );
+      if (result != null && result.files.single.path != null) {
+        fpcCertPath.value = result.files.single.path!;
+      }
+    } catch (e) {
+      try {
+        final picker = ImagePicker();
+        final image = await picker.pickImage(source: ImageSource.gallery);
+        if (image != null) {
+          fpcCertPath.value = image.path;
+        }
+      } catch (err) {
+        debugPrint("Error picking FPC certificate: $err");
+      }
+    }
   }
 
   Future<void> submitFarmerPartnerApplication() async {

@@ -232,4 +232,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get all => 'सभी';
+
+  @override
+  String get saved => 'सहेजा गया';
+
+  @override
+  String get days => 'दिन';
 }
