@@ -28,8 +28,17 @@ class OnboardingBackgroundImage extends StatelessWidget {
   }
 
   Widget _buildIllustration() {
+    return Image.asset(
+      imageAsset,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) {
+        return _buildFallbackGradient();
+      },
+    );
+  }
+
+  Widget _buildFallbackGradient() {
     if (imageAsset.contains('aerial_farm')) {
-      // S1: img-aerial (linear-gradient(135deg,#3f6212,#65a30d 45%,#84cc16 65%,#4d7c0f) + diagonal stripes)
       return Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -49,7 +58,6 @@ class OnboardingBackgroundImage extends StatelessWidget {
         ),
       );
     } else if (imageAsset.contains('farmstead')) {
-      // S2: img-farmstead (sky over green field: linear-gradient(180deg,#7dd3fc 0%,#bae6fd 38%,#65a30d 38%,#3f6212 100%))
       return Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -66,7 +74,6 @@ class OnboardingBackgroundImage extends StatelessWidget {
         ),
       );
     } else if (imageAsset.contains('wheat_field')) {
-      // S3: img-wheat (sky over golden wheat: linear-gradient(180deg,#7dd3fc 0%,#bae6fd 28%,#facc15 28%,#eab308 65%,#ca8a04 100%))
       return Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -85,7 +92,6 @@ class OnboardingBackgroundImage extends StatelessWidget {
       );
     }
 
-    // Default fallback
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(

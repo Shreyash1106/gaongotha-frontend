@@ -686,10 +686,11 @@ class BuyerHomeTradesScreen extends StatelessWidget {
                     child: ElevatedButton(
                       onPressed: () => controller.navigateToTradeDetail(trade),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF10B981),
+                        backgroundColor: const Color(0xFF16A34A),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         elevation: 0,
+                        side: BorderSide.none,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       child: const Text('Book this trade', style: TextStyle(fontWeight: FontWeight.bold)),

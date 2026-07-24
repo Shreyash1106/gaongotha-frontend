@@ -131,6 +131,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             backgroundColor: const Color(0xFF16A34A),
                             foregroundColor: Colors.white,
                             elevation: 0,
+                            side: BorderSide.none,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),

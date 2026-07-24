@@ -9,29 +9,29 @@ class AppColors {
   static const Color verificatioIconColor = Color(0xFF1D2129);
   static const Color expenseTitleColor = Color(0xFF0958D9);
 
-  static const Color backgroundColor = Color(0xffF8F8F8);
+  static const Color backgroundColor = Color(0xFFF8FAFC);
   static const Color whiteColor = Color(0xFFFFFFFF);
-  static const Color primaryColor = Color(0xFF000A7C);
+  static const Color primaryColor = Color(0xFF16A34A);
   static const Color cultured = Color(0xffF5F5F5);
-  static const Color bottomNavigationBarColor = Color(0xff081280);
+  static const Color bottomNavigationBarColor = Color(0xFF16A34A);
   static const Color lightGreyBarColor = Color(0xFFE4E6EA);
 
   static const Color redColorDark = Color(0xffFF3141);
   static const Color lightGreyColor = Color(0xFFD9D9D9);
   static const Color disabledForegroundColor = Color(0xffBCBCBC);
   static const Color disabledBackgroundColor = Color(0xffCCCCCC);
-  static const Color darkTextColor = Color(0xFF475569);
-  static const Color blueColor = Color(0xFF3B82F6);
-  static const Color darkBlueColor = Color(0xFF1D4ED8);
-  static const Color faintblueColor = Color(0xFFDBEAFE);
-  static const Color textGreyColor = Color(0xFF9CA3AF);
+  static const Color darkTextColor = Color(0xFF0F172A);
+  static const Color blueColor = Color(0xFF16A34A);
+  static const Color darkBlueColor = Color(0xFF0E7C39);
+  static const Color faintblueColor = Color(0xFFDCFCE7);
+  static const Color textGreyColor = Color(0xFF94A3B8);
   static const Color lightgreenColor = Color(0xFF15803D);
-  static const Color bgColor = Color(0xFFECFEFF);
+  static const Color bgColor = Color(0xFFF8FAFC);
 
-  static const Color textfieldColor = Color(0xFF373EA8);
-  static const Color textColor = Color(0xFF1D252D);
-  static const Color blueGray600 = Color(0xFF546E7A);
-  static const Color brandColor = Color.fromRGBO(188, 90, 30, 1);
+  static const Color textfieldColor = Color(0xFF16A34A);
+  static const Color textColor = Color(0xFF0F172A);
+  static const Color blueGray600 = Color(0xFF64748B);
+  static const Color brandColor = Color(0xFF16A34A);
   // static const Color textColor = Color(0xFF1D252D);
   static const Color transparent = Colors.transparent;
 
@@ -64,8 +64,8 @@ class AppColors {
   static const Color faintGreenColor = Color(0xFFBBF7D0);
 
   /// button colors
-  static const Color primaryElevatedButtonBackgroundColor = Color(0xFF3B82F6);
-  static const Color primaryOutlineButtonBackgroundColor = Color(0xFFDBEAFE);
+  static const Color primaryElevatedButtonBackgroundColor = Color(0xFF16A34A);
+  static const Color primaryOutlineButtonBackgroundColor = Color(0xFFDCFCE7);
   static const Color ironLightColor = Color(0xFFCFD8E1);
   static const Color tealishBlueColor = Color(0xFF001A43);
   static const Color mirageColor = Color(0xFF0F172A);

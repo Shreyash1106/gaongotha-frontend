@@ -138,7 +138,7 @@ class MyTradesScreen extends StatelessWidget {
                   margin: const EdgeInsets.symmetric(horizontal: 4),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFF10B981) : const Color(0xFFF3F4F6),
+                    color: isSelected ? const Color(0xFF16A34A) : const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: Padding(
