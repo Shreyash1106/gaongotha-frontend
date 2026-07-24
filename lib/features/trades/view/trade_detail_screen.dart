@@ -180,7 +180,7 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
                 },
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.only(bottom: (isBooked || isFarmer) ? 30 : 100),
+                  padding: const EdgeInsets.only(bottom: 100),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -230,21 +230,20 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
                   ),
                 ),
               ),
-              if (!isBooked && !isFarmer)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: SafeArea(
-                    top: false,
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        boxShadow: [
-                          BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, -4)),
-                        ],
-                      ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: SafeArea(
+                  top: false,
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      boxShadow: [
+                        BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, -4)),
+                      ],
+                    ),
                     child: Row(
                       children: [
                         Expanded(
@@ -353,17 +352,35 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
                                     );
                                   },
                                 )
-                              : ElevatedButton(
-                                  onPressed: () => AppRouter.push(AppRoutes.forwardPurchaseAgreement, extra: trade),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF10B981),
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(vertical: 14),
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                  ),
-                                  child: const Text('Book this trade', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                                ),
+                              : ((isFarmer || _canUserPostUpdate(controller.activeDetailTrade.value ?? apiTrade ?? tradeItem?.rawTradeModel))
+                                  ? ElevatedButton.icon(
+                                      onPressed: () {
+                                        final targetModel = controller.activeDetailTrade.value ?? apiTrade ?? tradeItem?.rawTradeModel;
+                                        if (targetModel != null) {
+                                          AppRouter.push(AppRoutes.postUpdate, extra: targetModel);
+                                        }
+                                      },
+                                      icon: const Icon(Icons.add_a_photo_outlined, size: 18, color: Colors.white),
+                                      label: const Text('Post update', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(0xFF10B981),
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(vertical: 14),
+                                        elevation: 0,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                      ),
+                                    )
+                                  : ElevatedButton(
+                                      onPressed: () => AppRouter.push(AppRoutes.forwardPurchaseAgreement, extra: trade),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(0xFF10B981),
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(vertical: 14),
+                                        elevation: 0,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                      ),
+                                      child: const Text('Book this trade', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                    )),
                         ),
                       ],
                     ),
@@ -855,14 +872,41 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
     );
   }
 
+  bool _canUserPostUpdate(TradeModel? trade) {
+    if (trade == null) return true;
+    final storage = GetStorage();
+    final currentUserId = storage.read(LocalStorageKeyStrings.loggedInUserId)?.toString() ??
+        storage.read('logged_in_user_id')?.toString() ??
+        storage.read('id')?.toString() ?? '';
+    final farmerId = storage.read('farmer_id')?.toString() ??
+        storage.read('farmerId')?.toString() ?? currentUserId;
+    final currentFpcId = storage.read('fpc_id')?.toString() ??
+        storage.read('fpcId')?.toString() ?? currentUserId;
+
+    final fId = trade.fpcId?.toString().trim();
+    final farmId = trade.farmerId?.toString().trim();
+    final cId = trade.createdBy?.toString().trim();
+
+    if ((fId == null || fId.isEmpty) && (farmId == null || farmId.isEmpty) && (cId == null || cId.isEmpty)) {
+      return true;
+    }
+
+    final isFpcMatch = fId != null && fId.isNotEmpty && (fId == currentFpcId || fId == currentUserId);
+    final isFarmerMatch = farmId != null && farmId.isNotEmpty && (farmId == farmerId || farmId == currentUserId);
+    final isCreatorMatch = cId != null && cId.isNotEmpty && cId == currentUserId;
+
+    return isFpcMatch || isFarmerMatch || isCreatorMatch;
+  }
+
   Widget _buildTimelineView(TradesController controller) {
+    final liveTrade = controller.activeDetailTrade.value ?? apiTrade ?? tradeItem?.rawTradeModel;
+    final canUpdate = _canUserPostUpdate(liveTrade);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (isBooked) ...[
-          _buildFarmerPostsSection(controller),
-          const SizedBox(height: 24),
-        ],
+        _buildFarmerPostsSection(controller, liveTrade, canUpdate),
+        const SizedBox(height: 24),
         const Text(
           'Grow-out Cycle Schedule',
           style: TextStyle(color: Color(0xFF111827), fontSize: 16, fontWeight: FontWeight.bold),
@@ -876,13 +920,30 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
     );
   }
 
-  Widget _buildFarmerPostsSection(TradesController controller) {
+  Widget _buildFarmerPostsSection(TradesController controller, TradeModel? liveTrade, bool canUpdate) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Farmer Posts & Updates',
-          style: TextStyle(color: Color(0xFF111827), fontSize: 16, fontWeight: FontWeight.bold),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Farmer Posts & Updates',
+              style: TextStyle(color: Color(0xFF111827), fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            if (canUpdate && liveTrade != null)
+              ElevatedButton.icon(
+                onPressed: () => AppRouter.push(AppRoutes.postUpdate, extra: liveTrade),
+                icon: const Icon(Icons.add_a_photo_outlined, size: 15, color: Colors.white),
+                label: const Text('Post update', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF10B981),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  elevation: 0,
+                ),
+              ),
+          ],
         ),
         const SizedBox(height: 12),
         Obx(() {
@@ -903,9 +964,25 @@ class _TradeDetailScreenState extends State<TradeDetailScreen> {
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: const Color(0xFFE5E7EB)),
               ),
-              child: const Text(
-                'No updates posted by farmer yet for this cycle.',
-                style: TextStyle(color: Color(0xFF6B7280), fontSize: 13),
+              child: Column(
+                children: [
+                  const Text(
+                    'No updates posted by farmer yet for this cycle.',
+                    style: TextStyle(color: Color(0xFF6B7280), fontSize: 13),
+                  ),
+                  if (canUpdate && liveTrade != null) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () => AppRouter.push(AppRoutes.postUpdate, extra: liveTrade),
+                      icon: const Icon(Icons.edit_note, size: 18, color: Color(0xFF10B981)),
+                      label: const Text('Add First Update', style: TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.bold)),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xFF10B981)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             );
           }

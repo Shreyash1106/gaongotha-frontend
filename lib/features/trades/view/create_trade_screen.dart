@@ -14,6 +14,8 @@ import '../../../../utils/networks/toast_services/toast_services.dart';
 import '../controller/trades_controller.dart';
 import '../model/trade_model.dart';
 import '../../../../utils/misc/trade_unit_helper.dart';
+import '../../../../utils/constants/local_storage_key_strings.dart';
+import '../../../../utils/misc/logger_service.dart';
 
 class GalleryItem {
   final String key;
@@ -392,9 +394,58 @@ class _CreateTradeScreenState extends State<CreateTradeScreen> {
     }
   }
 
-  Future<void> _onCreateTradeSubmit() async {
+  Future<String> _resolveFpcId() async {
     final storage = GetStorage();
-    final currentFpcId = storage.read('fpc_id')?.toString() ?? storage.read('fpcId')?.toString() ?? '029b6557-69de-4fc3-8aab-907857ed71db';
+    final loggedInUserId = storage.read(LocalStorageKeyStrings.loggedInUserId)?.toString() ?? storage.read('id')?.toString() ?? '';
+    final loggedInEmail = storage.read('email')?.toString() ?? storage.read('user_email')?.toString() ?? '';
+    String currentFpcId = storage.read('fpc_id')?.toString() ?? storage.read('fpcId')?.toString() ?? '';
+
+    if (currentFpcId.isNotEmpty && currentFpcId != loggedInUserId) {
+      return currentFpcId;
+    }
+
+    try {
+      final networkService = getIt<NetworkService>();
+      final response = await networkService.getRequest(
+        EndPoint.fpcsUrl,
+        baseUrl: EndPoint.appBaseUrl,
+      );
+      List listData = [];
+      if (response is List) {
+        listData = response;
+      } else if (response is Map<String, dynamic>) {
+        if (response['data'] is List) {
+          listData = response['data'];
+        } else if (response['results'] is List) {
+          listData = response['results'];
+        }
+      }
+
+      for (var item in listData) {
+        if (item is Map<String, dynamic>) {
+          final uId = item['user_id']?.toString() ?? item['user']?['id']?.toString() ?? item['contact_person_user_id']?.toString();
+          final email = item['email']?.toString() ?? item['user']?['email']?.toString();
+          if ((uId != null && uId.isNotEmpty && uId == loggedInUserId) ||
+              (email != null && email.isNotEmpty && loggedInEmail.isNotEmpty && email.toLowerCase() == loggedInEmail.toLowerCase())) {
+            final realId = item['id']?.toString() ?? item['fpc_id']?.toString();
+            if (realId != null && realId.isNotEmpty) {
+              currentFpcId = realId;
+              storage.write('fpc_id', currentFpcId);
+              storage.write('fpcId', currentFpcId);
+              return currentFpcId;
+            }
+          }
+        }
+      }
+    } catch (e) {
+      LoggerService.log("Error resolving FPC ID: $e");
+    }
+
+    return currentFpcId.isNotEmpty ? currentFpcId : loggedInUserId;
+  }
+
+  Future<void> _onCreateTradeSubmit() async {
+    final currentFpcId = await _resolveFpcId();
 
     final tradeData = {
       if (widget.tradeToEdit != null) ...widget.tradeToEdit!.toJson(),
@@ -1282,7 +1333,11 @@ class _CreateTradeScreenState extends State<CreateTradeScreen> {
     );
   }
 
-  Widget _buildNumberInput(String label, TextEditingController controller, String hint, {bool isInt = false}) {
+  Widget _buildNumberInput(String label, TextEditingController controller, String hint, {bool isInt = false, int? maxLength}) {
+    final isPincode = label.toLowerCase().contains('pincode');
+    final isPrice = label.contains('₹') || label.toLowerCase().contains('price') || label.toLowerCase().contains('advance');
+    final effectiveMaxLength = isPincode ? 6 : (isPrice ? 8 : (maxLength ?? 9));
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1291,10 +1346,30 @@ class _CreateTradeScreenState extends State<CreateTradeScreen> {
         TextFormField(
           controller: controller,
           keyboardType: isInt ? TextInputType.number : const TextInputType.numberWithOptions(decimal: true),
+          maxLength: effectiveMaxLength,
+          maxLengthEnforcement: MaxLengthEnforcement.enforced,
+          buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
           inputFormatters: [
             if (isInt) FilteringTextInputFormatter.digitsOnly else FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d*')),
           ],
-          validator: (val) => val == null || val.trim().isEmpty ? 'Field is required' : null,
+          validator: (val) {
+            if (val == null || val.trim().isEmpty) return 'Field is required';
+            final cleaned = val.trim();
+            if (isPincode) {
+              if (cleaned.length != 6) {
+                return 'Pincode must be exactly 6 digits';
+              }
+              if (!RegExp(r'^[1-9][0-9]{5}$').hasMatch(cleaned)) {
+                return 'Enter a valid 6-digit Pincode';
+              }
+            } else {
+              final numVal = double.tryParse(cleaned);
+              if (numVal != null && numVal > 99999999) {
+                return 'Value is too large (max: 9.9 Crores)';
+              }
+            }
+            return null;
+          },
           style: const TextStyle(color: Color(0xFF111827), fontSize: 14),
           decoration: InputDecoration(
             hintText: hint,

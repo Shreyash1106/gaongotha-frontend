@@ -61,7 +61,7 @@ class MyTradesScreen extends StatelessWidget {
           ),
           body: Column(
             children: [
-              _buildFilterTabs(controller),
+              _buildFilterTabs(context, controller),
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: () async {
@@ -85,7 +85,7 @@ class MyTradesScreen extends StatelessWidget {
                       padding: const EdgeInsets.all(16),
                       itemCount: contracts.length,
                       itemBuilder: (context, index) {
-                        return _buildContractCard(contracts[index], controller);
+                        return _buildContractCard(context, contracts[index], controller);
                       },
                     );
                   }),
@@ -98,7 +98,7 @@ class MyTradesScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildFilterTabs(TradesController controller) {
+  Widget _buildFilterTabs(BuildContext context, TradesController controller) {
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -106,15 +106,29 @@ class MyTradesScreen extends StatelessWidget {
         final activeCount = controller.myContracts.where((c) => !c.isCompleted).length;
         final completedCount = controller.myContracts.where((c) => c.isCompleted).length;
         final savedCount = controller.savedTradeIds.length;
-        final tabs = ['Active ($activeCount)', 'Completed ($completedCount)', 'Saved ($savedCount)', 'All'];
+
+        final activeLabel = '${context.l10n.active} ($activeCount)';
+        final completedLabel = '${context.l10n.completed} ($completedCount)';
+        final savedLabel = '${context.l10n.saved} ($savedCount)';
+        final allLabel = context.l10n.all;
+
+        final tabs = [activeLabel, completedLabel, savedLabel, allLabel];
         return Row(
           children: tabs.map((tab) {
             final isSelected = controller.selectedMyTradesTab.value == tab ||
-                (controller.selectedMyTradesTab.value.contains('Active') && tab.contains('Active')) ||
-                (controller.selectedMyTradesTab.value.contains('Completed') && tab.contains('Completed')) ||
-                (controller.selectedMyTradesTab.value.contains('Saved') && tab.contains('Saved')) ||
-                (controller.selectedMyTradesTab.value == 'All' && tab == 'All');
-            final flexVal = tab.contains('Completed') ? 4 : (tab.contains('Active') ? 3 : (tab.contains('Saved') ? 3 : 2));
+                (controller.selectedMyTradesTab.value.contains(context.l10n.active) && tab.contains(context.l10n.active)) ||
+                (controller.selectedMyTradesTab.value.contains('Active') && tab.contains(context.l10n.active)) ||
+                (controller.selectedMyTradesTab.value.contains(context.l10n.completed) && tab.contains(context.l10n.completed)) ||
+                (controller.selectedMyTradesTab.value.contains('Completed') && tab.contains(context.l10n.completed)) ||
+                (controller.selectedMyTradesTab.value.contains(context.l10n.saved) && tab.contains(context.l10n.saved)) ||
+                (controller.selectedMyTradesTab.value.contains('Saved') && tab.contains(context.l10n.saved)) ||
+                (controller.selectedMyTradesTab.value == context.l10n.all && tab == context.l10n.all) ||
+                (controller.selectedMyTradesTab.value == 'All' && tab == context.l10n.all);
+            final flexVal = tab.contains(context.l10n.completed) || tab.contains('Completed')
+                ? 4
+                : (tab.contains(context.l10n.active) || tab.contains('Active')
+                    ? 3
+                    : (tab.contains(context.l10n.saved) || tab.contains('Saved') ? 3 : 2));
             return Expanded(
               flex: flexVal,
               child: GestureDetector(
@@ -151,10 +165,13 @@ class MyTradesScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildContractCard(BuyerContractItem contract, TradesController controller) {
+  Widget _buildContractCard(BuildContext context, BuyerContractItem contract, TradesController controller) {
     Color badgeBg;
     Color badgeText;
-    if (contract.statusBadge.contains('Growing') || contract.statusBadge.contains('Active')) {
+    if (contract.statusBadge.contains('Growing') ||
+        contract.statusBadge.contains('Active') ||
+        contract.statusBadge.contains('सक्रिय') ||
+        contract.statusBadge.contains('सक्रिय')) {
       badgeBg = const Color(0xFFFEF3C7);
       badgeText = const Color(0xFFD97706);
     } else {
@@ -257,7 +274,7 @@ class MyTradesScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('INPUT ADVANCE', style: TextStyle(color: Color(0xFF6B7280), fontSize: 10, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            Text(context.l10n.inputAdvance.toUpperCase(), style: const TextStyle(color: Color(0xFF6B7280), fontSize: 10, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
                             const SizedBox(height: 2),
                             Text('₹${contract.inputAdvancePaid.toInt()}', style: const TextStyle(color: Color(0xFF111827), fontSize: 15, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
                           ],
@@ -269,7 +286,7 @@ class MyTradesScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('MARKET PRICE (REF.)', style: TextStyle(color: Color(0xFF6B7280), fontSize: 10, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            Text(context.l10n.marketPriceRef.toUpperCase(), style: const TextStyle(color: Color(0xFF6B7280), fontSize: 10, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
                             const SizedBox(height: 2),
                             Text('₹${contract.marketPriceRef.toInt()}', style: const TextStyle(color: Color(0xFF111827), fontSize: 15, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
                           ],
@@ -281,7 +298,7 @@ class MyTradesScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('DURATION', style: TextStyle(color: Color(0xFF6B7280), fontSize: 10, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            Text(context.l10n.duration.toUpperCase(), style: const TextStyle(color: Color(0xFF6B7280), fontSize: 10, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
                             const SizedBox(height: 2),
                             Text(contract.duration, style: const TextStyle(color: Color(0xFF111827), fontSize: 15, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
                           ],

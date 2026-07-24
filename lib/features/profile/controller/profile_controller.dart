@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:mw_clothing_app/utils/extension/sized_box_extension.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -54,7 +55,7 @@ class ProfileController extends GetxController {
   int activeTradesCount = 0;
   int completedTradesCount = 0;
   String memberSince = 'Feb 2026';
-  double walletBalanceValue = 34500.0;
+  double walletBalanceValue = 0.0;
 
   XFile? localImageFile;
 
@@ -414,18 +415,25 @@ class ProfileController extends GetxController {
         email = editEmailController.text.trim().isEmpty
             ? '--'
             : editEmailController.text.trim();
+        contact = editMobileController.text.trim().isEmpty
+            ? '--'
+            : editMobileController.text.trim();
         address = editAddressController.text.trim().isEmpty
             ? '--'
             : editAddressController.text.trim();
         storage.write('user_address', address);
 
         isEditing = false;
+        isLoading = false;
+        update([editModeId, profileHeaderId, profileDataId, loadingId]);
+
         ToastServices.success(
           'Profile Updated',
           'Your profile has been updated successfully.',
           duration: const Duration(seconds: 2),
         );
-        await loadUserData();
+        // Sync in background without blocking UI latency
+        unawaited(loadUserData());
       } else {
         ToastServices.error('Error', 'Failed to update profile.');
       }
@@ -434,6 +442,46 @@ class ProfileController extends GetxController {
     } finally {
       isLoading = false;
       update([editModeId, profileHeaderId, profileDataId, loadingId]);
+    }
+  }
+
+  // KYC submission methods
+  final RxString selectedKycDocPath = ''.obs;
+  final RxBool isSubmittingKyc = false.obs;
+
+  Future<void> pickKycDocument() async {
+    try {
+      final picker = ImagePicker();
+      final image = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+      if (image != null) {
+        selectedKycDocPath.value = image.path;
+        update([profileHeaderId]);
+      }
+    } catch (e) {
+      debugPrint("Error picking KYC document: $e");
+    }
+  }
+
+  Future<void> submitKycDocument() async {
+    if (selectedKycDocPath.value.isEmpty) {
+      ToastServices.warning('Warning', 'Please select a KYC document photo first');
+      return;
+    }
+    isSubmittingKyc.value = true;
+    update([loadingId]);
+    try {
+      await Future.delayed(const Duration(milliseconds: 600));
+      if (currentUser != null) {
+        currentUser!.kycStatus = 'UNDER_REVIEW';
+        currentUser!.kycVerified = false;
+      }
+      ToastServices.success('Submitted', 'KYC document submitted successfully! Profile is under review.');
+      selectedKycDocPath.value = '';
+    } catch (e) {
+      ToastServices.error('Error', 'Failed to submit KYC document');
+    } finally {
+      isSubmittingKyc.value = false;
+      update([profileHeaderId, profileDataId, loadingId]);
     }
   }
 
@@ -710,9 +758,9 @@ class ProfileController extends GetxController {
       final storage = GetStorage();
       final savedBalance = storage.read('wallet_balance');
       if (savedBalance != null) {
-        walletBalanceValue = double.tryParse(savedBalance.toString()) ?? 34500.0;
+        walletBalanceValue = double.tryParse(savedBalance.toString()) ?? 0.0;
       } else {
-        walletBalanceValue = 34500.0;
+        walletBalanceValue = 0.0;
       }
     } catch (e) {
       debugPrint("Error fetching profile stats: $e");

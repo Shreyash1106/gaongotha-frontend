@@ -81,5 +81,7 @@
   "debugDiagnostics": "Debug Diagnostics",
   "close": "Close",
   "active0": "Active (0)",
-  "all": "All"
+  "all": "All",
+  "saved": "Saved",
+  "days": "Days"
 }

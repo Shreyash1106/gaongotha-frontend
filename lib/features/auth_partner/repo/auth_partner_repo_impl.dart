@@ -68,7 +68,7 @@ class AuthPartnerRepoImpl implements AuthPartnerRepo {
 
         storage.write(LocalStorageKeyStrings.userType, userTypeStr);
         storage.write('userType', userTypeStr);
-        final fpcIdVal = userMap['fpc_id'] ?? data['fpc_id'] ?? userMap['organization_id'] ?? data['organization_id'] ?? (userTypeStr == 'fpc' ? '029b6557-69de-4fc3-8aab-907857ed71db' : null);
+        final fpcIdVal = userMap['fpc_id'] ?? data['fpc_id'] ?? userMap['organization_id'] ?? data['organization_id'] ?? (data['fpc'] is Map ? data['fpc']['id'] : null);
         if (fpcIdVal != null) {
           storage.write('fpc_id', fpcIdVal.toString());
           storage.write('fpcId', fpcIdVal.toString());
@@ -192,15 +192,24 @@ class AuthPartnerRepoImpl implements AuthPartnerRepo {
     String? uploadedKey;
     if (certificatePath != null && certificatePath.isNotEmpty && !certificatePath.startsWith('http')) {
       try {
+        final isDoc = certificatePath.endsWith('.pdf') || certificatePath.endsWith('.doc') || certificatePath.endsWith('.docx');
+        final uploadEndpoint = isDoc ? EndPoint.uploadDocumentUrl : EndPoint.uploadPhotoUrl;
         final uploadResp = await _networkService.postFileRequest(
-          EndPoint.uploadPhotoUrl,
+          uploadEndpoint,
           filePath: certificatePath,
         );
-        if (uploadResp is Map<String, dynamic> && uploadResp['data'] is Map<String, dynamic>) {
-          uploadedKey = (uploadResp['data'] as Map<String, dynamic>)['key']?.toString();
+        if (uploadResp is Map<String, dynamic>) {
+          if (uploadResp['data'] is Map<String, dynamic>) {
+            uploadedKey = (uploadResp['data'] as Map<String, dynamic>)['key']?.toString() ??
+                (uploadResp['data'] as Map<String, dynamic>)['url']?.toString();
+          } else if (uploadResp['key'] != null) {
+            uploadedKey = uploadResp['key'].toString();
+          } else if (uploadResp['url'] != null) {
+            uploadedKey = uploadResp['url'].toString();
+          }
         }
       } catch (e) {
-        debugPrint("Error uploading FPC certificate photo: $e");
+        debugPrint("Error uploading FPC certificate: $e");
       }
     } else if (certificatePath != null && certificatePath.isNotEmpty) {
       uploadedKey = certificatePath;
@@ -209,23 +218,38 @@ class AuthPartnerRepoImpl implements AuthPartnerRepo {
     final parts = contactPerson.trim().split(' ');
     final firstName = parts.isNotEmpty ? parts.first : contactPerson.trim();
     final lastName = parts.length > 1 ? parts.sublist(1).join(' ') : '';
+    final finalCertKey = (uploadedKey != null && uploadedKey.isNotEmpty)
+        ? uploadedKey
+        : "document/default.pdf";
 
     final response = await _networkService.postRequest(
       EndPoint.signupUrl,
       baseUrl: EndPoint.appBaseUrl,
       body: {
         "role_id": "7bbdd707-8b38-45cf-bf9e-4742a92e30f1",
-        "first_name": firstName,
-        "last_name": lastName,
+        "first_name": firstName.isNotEmpty ? firstName : "FPC",
+        "last_name": lastName.isNotEmpty ? lastName : "Manager",
+        "contact_person": contactPerson.isNotEmpty ? contactPerson : "$firstName $lastName".trim(),
+        "name": contactPerson.isNotEmpty ? contactPerson : "$firstName $lastName".trim(),
         "email": email.isNotEmpty ? email : "$mobile@example.com",
         "mobile": mobile,
+        "contact_number": mobile,
+        "phone_number": mobile,
         "password": (password != null && password.isNotEmpty) ? password : "12345678",
         "company_name": companyName,
         "gst_number": gstNumber,
+        "registration_number": gstNumber,
+        "office_address": operatingRegions.isNotEmpty ? operatingRegions : "Nashik, Maharashtra",
+        "address": operatingRegions.isNotEmpty ? operatingRegions : "Nashik, Maharashtra",
+        "operating_state": operatingRegions.isNotEmpty ? operatingRegions : "Maharashtra",
+        "state": operatingRegions.isNotEmpty ? operatingRegions : "Maharashtra",
         "operating_regions": operatingRegions,
+        "operating_region": operatingRegions,
         "categories_handled": categoriesHandled,
         "profile_image": "photo/default.png",
-        "certificate_photo": uploadedKey ?? certificatePath ?? "photo/default.png",
+        "registration_certificate": finalCertKey,
+        "registration_certificate_url": finalCertKey,
+        "certificate_photo": finalCertKey,
       },
     );
 

@@ -232,4 +232,10 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get all => 'सर्व';
+
+  @override
+  String get saved => 'जतन केलेले';
+
+  @override
+  String get days => 'दिवस';
 }

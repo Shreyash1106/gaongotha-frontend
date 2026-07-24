@@ -49,13 +49,13 @@ class FpcDashboardController extends GetxController {
         ? Get.find<TradesController>()
         : Get.put(TradesController());
 
-    ever(tradesCtrl.allTrades, (_) => _updateDealsFromList(tradesCtrl.allTrades));
+    ever(tradesCtrl.fpcTrades, (_) => _updateDealsFromList(tradesCtrl.fpcTrades));
     ever(tradesCtrl.farmersList, (_) => _updateFarmersCount(tradesCtrl.farmersList));
     ever(tradesCtrl.totalFarmersCount, (_) => _updateFarmersCount(tradesCtrl.farmersList));
     ever(tradesCtrl.totalBookedTradesCount, (_) => _updateActiveDealsCount());
     ever(tradesCtrl.bookedTradeIds, (_) => _updateActiveDealsCount());
 
-    _updateDealsFromList(tradesCtrl.allTrades);
+    _updateDealsFromList(tradesCtrl.fpcTrades);
     if (tradesCtrl.farmersList.isNotEmpty || tradesCtrl.totalFarmersCount.value > 0) {
       _updateFarmersCount(tradesCtrl.farmersList);
     }
@@ -130,17 +130,17 @@ class FpcDashboardController extends GetxController {
     _updateActiveDealsCount();
   }
 
-  Future<void> _syncLiveDeals() async {
+  void _syncLiveDeals() {
     try {
       final tradesCtrl = Get.isRegistered<TradesController>()
           ? Get.find<TradesController>()
           : Get.put(TradesController());
-      await Future.wait([
-        tradesCtrl.fetchTrades(),
-        tradesCtrl.fetchFarmers(),
-        tradesCtrl.fetchBookedTrades(),
-      ]);
-      _updateDealsFromList(tradesCtrl.allTrades);
+      if (tradesCtrl.allTrades.isEmpty && !tradesCtrl.isLoadingTrades.value) {
+        tradesCtrl.fetchTrades();
+        tradesCtrl.fetchFarmers();
+        tradesCtrl.fetchBookedTrades();
+      }
+      _updateDealsFromList(tradesCtrl.fpcTrades);
       _updateFarmersCount(tradesCtrl.farmersList);
       _updateActiveDealsCount();
     } catch (e) {
@@ -149,7 +149,15 @@ class FpcDashboardController extends GetxController {
   }
 
   Future<void> refreshData() async {
-    await _syncLiveDeals();
+    final tradesCtrl = Get.isRegistered<TradesController>()
+        ? Get.find<TradesController>()
+        : Get.put(TradesController());
+    await Future.wait([
+      tradesCtrl.fetchTrades(forceRefresh: true),
+      tradesCtrl.fetchFarmers(forceRefresh: true),
+      tradesCtrl.fetchBookedTrades(forceRefresh: true),
+    ]);
+    _syncLiveDeals();
   }
 
   void selectTab(String tab) {

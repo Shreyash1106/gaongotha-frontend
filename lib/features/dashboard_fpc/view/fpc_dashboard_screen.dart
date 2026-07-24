@@ -392,23 +392,25 @@ class FpcDashboardScreen extends StatelessWidget {
                     child: const Text('Manage', style: TextStyle(color: Color(0xFF374151), fontWeight: FontWeight.w600)),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () => AppRouter.push(AppRoutes.postUpdate, extra: deal.rawTradeModel),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF10B981),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                if (_canPostUpdate(deal)) ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => AppRouter.push(AppRoutes.postUpdate, extra: deal.rawTradeModel),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF10B981),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: const Text('Post update', style: TextStyle(fontWeight: FontWeight.w600)),
                     ),
-                    child: const Text('Post update', style: TextStyle(fontWeight: FontWeight.w600)),
                   ),
-                ),
+                ],
               ],
             )
-          else
+          else if (_canPostUpdate(deal))
             Row(
               children: [
                 Expanded(
@@ -513,6 +515,29 @@ class FpcDashboardScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  bool _canPostUpdate(FpcBatchDeal deal) {
+    final rawModel = deal.rawTradeModel;
+    if (rawModel == null) return true;
+    final storage = GetStorage();
+    final currentUserId = storage.read('loggedInUserId')?.toString() ?? storage.read('id')?.toString() ?? '';
+    final currentFpcId = storage.read('fpc_id')?.toString() ?? storage.read('fpcId')?.toString() ?? currentUserId;
+
+    if (currentUserId.isEmpty) return false;
+
+    final fId = rawModel.fpcId?.toString().trim();
+    final farmId = rawModel.farmerId?.toString().trim();
+    final cId = rawModel.createdBy?.toString().trim();
+
+    final isFpcMatch = fId != null && fId.isNotEmpty && (fId == currentFpcId || fId == currentUserId);
+    final isFarmerMatch = farmId != null && farmId.isNotEmpty && farmId == currentUserId;
+    final isCreatorMatch = cId != null && cId.isNotEmpty && cId == currentUserId;
+
+    if ((fId == null || fId.isEmpty) && (farmId == null || farmId.isEmpty) && (cId == null || cId.isEmpty)) {
+      return true;
+    }
+    return isFpcMatch || isFarmerMatch || isCreatorMatch;
   }
 }
 
