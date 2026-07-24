@@ -113,42 +113,72 @@ class _FpcProfileScreenState extends State<FpcProfileScreen> {
   void _navigateToWriteReview() {
     final bool isFarmerProfile = widget.farmer != null;
     final companyName = _fpcDetails?['company_name']?.toString() ??
+        _fpcDetails?['basic_details']?['company_name']?.toString() ??
         _fpcDetails?['name']?.toString() ??
         widget.fpc?.name ??
         widget.farmer?.name ??
         (isFarmerProfile ? 'Farmer Partner' : 'FPC Partner');
-    final officeAddr = _fpcDetails?['office_address']?.toString() ?? _fpcDetails?['address']?.toString();
-    final opState = _fpcDetails?['operating_state']?.toString() ?? _fpcDetails?['region']?.toString() ?? widget.fpc?.region ?? widget.farmer?.address;
+    final officeAddr = _fpcDetails?['office_address']?.toString() ??
+        _fpcDetails?['basic_details']?['office_address']?.toString() ??
+        _fpcDetails?['address']?.toString();
+    final opState = _fpcDetails?['operating_state']?.toString() ??
+        _fpcDetails?['basic_details']?['operating_state']?.toString() ??
+        _fpcDetails?['region']?.toString() ??
+        widget.fpc?.region ??
+        widget.farmer?.address;
     String region = [officeAddr, opState].where((s) => s != null && s.isNotEmpty).join(', ');
     if (region.isEmpty) region = 'Maharashtra';
 
-    final profileImg = _fpcDetails?['profile_image']?.toString() ?? widget.fpc?.profileImage;
+    final profileImg = _fpcDetails?['profile_image']?.toString() ??
+        _fpcDetails?['basic_details']?['profile_image']?.toString() ??
+        widget.fpc?.profileImage;
 
-    final tradesRaw = _fpcDetails?['trades'];
+    final tradesRaw = _fpcDetails?['past_work'] ??
+        _fpcDetails?['trades'] ??
+        _fpcDetails?['completed_trades'] ??
+        _fpcDetails?['basic_details']?['past_work'] ??
+        _fpcDetails?['basic_details']?['trades'];
+
     List<Map<String, dynamic>> availableTrades = [];
     String? primaryTradeId;
 
-    final defaultTradeId = isFarmerProfile ? '02f3ded0-fb07-4aab-bdc7-e8908fc744e4' : '05b12089-2685-4e96-9ab3-9ff326eff3fb';
-
     if (tradesRaw is List && tradesRaw.isNotEmpty) {
       for (var t in tradesRaw) {
-        if (t is Map && t['id'] != null) {
-          availableTrades.add(Map<String, dynamic>.from(t));
+        if (t is Map) {
+          final tId = t['trade_id'] ?? t['id'] ?? t['trade']?['id'] ?? t['_id'];
+          if (tId != null && tId.toString().isNotEmpty) {
+            final title = t['trade_title'] ??
+                t['title'] ??
+                t['trade_code'] ??
+                t['crop_type'] ??
+                t['commodity'] ??
+                t['trade']?['title'] ??
+                'Trade';
+            availableTrades.add({
+              'id': tId.toString(),
+              'title': title.toString(),
+            });
+          }
         }
       }
       if (availableTrades.isNotEmpty) {
-        final matched = availableTrades.firstWhere(
-          (t) => t['id'] == defaultTradeId,
-          orElse: () => availableTrades.first,
-        );
-        primaryTradeId = matched['id']?.toString();
+        primaryTradeId = availableTrades.first['id']?.toString();
       }
     }
-    primaryTradeId ??= defaultTradeId;
+
+    final realFpcId = widget.fpc?.id ??
+        _fpcDetails?['basic_details']?['id']?.toString() ??
+        _fpcDetails?['fpc_id']?.toString() ??
+        _fpcDetails?['id']?.toString();
+
+    final realFarmerId = widget.farmer?.id ??
+        _fpcDetails?['basic_details']?['id']?.toString() ??
+        _fpcDetails?['farmer_id']?.toString() ??
+        _fpcDetails?['id']?.toString();
 
     final args = WriteReviewArgs(
-      fpcId: isFarmerProfile ? null : (widget.fpc?.id ?? _fpcDetails?['id']?.toString()),
-      farmerId: isFarmerProfile ? (widget.farmer?.id ?? _fpcDetails?['id']?.toString()) : null,
+      fpcId: isFarmerProfile ? null : realFpcId,
+      farmerId: isFarmerProfile ? realFarmerId : null,
       name: companyName,
       profileImage: profileImg,
       location: region,

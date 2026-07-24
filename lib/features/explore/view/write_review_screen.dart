@@ -54,15 +54,13 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
     super.initState();
     final args = widget.args;
     final trades = args?.availableTrades ?? [];
-    final isFarmer = args?.isFarmer ?? true;
-    final defaultTradeId = isFarmer ? '02f3ded0-fb07-4aab-bdc7-e8908fc744e4' : '05b12089-2685-4e96-9ab3-9ff326eff3fb';
 
     if (args?.tradeId != null && args!.tradeId!.isNotEmpty) {
       _selectedTradeId = args.tradeId!;
     } else if (trades.isNotEmpty && trades[0]['id'] != null) {
       _selectedTradeId = trades[0]['id'].toString();
     } else {
-      _selectedTradeId = defaultTradeId;
+      _selectedTradeId = '';
     }
 
     _reviewController.addListener(() {
@@ -97,6 +95,16 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
     final args = widget.args;
     final isFarmer = args?.isFarmer ?? true;
     final reviewText = _reviewController.text.trim();
+
+    if (_selectedTradeId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No valid completed trade selected. A valid trade is required to submit a review.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
 
     setState(() {
       _isSubmitting = true;
@@ -169,7 +177,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
 
     final rawTradeId = _selectedTradeId;
     final tradeIdShort = rawTradeId.length > 8 ? rawTradeId.substring(0, 8).toUpperCase() : rawTradeId.toUpperCase();
-    final tradeIdStr = 'TRD-$tradeIdShort';
+    final tradeIdStr = rawTradeId.isNotEmpty ? 'TRD-$tradeIdShort' : 'N/A';
 
     final initials = name.trim().split(' ').length >= 2
         ? '${name.trim().split(' ')[0][0]}${name.trim().split(' ')[1][0]}'.toUpperCase()
@@ -481,9 +489,12 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Your Review (Optional)',
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF111827)),
+                          const Flexible(
+                            child: Text(
+                              'Your Review (Optional)',
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF111827)),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                           Text(
                             '${_reviewController.text.length}/500',
@@ -585,9 +596,12 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                   children: const [
                     Icon(Icons.lock_outline_rounded, size: 14, color: Color(0xFF9CA3AF)),
                     SizedBox(width: 6),
-                    Text(
-                      'Your review will be public and visible to other buyers.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF9CA3AF)),
+                    Flexible(
+                      child: Text(
+                        'Your review will be public and visible to other buyers.',
+                        style: TextStyle(fontSize: 12, color: Color(0xFF9CA3AF)),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ],
                 ),

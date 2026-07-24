@@ -56,37 +56,64 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
   }
 
   void _navigateToWriteReview() {
-    final firstName = _farmerDetails?['first_name']?.toString() ?? '';
-    final lastName = _farmerDetails?['last_name']?.toString() ?? '';
+    final firstName = _farmerDetails?['first_name']?.toString() ??
+        _farmerDetails?['basic_details']?['first_name']?.toString() ??
+        '';
+    final lastName = _farmerDetails?['last_name']?.toString() ??
+        _farmerDetails?['basic_details']?['last_name']?.toString() ??
+        '';
     final name = (firstName.isNotEmpty || lastName.isNotEmpty)
         ? '$firstName $lastName'.trim()
-        : (widget.farmer?.name ?? 'Farmer Partner');
-    final region = _farmerDetails?['address']?.toString() ?? widget.farmer?.address ?? 'Sangli, Maharashtra';
+        : (_farmerDetails?['name']?.toString() ?? widget.farmer?.name ?? 'Farmer Partner');
+    final region = _farmerDetails?['address']?.toString() ??
+        _farmerDetails?['basic_details']?['address']?.toString() ??
+        widget.farmer?.address ??
+        'Sangli, Maharashtra';
     final userObj = _farmerDetails?['user'] is Map ? _farmerDetails!['user'] as Map : null;
-    final String? profileImg = userObj?['profile_image']?.toString() ?? _farmerDetails?['profile_image']?.toString();
+    final String? profileImg = userObj?['profile_image']?.toString() ??
+        _farmerDetails?['profile_image']?.toString() ??
+        _farmerDetails?['basic_details']?['profile_image']?.toString();
 
-    final tradesRaw = _farmerDetails?['trades'];
+    final tradesRaw = _farmerDetails?['past_work'] ??
+        _farmerDetails?['trades'] ??
+        _farmerDetails?['completed_trades'] ??
+        _farmerDetails?['basic_details']?['past_work'] ??
+        _farmerDetails?['basic_details']?['trades'];
+
     List<Map<String, dynamic>> availableTrades = [];
     String? primaryTradeId;
 
     if (tradesRaw is List && tradesRaw.isNotEmpty) {
       for (var t in tradesRaw) {
-        if (t is Map && t['id'] != null) {
-          availableTrades.add(Map<String, dynamic>.from(t));
+        if (t is Map) {
+          final tId = t['trade_id'] ?? t['id'] ?? t['trade']?['id'] ?? t['_id'];
+          if (tId != null && tId.toString().isNotEmpty) {
+            final title = t['trade_title'] ??
+                t['title'] ??
+                t['trade_code'] ??
+                t['crop_type'] ??
+                t['commodity'] ??
+                t['trade']?['title'] ??
+                'Trade';
+            availableTrades.add({
+              'id': tId.toString(),
+              'title': title.toString(),
+            });
+          }
         }
       }
       if (availableTrades.isNotEmpty) {
-        final matched = availableTrades.firstWhere(
-          (t) => t['id'] == '02f3ded0-fb07-4aab-bdc7-e8908fc744e4',
-          orElse: () => availableTrades.first,
-        );
-        primaryTradeId = matched['id']?.toString();
+        primaryTradeId = availableTrades.first['id']?.toString();
       }
     }
-    primaryTradeId ??= '02f3ded0-fb07-4aab-bdc7-e8908fc744e4';
+
+    final realFarmerId = widget.farmer?.id ??
+        _farmerDetails?['basic_details']?['id']?.toString() ??
+        _farmerDetails?['farmer_id']?.toString() ??
+        _farmerDetails?['id']?.toString();
 
     final args = WriteReviewArgs(
-      farmerId: widget.farmer?.id ?? _farmerDetails?['id']?.toString(),
+      farmerId: realFarmerId,
       name: name,
       profileImage: profileImg,
       location: region,
