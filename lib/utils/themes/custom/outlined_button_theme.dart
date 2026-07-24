@@ -8,13 +8,14 @@ class V4OutlinedButtonTheme {
   static final lightOutlinedButtonTheme = OutlinedButtonThemeData(
     style: OutlinedButton.styleFrom(
       elevation: 0,
-      foregroundColor: AppColors.black,
-      side: const BorderSide(color: AppColors.primaryColor, width: 1.5),
+      foregroundColor: AppColors.textColor,
+      backgroundColor: Colors.white,
+      side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
       textStyle: const TextStyle(
-        fontSize: 16,
+        fontSize: 15,
         fontWeight: FontWeight.w600,
-        fontFamily: 'Inter',
+        fontFamily: 'Figtree',
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -26,12 +27,13 @@ class V4OutlinedButtonTheme {
     style: OutlinedButton.styleFrom(
       elevation: 0,
       foregroundColor: Colors.white,
-      side: const BorderSide(color: AppColors.primaryColor, width: 1.5),
+      backgroundColor: Colors.transparent,
+      side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
       textStyle: const TextStyle(
-        fontSize: 16,
+        fontSize: 15,
         fontWeight: FontWeight.w600,
-        fontFamily: 'Inter',
+        fontFamily: 'Figtree',
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),

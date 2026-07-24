@@ -27,6 +27,7 @@ class PrimaryButton extends StatelessWidget {
           foregroundColor: GoangotaColors.white,
           disabledBackgroundColor: GoangotaColors.border,
           disabledForegroundColor: GoangotaColors.textTertiary,
+          side: BorderSide.none,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),

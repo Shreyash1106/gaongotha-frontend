@@ -238,80 +238,81 @@ class FarmerPartnerDashboardScreen extends StatelessWidget {
               const SizedBox(height: 12),
             ],
             Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  '${batch.title} — ${batch.batchNumber}',
-                  style: const TextStyle(color: Color(0xFF111827), fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  batch.status,
-                  style: const TextStyle(color: Color(0xFFD97706), fontSize: 11, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '${batch.farmLocation} - Executed for ${batch.fpcName}',
-            style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Day ${batch.currentDay} of ${batch.totalDays}  (${batch.daysRemaining} days remaining)',
-            style: const TextStyle(color: Color(0xFF374151), fontSize: 13, fontWeight: FontWeight.w500),
-          ),
-          const SizedBox(height: 6),
-          LinearProgressIndicator(
-            value: batch.currentDay / batch.totalDays,
-            backgroundColor: const Color(0xFFE5E7EB),
-            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
-            minHeight: 6,
-            borderRadius: BorderRadius.circular(3),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => AppRouter.push(AppRoutes.manageTradeDeal, extra: batch),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    side: const BorderSide(color: Color(0xFFD1D5DB)),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: const Text('Manage', style: TextStyle(color: Color(0xFF374151), fontWeight: FontWeight.w600)),
-                ),
-              ),
-              if (_canPostUpdate(batch.rawTradeModel)) ...[
-                const SizedBox(width: 12),
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
                 Expanded(
-                  child: ElevatedButton(
-                    onPressed: () => AppRouter.push(AppRoutes.postUpdate, extra: batch.rawTradeModel),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF10B981),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    child: const Text('Post update', style: TextStyle(fontWeight: FontWeight.w600)),
+                  child: Text(
+                    '${batch.title} — ${batch.batchNumber}',
+                    style: const TextStyle(color: Color(0xFF111827), fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF3C7),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    batch.status,
+                    style: const TextStyle(color: Color(0xFFD97706), fontSize: 11, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
-            ],
-          ),
-        ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${batch.farmLocation} - Executed for ${batch.fpcName}',
+              style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Day ${batch.currentDay} of ${batch.totalDays}  (${batch.daysRemaining} days remaining)',
+              style: const TextStyle(color: Color(0xFF374151), fontSize: 13, fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 6),
+            LinearProgressIndicator(
+              value: batch.currentDay / batch.totalDays,
+              backgroundColor: const Color(0xFFE5E7EB),
+              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF16A34A)),
+              minHeight: 6,
+              borderRadius: BorderRadius.circular(3),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => AppRouter.push(AppRoutes.manageTradeDeal, extra: batch),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      side: const BorderSide(color: Color(0xFFE2E8F0)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: const Text('Manage', style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w600)),
+                  ),
+                ),
+                if (_canPostUpdate(batch.rawTradeModel)) ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => AppRouter.push(AppRoutes.postUpdate, extra: batch.rawTradeModel),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF16A34A),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        elevation: 0,
+                        side: BorderSide.none,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: const Text('Post update', style: TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
       ),
-    ),
     );
   }
 

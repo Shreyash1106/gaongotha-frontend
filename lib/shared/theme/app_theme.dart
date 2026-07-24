@@ -27,6 +27,8 @@ class GoangotaTheme {
       style: ElevatedButton.styleFrom(
         backgroundColor: GoangotaColors.primary,
         foregroundColor: GoangotaColors.white,
+        elevation: 0,
+        side: BorderSide.none,
         minimumSize: const Size(double.infinity, 52),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),

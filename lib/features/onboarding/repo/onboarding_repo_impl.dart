@@ -6,7 +6,7 @@ class OnboardingRepoImpl implements OnboardingRepo {
   List<OnboardingItemModel> getOnboardingItems() {
     return const [
       OnboardingItemModel(
-        imageAsset: 'assets/images/onboarding_aerial_farm.jpg',
+        imageAsset: 'assets/images/chatgpt_onboarding.png',
         title: 'Own real farm trade assets',
         subtitle:
             'Own specific poultry batches, crop fields and livestock outright '

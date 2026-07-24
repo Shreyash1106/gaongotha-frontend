@@ -12,12 +12,12 @@ class V4ElevatedButtonTheme {
       backgroundColor: AppColors.primaryColor,
       disabledForegroundColor: AppColors.textGreyColor,
       disabledBackgroundColor: AppColors.textGreyColor.withValues(alpha: 0.3),
-      side: const BorderSide(color: AppColors.primaryColor),
+      side: BorderSide.none,
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
       textStyle: const TextStyle(
-        fontSize: 16,
+        fontSize: 15,
         fontWeight: FontWeight.w600,
-        fontFamily: 'Inter',
+        fontFamily: 'Figtree',
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -32,12 +32,12 @@ class V4ElevatedButtonTheme {
       backgroundColor: AppColors.primaryColor,
       disabledForegroundColor: AppColors.textGreyColor,
       disabledBackgroundColor: AppColors.textGreyColor.withValues(alpha: 0.3),
-      side: const BorderSide(color: AppColors.primaryColor),
+      side: BorderSide.none,
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
       textStyle: const TextStyle(
-        fontSize: 16,
+        fontSize: 15,
         fontWeight: FontWeight.w600,
-        fontFamily: 'Inter',
+        fontFamily: 'Figtree',
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
