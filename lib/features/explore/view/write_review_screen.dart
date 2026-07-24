@@ -44,33 +44,105 @@ class WriteReviewScreen extends StatefulWidget {
 class _WriteReviewScreenState extends State<WriteReviewScreen> {
   final NetworkService _networkService = NetworkService();
   final TextEditingController _reviewController = TextEditingController();
+  final TextEditingController _tradeIdController = TextEditingController();
   int _rating = 4;
   bool _isSubmitting = false;
 
   late String _selectedTradeId;
+  List<Map<String, dynamic>> _availableTrades = [];
 
   @override
   void initState() {
     super.initState();
     final args = widget.args;
-    final trades = args?.availableTrades ?? [];
+    _availableTrades = List<Map<String, dynamic>>.from(args?.availableTrades ?? []);
 
     if (args?.tradeId != null && args!.tradeId!.isNotEmpty) {
       _selectedTradeId = args.tradeId!;
-    } else if (trades.isNotEmpty && trades[0]['id'] != null) {
-      _selectedTradeId = trades[0]['id'].toString();
+    } else if (_availableTrades.isNotEmpty && _availableTrades[0]['id'] != null) {
+      _selectedTradeId = _availableTrades[0]['id'].toString();
     } else {
       _selectedTradeId = '';
     }
 
+    _tradeIdController.text = _selectedTradeId;
+
     _reviewController.addListener(() {
       if (mounted) setState(() {});
     });
+
+    _tradeIdController.addListener(() {
+      final text = _tradeIdController.text.trim();
+      if (text != _selectedTradeId) {
+        _selectedTradeId = text;
+      }
+    });
+
+    _autoFetchCompletedTradesIfEmpty();
+  }
+
+  Future<void> _autoFetchCompletedTradesIfEmpty() async {
+    if (_selectedTradeId.isNotEmpty && _availableTrades.isNotEmpty) return;
+    final args = widget.args;
+    try {
+      final fpcId = args?.fpcId;
+      final farmerId = args?.farmerId;
+
+      final response = await _networkService.getRequest(
+        EndPoint.bookTradesUrl,
+        baseUrl: EndPoint.appBaseUrl,
+      );
+
+      List dynamicList = [];
+      if (response is List) {
+        dynamicList = response;
+      } else if (response is Map<String, dynamic> && response['data'] is List) {
+        dynamicList = response['data'] as List;
+      } else if (response is Map<String, dynamic> && response['book_trades'] is List) {
+        dynamicList = response['book_trades'] as List;
+      }
+
+      List<Map<String, dynamic>> fetchedTrades = [];
+      for (var item in dynamicList) {
+        if (item is Map) {
+          final tId = item['trade_id']?.toString() ?? item['trade']?['id']?.toString() ?? item['id']?.toString();
+          final itemFpcId = item['fpc_id']?.toString() ?? item['trade']?['fpc_id']?.toString();
+          final itemFarmerId = item['farmer_id']?.toString() ?? item['trade']?['farmer_id']?.toString();
+
+          bool matches = true;
+          if (fpcId != null && fpcId.isNotEmpty && itemFpcId != null) {
+            matches = (itemFpcId == fpcId);
+          }
+          if (farmerId != null && farmerId.isNotEmpty && itemFarmerId != null) {
+            matches = (itemFarmerId == farmerId);
+          }
+
+          if (tId != null && tId.isNotEmpty && matches) {
+            final title = item['trade_title'] ?? item['trade']?['title'] ?? item['title'] ?? 'Trade';
+            fetchedTrades.add({
+              'id': tId,
+              'title': title.toString(),
+            });
+          }
+        }
+      }
+
+      if (mounted && fetchedTrades.isNotEmpty) {
+        setState(() {
+          _availableTrades = fetchedTrades;
+          if (_selectedTradeId.isEmpty) {
+            _selectedTradeId = fetchedTrades.first['id'].toString();
+            _tradeIdController.text = _selectedTradeId;
+          }
+        });
+      }
+    } catch (_) {}
   }
 
   @override
   void dispose() {
     _reviewController.dispose();
+    _tradeIdController.dispose();
     super.dispose();
   }
 
@@ -174,6 +246,9 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
     final isFarmer = args?.isFarmer ?? true;
     final completedDate = args?.completedDate ?? '20 Jul 2026';
     final trades = args?.availableTrades ?? [];
+
+    final tradesList = _availableTrades.isNotEmpty ? _availableTrades : trades;
+    final hasTradeInList = tradesList.any((t) => t['id']?.toString() == _selectedTradeId);
 
     final rawTradeId = _selectedTradeId;
     final tradeIdShort = rawTradeId.length > 8 ? rawTradeId.substring(0, 8).toUpperCase() : rawTradeId.toUpperCase();
@@ -329,14 +404,13 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                             ),
                             const SizedBox(height: 2),
 
-                            // If multiple trades available, render dropdown selector
-                            if (trades.length > 1)
+                            if (tradesList.length > 1)
                               DropdownButton<String>(
-                                value: _selectedTradeId,
+                                value: hasTradeInList ? _selectedTradeId : (tradesList.isNotEmpty ? tradesList.first['id']?.toString() : null),
                                 isExpanded: true,
                                 underline: const SizedBox(),
                                 icon: const Icon(Icons.arrow_drop_down, color: Color(0xFF059669)),
-                                items: trades.map((t) {
+                                items: tradesList.map((t) {
                                   final id = t['id']?.toString() ?? '';
                                   final short = id.length > 8 ? id.substring(0, 8).toUpperCase() : id.toUpperCase();
                                   return DropdownMenuItem<String>(
@@ -352,14 +426,45 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                                   if (newVal != null) {
                                     setState(() {
                                       _selectedTradeId = newVal;
+                                      _tradeIdController.text = newVal;
                                     });
                                   }
                                 },
                               )
-                            else
+                            else if (_selectedTradeId.isNotEmpty)
                               Text(
                                 tradeIdStr,
                                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF059669)),
+                              )
+                            else
+                              SizedBox(
+                                height: 38,
+                                child: TextField(
+                                  controller: _tradeIdController,
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF111827)),
+                                  decoration: InputDecoration(
+                                    hintText: 'Enter Trade ID (e.g. UUID)',
+                                    hintStyle: const TextStyle(fontSize: 11, color: Color(0xFF9CA3AF)),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                      borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                      borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                                    ),
+                                    focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                      borderSide: const BorderSide(color: Color(0xFF059669), width: 1.5),
+                                    ),
+                                  ),
+                                  onChanged: (val) {
+                                    setState(() {
+                                      _selectedTradeId = val.trim();
+                                    });
+                                  },
+                                ),
                               ),
 
                             const SizedBox(height: 10),
